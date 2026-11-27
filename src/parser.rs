@@ -114,6 +114,8 @@ pub(crate) fn unsupported(feature: &str) -> Error {
 
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum AggregateFn {
+    Total,
+    GroupConcat,
     Avg,
     Count,
     Sum,
@@ -125,6 +127,7 @@ pub(crate) enum AggregateFn {
 pub(crate) enum Expr {
     Literal(Value),
     Aggregate(AggregateFn, bool, Box<Expr>),
+    Concat(Box<Expr>, Box<Expr>),
     Abs(Box<Expr>),
     Substr(Box<Expr>, Box<Expr>, Box<Expr>),
     Scalar(Box<Statement>),
@@ -148,6 +151,8 @@ pub(crate) struct Column {
     pub name: String,
     pub ty: String,
     pub primary_key: bool,
+    #[serde(default)]
+    pub unique: bool,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -166,6 +171,8 @@ pub(crate) enum Statement {
     Rename(Vec<String>, Box<Statement>),
     Insert(String, Option<Vec<String>>, InsertSource),
     Select {
+        #[serde(default)]
+        not_indexed: bool,
         distinct: bool,
         columns: Option<Vec<(Expr, Option<String>)>>,
         table: Option<(String, Option<String>)>,
@@ -189,6 +196,7 @@ pub(crate) enum Statement {
         columns: Vec<(String, bool)>,
     },
     DropIndex(String, bool),
+    Reindex(Option<String>),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -346,6 +354,8 @@ impl Parser {
             _ => {}
         }
         let function = match name.as_str() {
+            "total" => AggregateFn::Total,
+            "group_concat" => AggregateFn::GroupConcat,
             "avg" => AggregateFn::Avg,
             "count" => AggregateFn::Count,
             "sum" => AggregateFn::Sum,
@@ -363,8 +373,19 @@ impl Parser {
             if !distinct {
                 self.take("all");
             }
+            if distinct && self.word() == "*" {
+                return Err(Error::Sql("DISTINCT requires an expression".into()));
+            }
             (distinct, self.expr(0)?)
         };
+        if matches!(function, AggregateFn::GroupConcat) && self.take(",") {
+            if distinct {
+                return Err(Error::Sql("DISTINCT requires a single argument".into()));
+            }
+            let separator = self.expr(0)?;
+            self.need(")")?;
+            return Ok(Expr::Concat(Box::new(arg), Box::new(separator)));
+        }
         self.need(")")?;
         Ok(Expr::Aggregate(function, distinct, Box::new(arg)))
     }
@@ -459,12 +480,35 @@ impl Parser {
             }
             let negate = self.take("not");
             let op = self.word().to_owned();
+            if negate && self.take("null") {
+                left = Expr::IsNull(Box::new(left), true);
+                continue;
+            }
             if negate && !matches!(op.as_str(), "between" | "in" | "like") {
                 return Err(unsupported("infix NOT operator"));
             }
             self.at += 1;
             if op == "in" {
-                self.need("(")?;
+                if !self.take("(") {
+                    let table = self.ident()?;
+                    let query = Statement::Select {
+                        table: Some((table, None)),
+                        distinct: false,
+                        not_indexed: false,
+                        columns: None,
+                        joins: vec![],
+                        filter: None,
+                        group: vec![],
+                        having: None,
+                        order: vec![],
+                        limit: None,
+                    };
+                    left = Expr::InQuery(Box::new(left), Box::new(query));
+                    if negate {
+                        left = Expr::Unary("not".into(), Box::new(left));
+                    }
+                    continue;
+                }
                 if self.take("select") {
                     let q = self.select()?;
                     self.need(")")?;
@@ -532,6 +576,45 @@ impl Parser {
         }
         Ok((name, alias))
     }
+    fn from_clause(
+        &mut self,
+        derived: &mut Vec<(String, Statement)>,
+        joins: &mut Vec<Join>,
+    ) -> Result<(String, Option<String>), Error> {
+        let grouped = self.word() == "("
+            && !matches!(self.tokens.get(self.at + 1), Some(Token::Word(w)) if w == "select");
+        let first = if grouped {
+            self.need("(")?;
+            let source = self.from_clause(derived, joins)?;
+            self.need(")")?;
+            source
+        } else {
+            self.source(derived)?
+        };
+        loop {
+            let left = self.take("left");
+            if left {
+                self.take("outer");
+            }
+            if left || self.take("inner") || self.take("cross") {
+                self.need("join")?;
+            } else if !self.take("join") && !self.take(",") {
+                break;
+            }
+            let (table, alias) = self.source(derived)?;
+            joins.push(Join {
+                table,
+                alias,
+                left,
+                on: if self.take("on") {
+                    Some(self.expr(0)?)
+                } else {
+                    None
+                },
+            });
+        }
+        Ok(first)
+    }
     fn select_core(&mut self) -> Result<Statement, Error> {
         let distinct = self.take("distinct");
         if !distinct {
@@ -547,33 +630,15 @@ impl Parser {
             })?)
         };
         let mut derived = vec![];
+        let mut joins = Vec::new();
         let table = if self.take("from") {
-            Some(self.source(&mut derived)?)
+            Some(self.from_clause(&mut derived, &mut joins)?)
         } else {
             None
         };
-        let mut joins = Vec::new();
-        while table.is_some() {
-            let left = self.take("left");
-            if left {
-                self.take("outer");
-            }
-            if left || self.take("inner") || self.take("cross") {
-                self.need("join")?;
-            } else if !self.take("join") && !self.take(",") {
-                break;
-            }
-            let (table, alias) = self.source(&mut derived)?;
-            joins.push(Join {
-                table,
-                alias,
-                left,
-                on: if self.take("on") {
-                    Some(self.expr(0)?)
-                } else {
-                    None
-                },
-            });
+        let not_indexed = table.is_some() && joins.is_empty() && self.take("not");
+        if not_indexed {
+            self.need("indexed")?;
         }
         let filter = if self.take("where") {
             Some(self.expr(0)?)
@@ -622,6 +687,7 @@ impl Parser {
             None
         };
         let stmt = Statement::Select {
+            not_indexed,
             distinct,
             columns,
             table,
@@ -684,6 +750,7 @@ impl Parser {
                 name: col,
                 ty,
                 primary_key,
+                unique: p.take("unique"),
             })
         })?;
         self.need(")")?;
@@ -719,6 +786,13 @@ impl Parser {
                 true
             };
             Statement::Begin(serializable)
+        } else if self.take("reindex") {
+            let name = if self.at == self.tokens.len() || self.word() == ";" {
+                None
+            } else {
+                Some(self.ident()?)
+            };
+            Statement::Reindex(name)
         } else if self.take("commit") {
             self.take("transaction");
             Statement::Commit

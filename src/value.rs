@@ -167,3 +167,22 @@ impl PartialEq for Value {
     }
 }
 impl Eq for Value {}
+
+impl std::hash::Hash for Value {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        match self {
+            Self::Null => 0u8.hash(state),
+            Self::Text(s) => {
+                1u8.hash(state);
+                s.hash(state);
+            }
+            // Equal integers and reals must share a bucket. Eq still distinguishes
+            // large adjacent integers which round to the same floating point value.
+            numeric => {
+                2u8.hash(state);
+                let n = numeric.number().unwrap();
+                (if n == 0.0 { 0 } else { n.to_bits() }).hash(state);
+            }
+        }
+    }
+}

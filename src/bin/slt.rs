@@ -260,6 +260,20 @@ fn files(dir: &Path, found: &mut Vec<std::path::PathBuf>) -> io::Result<()> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = Path::new("vendor/corpus/test");
+    // A focused replay prints the same per-record verdicts without replacing the campaign.
+    if std::env::args().len() > 1 {
+        let mut failures = 0;
+        for rel in std::env::args().skip(1) {
+            let source = fs::read_to_string(root.join(&rel))?;
+            let counts = run_file(&rel, &source)?;
+            println!("{rel} {}", counts[0].report());
+            failures += counts[0].failed;
+        }
+        if failures > 0 {
+            return Err("sqllogictest found mismatches".into());
+        }
+        return Ok(());
+    }
     let mut paths = Vec::new();
     files(root, &mut paths)?;
     paths.sort();

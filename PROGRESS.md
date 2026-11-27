@@ -18,6 +18,10 @@ Porcupine checked 16,384 operations from 132 seeds. The simulator counted 540,73
 - **Replication.** [scripts/campaign.py](scripts/campaign.py) records every client interval, checks the Raft invariants and runs the independent Porcupine adapter. The longer seeds use the same fault scheduler as the short seeds. [Campaign and regression seed](results/replication.json) and [raw histories](results/histories.jsonl.gz)
 - **Workloads.** [scripts/workloads.py](scripts/workloads.py) compares all DuckDB TPC-H queries and times simulated order entry. [scripts/live_cluster.py](scripts/live_cluster.py) measures real process throughput and latency for a multi-table new-order transaction with a leader failure. [Benchmark tables](BENCHMARKS.md), [oracle rows](results/workloads.json) and [live samples](results/live-cluster.json)
 
+## Work in progress
+
+The SQL parser accepts parentheses around a leading join, inline UNIQUE, table-name IN operands and additional SQLite aggregates. The join executor uses filtered source cardinalities and equality hash probes. A focused replay is available with `target/release/slt.exe select4.test`. The full check refreshes the measured paragraph above.
+
 ## Decisions and dead ends
 
 - Upstream Fossil archive requests once returned a browser-verification page. The pinned fetch script clones the official repository and checks the digest of every test file. A previous shared rustup update hit a Windows rename conflict. The working local toolchain is under vendor.

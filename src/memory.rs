@@ -1,7 +1,7 @@
 use crate::index::Index;
 use crate::parser::{AggregateFn, Column, Expr, InsertSource, Join, Statement, parse, unsupported};
 use crate::{Error, QueryResult, Rows, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 fn sql(message: &str) -> Error {
@@ -161,6 +161,7 @@ struct Aggregate {
     count: u64,
     function: AggregateFn,
     input: Bound,
+    separator: Option<Bound>,
     seen: Option<BTreeSet<Value>>,
     value: Value,
 }
@@ -183,8 +184,39 @@ impl Aggregate {
         {
             return Ok(());
         }
+        if matches!(self.function, AggregateFn::GroupConcat) {
+            let text = |v: Value| match v {
+                Value::Text(s) => s,
+                Value::Integer(n) => n.to_string(),
+                Value::Real(r) => r.sql_text(),
+                Value::Null => String::new(),
+            };
+            let next = text(next);
+            if let Value::Text(acc) = &mut self.value {
+                if let Some(sep) = &self.separator {
+                    acc.push_str(&text(sep.eval(row)?));
+                } else {
+                    acc.push(',');
+                }
+                acc.push_str(&next);
+            } else {
+                self.value = Value::Text(next);
+            }
+            return Ok(());
+        }
+        let next = if matches!(self.function, AggregateFn::Sum) {
+            match next {
+                Value::Text(ref s) => match s.trim().parse::<i64>() {
+                    Ok(n) => Value::Integer(n),
+                    Err(_) => Value::real(next.as_sql_real().unwrap())?,
+                },
+                other => other,
+            }
+        } else {
+            next
+        };
         self.value = match (&self.function, &self.value) {
-            (AggregateFn::Avg, previous) => {
+            (AggregateFn::Avg | AggregateFn::Total, previous) => {
                 self.count += 1;
                 Value::real(previous.number().unwrap_or(0.0) + next.as_sql_real().unwrap())?
             }
@@ -252,6 +284,13 @@ impl Expr {
                 let needle = v.bind(db, t, qualifier, binding)?;
                 db.bind_subquery(q, SubqueryKind::In(Box::new(needle)), t, qualifier)?
             }
+            Expr::Concat(arg, separator) => {
+                let sep = separator.bind_scalar(db, t, qualifier)?;
+                let result = Expr::Aggregate(AggregateFn::GroupConcat, false, arg)
+                    .bind(db, t, qualifier, binding)?;
+                binding.aggregates.last_mut().unwrap().separator = Some(sep);
+                result
+            }
             Expr::Aggregate(function, distinct, arg) => {
                 let input = arg.bind_scalar(db, t, qualifier)?;
                 let slot = t.columns.len() + binding.aggregates.len();
@@ -259,9 +298,12 @@ impl Expr {
                     count: 0,
                     function,
                     input,
+                    separator: None,
                     seen: distinct.then(BTreeSet::new),
                     value: if matches!(function, AggregateFn::Count) {
                         Value::Integer(0)
+                    } else if matches!(function, AggregateFn::Total) {
+                        Value::real(0.0)?
                     } else {
                         Value::Null
                     },
@@ -476,7 +518,36 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
     })
 }
 
+fn predicates_match(terms: &[(Bound, Vec<usize>)], row: &[Value]) -> Result<bool, Error> {
+    for (term, _) in terms {
+        if truth(&term.eval(row)?)? != Some(true) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 impl Bound {
+    fn join_key(&self, inner: std::ops::Range<usize>, filled: &[bool]) -> Option<(usize, usize)> {
+        let Self::Binary(op, a, b) = self else {
+            return None;
+        };
+        if op == "and" {
+            return a
+                .join_key(inner.clone(), filled)
+                .or_else(|| b.join_key(inner, filled));
+        }
+        if !matches!(op.as_str(), "=" | "==") {
+            return None;
+        }
+        let (Self::Slot(a), Self::Slot(b)) = (&**a, &**b) else {
+            return None;
+        };
+        [(*a, *b), (*b, *a)]
+            .into_iter()
+            .find(|(i, o)| inner.contains(i) && !inner.contains(o) && filled[*o])
+    }
+
     fn slots(&self, out: &mut Vec<usize>) {
         match self {
             Self::Correlated { names, .. } => out.extend(0..names.len()),
@@ -742,9 +813,25 @@ impl Database {
                         return Err(sql("duplicate column"));
                     }
                 }
+                let indexes = columns
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, c)| c.unique)
+                    .map(|(slot, _)| {
+                        (
+                            format!("\0unique{slot}"),
+                            Index {
+                                columns: vec![(slot, false)],
+                                unique: true,
+                                entries: Default::default(),
+                            },
+                        )
+                    })
+                    .collect();
                 self.tables.insert(
                     name,
                     Arc::new(Table {
+                        indexes,
                         columns,
                         ..Table::default()
                     }),
@@ -824,6 +911,28 @@ impl Database {
             Statement::Drop(name, if_exists) => {
                 if self.tables.remove(&name).is_none() && !if_exists {
                     return Err(sql("unknown table"));
+                }
+            }
+            Statement::Reindex(name) => {
+                let mut found = name.is_none();
+                for (table_name, table) in &mut self.tables {
+                    let all = name.as_ref().is_none_or(|n| n == table_name);
+                    if all || name.as_ref().is_some_and(|n| table.indexes.contains_key(n)) {
+                        found = true;
+                        let t = Arc::make_mut(table);
+                        for (id, index) in &mut t.indexes {
+                            if all || Some(id) == name.as_ref() {
+                                let fresh = Index {
+                                    entries: Default::default(),
+                                    ..index.clone()
+                                };
+                                index.entries = fresh.stage(&t.rows, 0)?;
+                            }
+                        }
+                    }
+                }
+                if !found {
+                    return Err(sql("unknown index or table"));
                 }
             }
             Statement::CreateIndex {
@@ -984,7 +1093,7 @@ impl Database {
                 .on
                 .map(|e| e.bind_scalar(self, &schema, None))
                 .transpose()?;
-            sources.push((t, start, on, join.left));
+            sources.push((t, start, on, join.left, Vec::new()));
         }
         // Evaluate each conjunct as soon as all its columns have been filled.
         let mut pending = vec![];
@@ -1004,6 +1113,25 @@ impl Database {
             }
         }
         let width = schema.columns.len();
+        // Count the surviving source rows once. This also avoids retesting
+        // independent filters at every iteration of a nested loop.
+        let mut scratch = vec![Value::Null; width];
+        for (table, start, _, _, candidates) in &mut sources {
+            let range = *start..*start + table.columns.len();
+            let (local, remaining): (Vec<_>, Vec<_>) = pending
+                .into_iter()
+                .partition(|(_, slots)| slots.iter().all(|i| range.contains(i)));
+            pending = remaining;
+            for (id, row) in table.rows.iter().enumerate() {
+                if !local.is_empty() {
+                    scratch[range.clone()].clone_from_slice(row);
+                    if !predicates_match(&local, &scratch)? {
+                        continue;
+                    }
+                }
+                candidates.push(id);
+            }
+        }
         let mut filled = vec![false; width];
         let mut rows = vec![vec![Value::Null; width]];
         while !sources.is_empty() {
@@ -1029,7 +1157,13 @@ impl Database {
                     .max_by_key(|&i| {
                         (
                             score(sources[i].1, sources[i].0.columns.len()),
-                            std::cmp::Reverse(sources[i].0.rows.len()),
+                            pending.iter().any(|(_, slots)| {
+                                slots.iter().any(|s| {
+                                    (sources[i].1..sources[i].1 + sources[i].0.columns.len())
+                                        .contains(s)
+                                })
+                            }),
+                            std::cmp::Reverse(sources[i].4.len()),
                             std::cmp::Reverse(i),
                         )
                     })
@@ -1037,7 +1171,7 @@ impl Database {
             } else {
                 0
             };
-            let (t, start, on, left) = sources.remove(choice);
+            let (t, start, on, left, candidates) = sources.remove(choice);
             let end = start + t.columns.len();
             filled[start..end].fill(true);
             let (ready, later): (Vec<_>, Vec<_>) = pending
@@ -1045,23 +1179,35 @@ impl Database {
                 .partition(|(_, slots)| slots.iter().all(|i| filled[*i]));
             pending = later;
             let mut next = vec![];
+            let key = ready
+                .iter()
+                .map(|(e, _)| e)
+                .chain(on.as_ref())
+                .find_map(|expr| expr.join_key(start..end, &filled));
+            let mut buckets = HashMap::<&Value, Vec<usize>>::new();
+            if let Some((inner, _)) = key {
+                for &id in &candidates {
+                    let value = &t.rows[id][inner - start];
+                    if *value != Value::Null {
+                        buckets.entry(value).or_default().push(id);
+                    }
+                }
+            }
             for mut row in rows {
                 let mut matched = false;
-                for right in &t.rows {
+                let ids = match key {
+                    Some((_, outer)) => buckets.get(&row[outer]).map_or(&[][..], Vec::as_slice),
+                    None => &candidates,
+                };
+                for &id in ids {
+                    let right = &t.rows[id];
                     row[start..end].clone_from_slice(right);
                     if let Some(on) = &on
                         && truth(&on.eval(&row)?)? != Some(true)
                     {
                         continue;
                     }
-                    let mut keep = true;
-                    for (expr, _) in &ready {
-                        if truth(&expr.eval(&row)?)? != Some(true) {
-                            keep = false;
-                            break;
-                        }
-                    }
-                    if keep {
+                    if predicates_match(&ready, &row)? {
                         if (next.len() + 1).saturating_mul(width) > 1_000_000 {
                             return Err(unsupported(
                                 "in-memory join intermediate exceeds one million cells",
@@ -1095,6 +1241,7 @@ impl Database {
                 }
                 .into(),
                 primary_key: false,
+                unique: false,
             })
             .collect())
     }
@@ -1181,7 +1328,8 @@ impl Database {
                     "real" | "float" => 701,
                     _ => 25,
                 },
-                Expr::Aggregate(AggregateFn::Avg, _, _) => 701,
+                Expr::Concat(..) | Expr::Aggregate(AggregateFn::GroupConcat, _, _) => 25,
+                Expr::Aggregate(AggregateFn::Avg | AggregateFn::Total, _, _) => 701,
                 Expr::Aggregate(AggregateFn::Count, _, _) => 20,
                 Expr::Abs(v)
                 | Expr::Unary(_, v)
@@ -1359,6 +1507,7 @@ impl Database {
         let db = self;
         let constant = Table::default();
         let Statement::Select {
+            not_indexed,
             distinct,
             columns,
             table,
@@ -1472,7 +1621,10 @@ impl Database {
             &one
         };
         let mut matches = Vec::new();
-        let candidates = filter.as_ref().and_then(|p| t.lookup(p));
+        let candidates = filter
+            .as_ref()
+            .filter(|_| !not_indexed)
+            .and_then(|p| t.lookup(p));
         let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
             Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
             None => Box::new(input.iter()),

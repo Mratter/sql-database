@@ -36,6 +36,30 @@ pub use transaction::{Engine, Session};
 mod tests {
     use super::*;
     #[test]
+    fn grouped_join_preserves_qualifiers_and_duplicate_numeric_matches() {
+        let mut db = Database::default();
+        db.execute("create table a(x)").unwrap();
+        db.execute("create table b(y)").unwrap();
+        db.execute("insert into a values(0),(2),(null)").unwrap();
+        db.execute("insert into b values(-0.0),(2.0),(2),(null)")
+            .unwrap();
+        let r = db
+            .execute(
+                "select a.x, count(b.y) from (a left join b on a.x=b.y) group by a.x order by a.x",
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            r.rows,
+            vec![
+                vec![Value::Null, Value::Integer(0)],
+                vec![Value::Integer(0), Value::Integer(1)],
+                vec![Value::Integer(2), Value::Integer(2)]
+            ]
+        );
+    }
+
+    #[test]
     fn failed_insert_preserves_the_table() {
         let mut db = Database::default();
         db.execute("create table t(x integer)").unwrap();
