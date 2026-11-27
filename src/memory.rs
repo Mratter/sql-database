@@ -369,6 +369,47 @@ impl Database {
                     },
                 );
             }
+            Statement::Delete(name, filter) => {
+                let table = self
+                    .tables
+                    .get_mut(&name)
+                    .ok_or_else(|| sql("unknown table"))?;
+                let predicate = filter
+                    .map(|e| e.bind_scalar(table, Some(&name)))
+                    .transpose()?;
+                let mut positions = Vec::with_capacity(table.rows.len());
+                let mut next = 0;
+                for row in &table.rows {
+                    let remove = match &predicate {
+                        Some(p) => truth(&p.eval(row)?)? == Some(true),
+                        None => true,
+                    };
+                    if remove {
+                        positions.push(None);
+                    } else {
+                        positions.push(Some(next));
+                        next += 1;
+                    }
+                }
+                if next < table.rows.len() {
+                    let pk = table.columns.iter().position(|c| c.primary_key);
+                    let mut keep = positions.iter();
+                    table.rows.retain(|row| {
+                        if keep.next().unwrap().is_some() {
+                            return true;
+                        }
+                        if let Some(slot) = pk
+                            && let Value::Integer(id) = row[slot]
+                        {
+                            table.keys.remove(&id);
+                        }
+                        false
+                    });
+                    for index in table.indexes.values_mut() {
+                        index.remap(&positions);
+                    }
+                }
+            }
             Statement::Drop(name, if_exists) => {
                 if self.tables.remove(&name).is_none() && !if_exists {
                     return Err(sql("unknown table"));

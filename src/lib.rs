@@ -101,6 +101,34 @@ mod tests {
     }
 
     #[test]
+    fn delete_preserves_indexes_and_aborts_on_predicate_error() {
+        let mut db = Database::default();
+        db.execute("create table t(id integer primary key, x integer)")
+            .unwrap();
+        db.execute("insert into t values (1,1),(2,2),(3,3),(4,'text')")
+            .unwrap();
+        db.execute("create unique index ix on t(x)").unwrap();
+        assert!(matches!(
+            db.execute("delete from t where x+0>0"),
+            Err(Error::Unsupported(_))
+        ));
+        db.execute("delete from t where id in (1,3)").unwrap();
+        db.execute("insert into t values (3,3)").unwrap();
+        let rows = db
+            .execute("select id from t where x=2")
+            .unwrap()
+            .unwrap()
+            .rows;
+        assert_eq!(rows, vec![vec![Value::Integer(2)]]);
+        assert!(matches!(
+            db.execute("insert into t values(7,2)"),
+            Err(Error::Sql(_))
+        ));
+        db.execute("delete from t").unwrap();
+        db.execute("insert into t values (2,2)").unwrap();
+    }
+
+    #[test]
     fn aggregate_filters_precede_accumulation() {
         let mut db = Database::default();
         db.execute("create table t(x)").unwrap();

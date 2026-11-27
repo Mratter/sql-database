@@ -46,6 +46,20 @@ impl Index {
         Ok(added)
     }
 
+    pub fn remap(&mut self, positions: &[Option<usize>]) {
+        self.entries.retain(|_, ids| {
+            ids.retain_mut(|id| {
+                if let Some(new) = positions[*id] {
+                    *id = new;
+                    true
+                } else {
+                    false
+                }
+            });
+            !ids.is_empty()
+        });
+    }
+
     pub fn lookup(&self, column: usize, needle: &Value) -> Option<&[usize]> {
         let [(slot, desc)] = self.columns.as_slice() else {
             return None;

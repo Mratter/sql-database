@@ -143,6 +143,7 @@ pub(crate) enum Statement {
         filter: Option<Expr>,
         order: Vec<(Expr, bool)>,
     },
+    Delete(String, Option<Expr>),
     Drop(String, bool),
     CreateIndex {
         name: String,
@@ -471,6 +472,15 @@ impl Parser {
             Statement::Insert(name, columns, source)
         } else if self.take("select") {
             self.select()?
+        } else if self.take("delete") {
+            self.need("from")?;
+            let name = self.ident()?;
+            let filter = if self.take("where") {
+                Some(self.expr(0)?)
+            } else {
+                None
+            };
+            Statement::Delete(name, filter)
         } else if self.take("drop") {
             let index = self.take("index");
             if !index {
