@@ -89,6 +89,8 @@ def main():
         query = "select count(*),sum(k),min(payload),max(payload) from t"
         try:
             child.execute(ddl)
+            child.execute("create unique index payload_idx on t(payload)")
+            oracle.execute("create unique index payload_idx on t(payload)")
             for start in range(0, ROWS, 256):
                 rows = [(i, f"{i:08x}" + chr(97+i%26)*(WIDTH-8)) for i in range(start,start+256)]
                 child.execute("insert into t values " + ",".join(f"({k},'{v}')" for k,v in rows))
@@ -107,6 +109,9 @@ def main():
             actual = child.execute(query)
             assert actual == expected
             assert child.execute("select payload from t where k=312") == [["changed"]]
+            lookup = "select k from t where payload='changed'"
+            plan = child.execute("explain " + lookup)
+            assert "payload_idx" in str(plan) and child.execute(lookup) == [[312]]
         finally:
             recovery_peak = child.close()
         record = {"rows":ROWS,"initial_text_bytes":ROWS*WIDTH,"limit_bytes":LIMIT,
@@ -115,6 +120,7 @@ def main():
                   "load_peak_commit_bytes":write_peak,"recovery_peak_commit_bytes":recovery_peak,
                   "page_file_bytes":(path/"tables.pages").stat().st_size,
                   "working_pages_bytes":(path/"working.pages").stat().st_size,
+                  "index_lookup":lookup,"index_plan":plan,"indexed_text_bytes_at_load":ROWS*WIDTH,
                   "query":query,"expected":expected,"recovered":actual}
         assert 0 < max(write_peak,recovery_peak) <= LIMIT < ROWS*WIDTH
         (ROOT/"results/storage-scale.json").write_text(json.dumps(record,indent=2)+"\n")

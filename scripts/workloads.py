@@ -4,6 +4,8 @@ import decimal
 import hashlib
 import json
 import math
+import os
+import tempfile
 import re
 import sqlite3
 from pathlib import Path
@@ -43,7 +45,7 @@ def sqlite_query(query):
     query = re.sub(r"count\(o_orderkey\)(\s+FROM)", r"count(o_orderkey) AS c_count\1", query, flags=re.I)
     return re.sub(r"AS c_orders\s*\(c_custkey,\s*c_count\)", "AS c_orders", query, flags=re.I)
 
-def tpch(scale=0.1, compare_plans=False):
+def tpch(scale=0.1, compare_plans=False, profile_only=False):
     db = duckdb.connect(config={"threads": 2, "extension_directory": str(VENDOR/"extensions")})
     ext=VENDOR/"extensions/v1.4.3/windows_amd64/tpch.duckdb_extension"
     if not ext.is_file():
@@ -55,8 +57,9 @@ def tpch(scale=0.1, compare_plans=False):
     db.execute("CALL dbgen(sf=?)", [scale])
     sqlite = sqlite3.connect(":memory:")
     report = {"oracle": "DuckDB " + duckdb.__version__, "scale_factor": scale, "sqlite_version": sqlite3.sqlite_version, "indexes": [], "tables": {}, "queries": []}
+    profile = tempfile.TemporaryFile(dir=VENDOR)
     proc = subprocess.Popen([ROOT/"target/release/sql.exe"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            text=True, encoding="utf-8")
+                            text=True, encoding="utf-8", stderr=profile, env={**os.environ, "SQLDB_PROFILE":"1"})
 
     def run(sql):
         proc.stdin.write(json.dumps(sql)+"\n")
@@ -92,6 +95,7 @@ def tpch(scale=0.1, compare_plans=False):
         sqlite.commit()
         sqlite.execute("analyze")
         for number, sql in db.execute("select * from tpch_queries() order by query_nr").fetchall():
+            if profile_only and number not in (3,5,9,19): continue
             start = time.perf_counter_ns()
             expected = db.execute(sql).fetchall()
             duck_ms = (time.perf_counter_ns() - start) / 1e6
@@ -100,15 +104,18 @@ def tpch(scale=0.1, compare_plans=False):
             sqlite_rows = sqlite.execute(translated).fetchall()
             sqlite_ms = (time.perf_counter_ns() - start) / 1e6
             start = time.perf_counter_ns()
+            offset = profile.seek(0, 2)
             result = run(sql)
             ms = (time.perf_counter_ns()-start) / 1e6
+            profile.seek(offset)
+            timers = [line.decode().split() for line in profile.readlines()]
             actual = result.get("rows")
             passed = actual is not None and len(actual) == len(expected) and all(
                 len(a)==len(b) and all(equal(x,y) for x,y in zip(a,b)) for a,b in zip(actual,expected))
             sqlite_match = len(sqlite_rows) == len(expected) and all(
                 len(a)==len(b) and all(equal(x,y) for x,y in zip(a,b)) for a,b in zip(sqlite_rows,expected))
             plan = run("EXPLAIN " + sql)["rows"]
-            record = {"plan":[row[0] for row in plan], "sqlite_sql": translated, "sqlite_ms": round(sqlite_ms,3), "duckdb_ms": round(duck_ms,3),
+            record = {"join_profile_us":[[phase,int(us)] for phase,us in timers], "plan":[row[0] for row in plan], "sqlite_sql": translated, "sqlite_ms": round(sqlite_ms,3), "duckdb_ms": round(duck_ms,3),
                       "sqlite_matches_duckdb": sqlite_match, "query":number,"sql_sha256":hashlib.sha256(sql.encode()).hexdigest(),
                       "ms":round(ms,3),"passed":passed,"expected":expected,"actual":result}
             if compare_plans:
@@ -134,6 +141,7 @@ def tpch(scale=0.1, compare_plans=False):
     finally:
         proc.stdin.close()
         proc.wait(timeout=20)
+        profile.close()
         db.close()
         sqlite.close()
     report["passed"] = sum(q["passed"] for q in report["queries"])
@@ -219,5 +227,10 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if len(sys.argv) == 3 and sys.argv[1] == "--profile":
+        r = tpch(profile_only=True)
+        assert all(q["passed"] and q["sqlite_matches_duckdb"] for q in r["queries"])
+        Path(sys.argv[2]).write_text(json.dumps([{k:q[k] for k in ("query","ms","plan","join_profile_us")} for q in r["queries"]], indent=2)+"\n")
+    else:
+        sys.exit(main())
 

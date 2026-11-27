@@ -126,9 +126,11 @@ impl RowDelta {
                 }
             }
             for index in table.indexes.values_mut() {
-                for (key, mut ids) in index.stage(&added, table.rows.len())? {
-                    index.entries.entry(key).or_default().append(&mut ids);
-                }
+                let pager = table.rows.pager();
+                index.extend(
+                    index.stage(&added, table.rows.len(), pager.as_ref())?,
+                    pager.as_ref(),
+                )?;
             }
             return table.rows.extend(added);
         }
@@ -237,8 +239,7 @@ impl Table {
             })?;
         }
         for index in self.indexes.values_mut() {
-            index.entries.clear();
-            index.entries = index.build(&self.rows)?;
+            index.build(&self.rows)?;
         }
         Ok(())
     }
@@ -258,31 +259,40 @@ impl Table {
             .values()
             .find_map(|index| {
                 (index.columns.len() == 1 && index.columns[0].0 == column)
-                    .then_some(index.entries.len())
+                    .then_some(index.distinct_count())
             })
             .unwrap_or(1)
             .max(1)
     }
 
-    fn lookup(&self, filter: &Bound, start: usize) -> Option<(&str, &[usize])> {
+    fn lookup(
+        &self,
+        filter: &Bound,
+        start: usize,
+    ) -> Result<Option<(&str, std::borrow::Cow<'_, [usize]>)>, Error> {
         let Bound::Binary(op, left, right) = filter else {
-            return None;
+            return Ok(None);
         };
         if op == "and" {
-            return [self.lookup(left, start), self.lookup(right, start)]
+            return Ok([self.lookup(left, start)?, self.lookup(right, start)?]
                 .into_iter()
                 .flatten()
-                .min_by_key(|(_, ids)| ids.len());
+                .min_by_key(|(_, ids)| ids.len()));
         }
         if !matches!(op.as_str(), "=" | "==") {
-            return None;
+            return Ok(None);
         }
         let (slot, value) = match (&**left, &**right) {
             (Bound::Slot(i), Bound::Value(v)) | (Bound::Value(v), Bound::Slot(i)) => (*i, v),
-            _ => return None,
+            _ => return Ok(None),
         };
-        let slot = slot.checked_sub(start)?;
-        let ty = self.columns.get(slot)?.ty.as_str();
+        let Some(slot) = slot.checked_sub(start) else {
+            return Ok(None);
+        };
+        let Some(column) = self.columns.get(slot) else {
+            return Ok(None);
+        };
+        let ty = column.ty.as_str();
         let comparable = match value {
             Value::Integer(_) | Value::Real(_) => {
                 matches!(ty, "integer" | "int" | "real" | "float" | "numeric")
@@ -291,11 +301,44 @@ impl Table {
             Value::Null | Value::Blob(_) => false,
         };
         if !comparable {
-            return None;
+            return Ok(None);
         }
         self.indexes
             .iter()
-            .find_map(|(name, index)| index.lookup(slot, value).map(|ids| (name.as_str(), ids)))
+            .find_map(|(name, index)| {
+                index
+                    .lookup(slot, value, self.rows.pager().as_ref())
+                    .map(|ids| ids.map(|ids| (name.as_str(), ids)))
+            })
+            .transpose()
+    }
+
+    fn disjunct_candidates(&self, expr: &Bound, start: usize) -> Result<Option<Vec<usize>>, Error> {
+        let Bound::Binary(op, a, b) = expr else {
+            return Ok(None);
+        };
+        match op.as_str() {
+            "and" => {
+                if let Some(ids) = self.disjunct_candidates(a, start)? {
+                    Ok(Some(ids))
+                } else {
+                    self.disjunct_candidates(b, start)
+                }
+            }
+            "or" => {
+                let Some(mut ids) = self.disjunct_candidates(a, start)? else {
+                    return Ok(None);
+                };
+                let Some(other) = self.disjunct_candidates(b, start)? else {
+                    return Ok(None);
+                };
+                ids.extend(other);
+                ids.sort_unstable();
+                ids.dedup();
+                Ok(Some(ids))
+            }
+            _ => Ok(self.lookup(expr, start)?.map(|(_, ids)| ids.into_owned())),
+        }
     }
 
     fn slot(&self, name: &str) -> Result<usize, Error> {
@@ -1053,10 +1096,24 @@ struct JoinStep<'a> {
     start: usize,
     outer_key: Option<usize>,
     buckets: HashMap<Value, Vec<usize>>,
+    required: Vec<usize>,
     candidates: Vec<usize>,
     on: Option<Bound>,
     predicates: Vec<(Bound, Vec<usize>)>,
     left: bool,
+}
+
+// The workload runner enables these coarse timers only during profiling.
+fn join_timer() -> Option<std::time::Instant> {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    ENABLED
+        .get_or_init(|| std::env::var_os("SQLDB_PROFILE").is_some())
+        .then(std::time::Instant::now)
+}
+fn end_timer(start: Option<std::time::Instant>, phase: &str) {
+    if let Some(start) = start {
+        eprintln!("{} {}", phase, start.elapsed().as_micros());
+    }
 }
 
 fn visit_join(
@@ -1074,7 +1131,10 @@ fn visit_join(
     let range = step.start..step.start + step.source.columns.len();
     let mut matched = false;
     for &id in ids {
-        row[range.clone()].clone_from_slice(&step.source.rows.row(id)?);
+        let source = step.source.rows.row(id)?;
+        for &i in &step.required {
+            row[step.start + i].clone_from(&source[i]);
+        }
         if let Some(on) = &step.on
             && truth(&on.eval(row)?)? != Some(true)
         {
@@ -1397,7 +1457,11 @@ impl Database {
                     let mut kept = positions.iter();
                     table.versions.retain(|_| kept.next().unwrap().is_some());
                     for index in table.indexes.values_mut() {
-                        index.remap(&positions);
+                        if table.rows.pager().is_some() {
+                            index.build(&table.rows)?;
+                        } else {
+                            index.remap(&positions);
+                        }
                     }
                 }
             }
@@ -1415,11 +1479,7 @@ impl Database {
                         let t = Arc::make_mut(table);
                         for (id, index) in &mut t.indexes {
                             if all || Some(id) == name.as_ref() {
-                                let fresh = Index {
-                                    entries: Default::default(),
-                                    ..index.clone()
-                                };
-                                index.entries = fresh.build(&t.rows)?;
+                                index.build(&t.rows)?;
                             }
                         }
                     }
@@ -1449,9 +1509,9 @@ impl Database {
                 let mut index = Index {
                     columns: specs,
                     unique,
-                    entries: BTreeMap::new(),
+                    entries: Default::default(),
                 };
-                index.entries = index.build(&t.rows)?;
+                index.build(&t.rows)?;
                 t.indexes.insert(name, index);
             }
             Statement::DropIndex(name, if_exists) => {
@@ -1567,13 +1627,11 @@ impl Database {
                 }
                 let mut staged = Vec::new();
                 for index in t.indexes.values_mut() {
-                    let entries = index.stage(&rows, t.rows.len())?;
+                    let entries = index.stage(&rows, t.rows.len(), t.rows.pager().as_ref())?;
                     staged.push((index, entries));
                 }
                 for (index, entries) in staged {
-                    for (key, mut ids) in entries {
-                        index.entries.entry(key).or_default().append(&mut ids);
-                    }
+                    index.extend(entries, t.rows.pager().as_ref())?;
                 }
                 t.allocate_ids(rows.len())?;
                 t.keys.append(&mut new_keys);
@@ -1640,6 +1698,7 @@ impl Database {
         let width = schema.columns.len();
         // Count the surviving source rows once. This also avoids retesting
         // independent filters at every iteration of a nested loop.
+        let timer = join_timer();
         let mut scratch = vec![Value::Null; width];
         for (table, start, _, _, candidates, used_index) in &mut sources {
             let range = *start..*start + table.columns.len();
@@ -1650,17 +1709,45 @@ impl Database {
             let indexed = local
                 .iter()
                 .filter(|_| self.planner.index_scan)
-                .filter_map(|(expr, _)| table.lookup(expr, *start))
+                .map(|(expr, _)| table.lookup(expr, *start))
+                .collect::<Result<Vec<_>, _>>()?
+                .into_iter()
+                .flatten()
                 .min_by_key(|(_, ids)| ids.len());
-            *used_index = indexed.map(|(name, _)| name.to_owned());
-            let ids: Box<dyn Iterator<Item = usize>> = match indexed {
+            *used_index = indexed.as_ref().map(|(name, _)| (*name).to_owned());
+            // A disjunction can restrict this source when every arm implies an
+            // indexed equality. Keep the full predicate for the final join.
+            let mut union = None;
+            if indexed.is_none() && self.planner.index_scan {
+                for (expr, _) in &pending {
+                    if matches!(expr, Bound::Binary(op,_,_) if op == "or") {
+                        union = table.disjunct_candidates(expr, *start)?;
+                        if union.is_some() {
+                            break;
+                        }
+                    }
+                }
+            }
+            if union.is_some() {
+                *used_index = Some("union of equality probes".into());
+            }
+            let ids: Box<dyn Iterator<Item = usize>> = match &indexed {
                 Some((_, ids)) => Box::new(ids.iter().copied()),
+                None if union.is_some() => Box::new(union.unwrap().into_iter()),
                 None => Box::new(0..table.rows.len()),
             };
+            let mut local_slots = local
+                .iter()
+                .flat_map(|(_, slots)| slots.iter().copied())
+                .collect::<Vec<_>>();
+            local_slots.sort_unstable();
+            local_slots.dedup();
             for id in ids {
                 if !local.is_empty() {
                     let row = &table.rows.row(id)?;
-                    scratch[range.clone()].clone_from_slice(row);
+                    for &slot in &local_slots {
+                        scratch[slot].clone_from(&row[slot - *start]);
+                    }
                     if !predicates_match(&local, &scratch)? {
                         continue;
                     }
@@ -1668,6 +1755,8 @@ impl Database {
                 candidates.push(id);
             }
         }
+        end_timer(timer, "candidates");
+        let timer = join_timer();
         let mut filled = vec![false; width];
         let mut steps = Vec::new();
         while !sources.is_empty() {
@@ -1733,12 +1822,14 @@ impl Database {
                 start,
                 outer_key: key.map(|(_, o)| o),
                 buckets,
+                required: Vec::new(),
                 candidates,
                 on,
                 predicates: ready,
                 left,
             });
         }
+        end_timer(timer, "build");
         Ok((schema, steps))
     }
 
@@ -2062,7 +2153,7 @@ impl Database {
             .as_ref()
             .map(|(name, alias)| alias.as_ref().unwrap_or(name).as_str());
         let joined;
-        let steps;
+        let mut steps;
         let pushed = !joins.is_empty() && joins.iter().all(|j| !j.left && j.on.is_none());
         let t = if !joins.is_empty() {
             (joined, steps) = self.join(table.as_ref().unwrap(), joins, filter.as_ref())?;
@@ -2162,7 +2253,9 @@ impl Database {
                     let index = filter
                         .as_ref()
                         .filter(|_| self.planner.index_scan && !not_indexed)
-                        .and_then(|f| t.lookup(f, 0));
+                        .map(|f| t.lookup(f, 0))
+                        .transpose()?
+                        .flatten();
                     plan.push(match index {
                         Some((index, _)) => format!("Index scan {name} using {index}"),
                         None => format!("Table scan {name}"),
@@ -2205,6 +2298,47 @@ impl Database {
                 columns: 1,
                 rows: plan.into_iter().map(|p| vec![Value::Text(p)]).collect(),
             });
+        }
+        if !steps.is_empty() {
+            let mut slots = Vec::new();
+            for expr in projection
+                .iter()
+                .chain(&group)
+                .chain(&filter)
+                .chain(&having)
+            {
+                expr.slots(&mut slots);
+            }
+            for (key, _) in &keys {
+                if let OrderKey::Expression(expr) = key {
+                    expr.slots(&mut slots);
+                }
+            }
+            for aggregate in &binding.aggregates {
+                aggregate.input.slots(&mut slots);
+                if let Some(expr) = &aggregate.separator {
+                    expr.slots(&mut slots);
+                }
+            }
+            for step in &steps {
+                slots.extend(step.outer_key);
+                if let Some(expr) = &step.on {
+                    expr.slots(&mut slots);
+                }
+                for (_, used) in &step.predicates {
+                    slots.extend(used);
+                }
+            }
+            slots.sort_unstable();
+            slots.dedup();
+            for step in &mut steps {
+                let range = step.start..step.start + step.source.columns.len();
+                step.required = slots
+                    .iter()
+                    .filter(|i| range.contains(i))
+                    .map(|i| i - step.start)
+                    .collect();
+            }
         }
         let mut groups = BTreeMap::new();
         if aggregate_query && group.is_empty() {
@@ -2262,9 +2396,11 @@ impl Database {
             let candidates = filter
                 .as_ref()
                 .filter(|_| self.planner.index_scan && !not_indexed)
-                .and_then(|p| t.lookup(p, 0));
+                .map(|p| t.lookup(p, 0))
+                .transpose()?
+                .flatten();
             if let Some((_, ids)) = candidates {
-                for id in ids {
+                for id in ids.iter() {
                     visit(&t.rows.row(*id)?)?;
                 }
             } else if table.is_some() {
@@ -2273,7 +2409,9 @@ impl Database {
                 visit(&[])?;
             }
         } else {
+            let timer = join_timer();
             visit_join(&steps, &mut vec![Value::Null; t.columns.len()], &mut visit)?;
+            end_timer(timer, "probe_and_consume");
         }
         for (_, (mut row, aggs)) in groups {
             for agg in aggs {

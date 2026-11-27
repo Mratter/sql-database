@@ -23,7 +23,7 @@ struct Cache {
     bytes: usize,
     free: BTreeMap<usize, Vec<u64>>,
 }
-struct Extent {
+pub(crate) struct Extent {
     offset: u64,
     size: usize,
     owner: Weak<Pager>,
@@ -52,7 +52,7 @@ impl Pager {
             free: BTreeMap::new(),
         }))))
     }
-    fn store(self: &Arc<Self>, rows: &Rows) -> Result<Arc<Extent>, Error> {
+    pub(crate) fn store(self: &Arc<Self>, rows: &Rows) -> Result<Arc<Extent>, Error> {
         let data = serde_json::to_vec(rows).map_err(storage)?;
         let size = crate::storage::encoded_size(data.len());
         let mut cache = self.0.lock().unwrap();
@@ -74,7 +74,7 @@ impl Pager {
             owner: Arc::downgrade(self),
         }))
     }
-    fn load(&self, extent: &Extent) -> Result<Arc<Rows>, Error> {
+    pub(crate) fn load(&self, extent: &Extent) -> Result<Arc<Rows>, Error> {
         let mut cache = self.0.lock().unwrap();
         if let Some(i) = cache.frames.iter().position(|f| f.0 == extent.offset) {
             let frame = cache.frames.remove(i).unwrap();
@@ -114,6 +114,9 @@ pub(crate) struct RowStore {
     len: usize,
 }
 impl RowStore {
+    pub(crate) fn pager(&self) -> Option<Arc<Pager>> {
+        self.pager.clone()
+    }
     pub fn attach(&mut self, pager: Arc<Pager>) -> Result<(), Error> {
         self.pager = Some(pager);
         for i in 0..self.pages.len() {

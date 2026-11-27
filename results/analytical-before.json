@@ -1,0 +1,102 @@
+[
+  {
+    "query": 3,
+    "ms": 362.226,
+    "plan": [
+      "Scan customer (index ix_c_mktsegment, 3111 candidate rows)",
+      "Hash join orders (table, 72678 candidate rows)",
+      "Hash join lineitem (table, 324322 candidate rows)",
+      "Group aggregate",
+      "Sort",
+      "Limit"
+    ],
+    "join_profile_us": [
+      [
+        "candidates",
+        289417
+      ],
+      [
+        "build",
+        44868
+      ],
+      [
+        "probe_and_consume",
+        21252
+      ]
+    ]
+  },
+  {
+    "query": 5,
+    "ms": 888.25,
+    "plan": [
+      "Scan region (index ix_r_name, 1 candidate rows)",
+      "Hash join nation (table, 25 candidate rows)",
+      "Hash join supplier (table, 1000 candidate rows)",
+      "Hash join customer (table, 15000 candidate rows)",
+      "Hash join orders (table, 22958 candidate rows)",
+      "Hash join lineitem (table, 600572 candidate rows)",
+      "Group aggregate",
+      "Sort"
+    ],
+    "join_profile_us": [
+      [
+        "candidates",
+        52125
+      ],
+      [
+        "build",
+        65571
+      ],
+      [
+        "probe_and_consume",
+        762055
+      ]
+    ]
+  },
+  {
+    "query": 9,
+    "ms": 766.17,
+    "plan": [
+      "Table scan \u0000derived15",
+      "Group aggregate",
+      "Sort"
+    ],
+    "join_profile_us": [
+      [
+        "candidates",
+        14082
+      ],
+      [
+        "build",
+        66497
+      ],
+      [
+        "probe_and_consume",
+        671285
+      ]
+    ]
+  },
+  {
+    "query": 19,
+    "ms": 1010.525,
+    "plan": [
+      "Scan part (table, 20000 candidate rows)",
+      "Hash join lineitem (table, 600572 candidate rows)",
+      "Group aggregate"
+    ],
+    "join_profile_us": [
+      [
+        "candidates",
+        5662
+      ],
+      [
+        "build",
+        71969
+      ],
+      [
+        "probe_and_consume",
+        930884
+      ]
+    ]
+  }
+]
