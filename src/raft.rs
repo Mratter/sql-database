@@ -1,4 +1,4 @@
-//! Raft with joint voter configurations and snapshot installation. The host persists dirty hard state before delivering messages or applying entries.
+//! Raft with joint voter configurations and snapshot installation. Hosts persist term, vote and log changes before acknowledging or applying them. An established leader can replicate a proposal concurrently with its local flush.
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

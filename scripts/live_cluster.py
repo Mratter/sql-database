@@ -1,9 +1,11 @@
 """Drive independent database processes through psycopg and kill a leader during order entry."""
 import json
 import concurrent.futures
+import hashlib
 import math
 import os
 import random
+import select
 from order_mix import mix
 from pathlib import Path
 import socket
@@ -232,6 +234,9 @@ def predicate_history(cluster, nodes):
         # consuming its reply. Only subsequent SQL observations constrain it.
         conn.pgconn.send_query(b"COMMIT")
         while conn.pgconn.flush(): time.sleep(.001)
+        if nodes == 5:
+            ready,_,_ = select.select([conn.pgconn.socket],[],[],10)
+            if not ready: raise RuntimeError("no unread commit response before failover")
         cluster.stop(leader)
         op["ret"] = time.perf_counter_ns()
         ops.append(op)
@@ -243,7 +248,8 @@ def predicate_history(cluster, nodes):
         observed = scan(conn,0,7)
         ops.append({"client":3,"call":call,"ret":time.perf_counter_ns(),"transaction":[observed]})
     cluster.start(leader)
-    return {"seed":100+nodes,"nodes":nodes,"operations":sorted(ops,key=lambda o:o["call"]),
+    return {"seed":100+nodes,"nodes":nodes,"kill_after":"unread socket response" if nodes==5 else "client flush",
+            "operations":sorted(ops,key=lambda o:o["call"]),
             "aborted":aborted}
 
 
@@ -337,6 +343,58 @@ def exercise(root,n,log_reads=False):
             cluster.stop(i)
 
 
+def snapshot_recovery(root):
+    cluster = Cluster(root,3,False)
+    width = 280 * 1024
+    count = 132
+    expected = hashlib.sha256()
+    try:
+        for i in range(3):
+            cluster.start(i)
+        leader,conn = cluster.leader()
+        lagger = (leader + 1) % 3
+        cluster.stop(lagger)
+        with conn:
+            conn.execute("create table large_image(k integer primary key,v text)")
+            for k in range(count):
+                payload = str(k) + chr(65+k%26)*width
+                expected.update(payload.encode())
+                conn.execute("begin isolation level snapshot")
+                conn.execute("insert into large_image values(%s,%s)", (k,payload))
+                conn.execute("commit")
+        cluster.start(lagger)
+        journal = root/str(lagger)/"raft.log"
+        deadline = time.monotonic()+60
+        while journal.stat().st_size <= 32*1024**2:
+            if time.monotonic() >= deadline: raise RuntimeError("lagging peer did not install the checkpoint")
+            time.sleep(.1)
+        cluster.stop(lagger)
+        with journal.open("rb") as f:
+            header = f.read(32)
+            assert hashlib.md5(header[:16]).digest() == header[16:]
+            image = f.read(int.from_bytes(header[8:16],"little"))
+            assert hashlib.md5(image).digest() == f.read(16)
+            snap = json.loads(image)["hard"]["snapshot"]
+        size = len(snap["state"].encode())
+        assert size > 32*1024**2 and snap["index"] >= 128
+        cluster.start(lagger)
+        cluster.stop(leader)
+        _,conn = cluster.leader()
+        observed = hashlib.sha256()
+        with conn:
+            assert conn.execute("select count(*) from large_image").fetchone() == (count,)
+            for start in range(0,count,8):
+                for value, in conn.execute("select v from large_image where k between %s and %s order by k",
+                                           (start,start+7)):
+                    observed.update(value.encode())
+        assert observed.digest() == expected.digest()
+        return {"snapshot_state_bytes":size,"installed_index":snap["index"],"rows_verified":count,
+                "expected_sha256":expected.hexdigest(),"recovered_sha256":observed.hexdigest()}
+    finally:
+        for i in list(cluster.procs):
+            cluster.stop(i)
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=VENDOR) as directory:
         runs = []
@@ -346,6 +404,7 @@ def main():
             current["logged_barrier_control"] = base
             runs.append(current)
             print(f"{n} nodes: logged vs quorum reads, mixed tx/s {base['mix']['transactions_per_second']:.2f} vs {current['mix']['transactions_per_second']:.2f}", flush=True)
+        runs[0]["snapshot_recovery"] = snapshot_recovery(Path(directory)/"chunked")
     with checkers() as (check, negative):
         # A lost reply permits either complete outcome. Reading only one of
         # its two inserts must still fail the bounded range model.
@@ -360,6 +419,11 @@ def main():
             if verdict["porcupine"] != possible or (not possible and verdict["valid"] is not False):
                 raise RuntimeError(f"range/unknown control {rows}: {verdict}")
             controls.append({"observed":rows,"possible":possible,"verdict":verdict})
+        control["operations"][0]["unknown"] = False
+        verdict = check(json.dumps(control).encode(), control["seed"])
+        if verdict["valid"] is not False or verdict["porcupine"]:
+            raise RuntimeError(f"checker accepted a missing range row after commit: {verdict}")
+        controls.append({"observed":[[0,10]],"possible":False,"known_commit":True,"verdict":verdict})
         for run in runs:
             run["predicate_history"]["checker_controls"] = controls
             for history in (run["history"],run["predicate_history"]):

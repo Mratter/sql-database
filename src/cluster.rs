@@ -126,6 +126,19 @@ fn read_message(s: &mut TcpStream, members: &[u16]) -> io::Result<Message<Change
 const SNAPSHOT_STREAM: u32 = u32::MAX;
 const CHUNK: usize = 64 * 1024;
 
+#[derive(Serialize, Deserialize)]
+struct SnapshotHeader {
+    ports: Vec<u16>,
+    from: usize,
+    to: usize,
+    term: u64,
+    index: usize,
+    last_term: u64,
+    voters: Option<Voters>,
+    bytes: u64,
+    digest: [u8; 16],
+}
+
 fn decode_message(s: &mut impl Read, members: &[u16]) -> io::Result<Message<Change>> {
     let mut size = [0; 4];
     s.read_exact(&mut size)?;
@@ -137,20 +150,11 @@ fn decode_message(s: &mut impl Read, members: &[u16]) -> io::Result<Message<Chan
         }
         let mut header = vec![0; header_len];
         s.read_exact(&mut header)?;
-        let (ports, from, to, term, index, last_term, voters, len, digest): (
-            Vec<u16>,
-            usize,
-            usize,
-            u64,
-            usize,
-            u64,
-            Option<Voters>,
-            u64,
-            [u8; 16],
-        ) = serde_json::from_slice(&header)?;
-        if ports != members {
-            return Err(io::Error::other("wrong snapshot cluster"));
+        let header: SnapshotHeader = serde_json::from_slice(&header)?;
+        if header.ports != members || header.from >= members.len() || header.to >= members.len() {
+            return Err(io::Error::other("wrong snapshot cluster or peer"));
         }
+        let len = header.bytes;
         let mut state = Vec::new();
         while (state.len() as u64) < len {
             s.read_exact(&mut size)?;
@@ -163,18 +167,18 @@ fn decode_message(s: &mut impl Read, members: &[u16]) -> io::Result<Message<Chan
             state.resize(start + n, 0);
             s.read_exact(&mut state[start..])?;
         }
-        if md5::compute(&state).0 != digest {
+        if md5::compute(&state).0 != header.digest {
             return Err(io::Error::other("snapshot checksum mismatch"));
         }
         let state = String::from_utf8(state).map_err(io::Error::other)?;
         return Ok(Message {
-            from,
-            to,
-            term,
+            from: header.from,
+            to: header.to,
+            term: header.term,
             rpc: Rpc::InstallSnapshot(Arc::new(crate::raft::Snapshot {
-                index,
-                term: last_term,
-                voters,
+                index: header.index,
+                term: header.last_term,
+                voters: header.voters,
                 state,
             })),
         });
@@ -204,17 +208,17 @@ fn deliver(ports: &[u16], m: &Message<Change>, link: &mut Option<TcpStream>) -> 
 fn encode_message(s: &mut impl Write, ports: &[u16], m: &Message<Change>) -> io::Result<()> {
     if let Rpc::InstallSnapshot(snapshot) = &m.rpc {
         let state = snapshot.state.as_bytes();
-        let header = serde_json::to_vec(&(
-            ports,
-            m.from,
-            m.to,
-            m.term,
-            snapshot.index,
-            snapshot.term,
-            &snapshot.voters,
-            state.len(),
-            md5::compute(state).0,
-        ))?;
+        let header = serde_json::to_vec(&SnapshotHeader {
+            ports: ports.to_vec(),
+            from: m.from,
+            to: m.to,
+            term: m.term,
+            index: snapshot.index,
+            last_term: snapshot.term,
+            voters: snapshot.voters.clone(),
+            bytes: state.len() as u64,
+            digest: md5::compute(state).0,
+        })?;
         s.write_all(&SNAPSHOT_STREAM.to_be_bytes())?;
         s.write_all(&(header.len() as u32).to_be_bytes())?;
         s.write_all(&header)?;

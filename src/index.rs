@@ -22,6 +22,7 @@ impl KeyPart {
 }
 
 pub(super) type Entries = BTreeMap<Vec<KeyPart>, Vec<usize>>;
+const LEAF_ROWS: usize = 128;
 
 // Each immutable leaf holds sorted keys followed by their row positions. Only
 // the bounds and extent handle survive eviction. Snapshots share these leaves.
@@ -29,6 +30,7 @@ struct Leaf {
     first: Vec<KeyPart>,
     last: Vec<KeyPart>,
     extent: Arc<Extent>,
+    rows: usize,
 }
 
 #[derive(Clone, Default)]
@@ -66,7 +68,7 @@ impl Index {
         let mut batch = Entries::new();
         rows.visit(|id, row| {
             self.add(&mut batch, row, id, pager.as_ref())?;
-            if pager.is_some() && (id + 1) % 128 == 0 {
+            if pager.is_some() && (id + 1) % LEAF_ROWS == 0 {
                 self.extend(std::mem::take(&mut batch), pager.as_ref())?;
             }
             Ok(())
@@ -78,7 +80,7 @@ impl Index {
         self.entries.memory.len() + self.entries.page_distinct
     }
 
-    pub fn extend(&mut self, batch: Entries, pager: Option<&Arc<Pager>>) -> Result<(), Error> {
+    pub fn extend(&mut self, mut batch: Entries, pager: Option<&Arc<Pager>>) -> Result<(), Error> {
         let Some(pager) = pager else {
             for (key, mut ids) in batch {
                 self.entries.memory.entry(key).or_default().append(&mut ids);
@@ -87,6 +89,29 @@ impl Index {
         };
         let mut rows = Rows::new();
         self.entries.page_distinct += batch.len();
+        // Pack successive one-row commits too. Old snapshots keep the old tail.
+        if !batch.is_empty()
+            && self
+                .entries
+                .leaves
+                .last()
+                .is_some_and(|leaf| leaf.rows < LEAF_ROWS)
+        {
+            let tail = self.entries.leaves.last().unwrap();
+            let old = pager.load(&tail.extent)?;
+            let mut merged = Entries::new();
+            for row in old.iter() {
+                merged
+                    .entry(self.page_key(row))
+                    .or_default()
+                    .push(Self::position(row)?);
+            }
+            for (key, mut ids) in batch {
+                merged.entry(key).or_default().append(&mut ids);
+            }
+            batch = merged;
+            self.entries.leaves.pop();
+        }
         for (key, ids) in batch {
             let values: Vec<_> = key
                 .iter()
@@ -98,7 +123,7 @@ impl Index {
                 let mut row = values.clone();
                 row.push(Value::Integer(id as i64));
                 rows.push(row);
-                if rows.len() == 128 {
+                if rows.len() == LEAF_ROWS {
                     self.seal(&rows, pager)?;
                     rows.clear();
                 }
@@ -123,6 +148,7 @@ impl Index {
             first: self.page_key(&rows[0]),
             last: self.page_key(rows.last().unwrap()),
             extent: pager.store(rows)?,
+            rows: rows.len(),
         };
         self.entries.leaves.push(Arc::new(leaf));
         Ok(())
@@ -142,15 +168,21 @@ impl Index {
                     if key.iter().zip(row).all(|(part, v)| match part {
                         KeyPart::Asc(x) | KeyPart::Desc(Reverse(x)) => x == v,
                     }) {
-                        let Some(Value::Integer(id)) = row.last() else {
-                            return Err(Error::Storage("invalid index position".into()));
-                        };
-                        ids.push(*id as usize);
+                        ids.push(Self::position(row)?);
                     }
                 }
             }
         }
         Ok(Cow::Owned(ids))
+    }
+
+    fn position(row: &[Value]) -> Result<usize, Error> {
+        if let Some(Value::Integer(id)) = row.last()
+            && let Ok(id) = usize::try_from(*id)
+        {
+            return Ok(id);
+        }
+        Err(Error::Storage("invalid index position".into()))
     }
 
     fn add(
@@ -203,5 +235,47 @@ impl Index {
         }
         let key = [KeyPart::new(needle.clone(), *desc)];
         Some(self.ids(&key, pager))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn singleton_inserts_share_index_pages_and_keep_the_old_snapshot() {
+        let dir =
+            std::path::Path::new("target").join(format!("index-pages-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let pager = Pager::open(&dir).unwrap();
+        let mut index = Index {
+            columns: vec![(0, true)],
+            unique: false,
+            entries: Contents::default(),
+        };
+        let mut snapshot = index.clone();
+        for id in 0..(2 * LEAF_ROWS + 1) {
+            let row = vec![vec![Value::Integer((id % 3) as i64)]];
+            index
+                .extend(index.stage(&row, id, Some(&pager)).unwrap(), Some(&pager))
+                .unwrap();
+            if id == 4 {
+                snapshot = index.clone();
+            }
+        }
+        assert_eq!(index.entries.leaves.len(), 3);
+        assert!(index.entries.memory.is_empty());
+        for (view, expected) in [
+            (&snapshot, vec![1, 4]),
+            (&index, (1..2 * LEAF_ROWS + 1).step_by(3).collect()),
+        ] {
+            let ids = view
+                .lookup(0, &Value::Integer(1), Some(&pager))
+                .unwrap()
+                .unwrap();
+            assert_eq!(ids.as_ref(), expected.as_slice());
+        }
+        drop((index, snapshot, pager));
+        std::fs::remove_file(dir.join("working.pages")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }

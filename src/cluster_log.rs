@@ -240,6 +240,13 @@ mod tests {
             request: Some("replacement".into()),
             voters: None,
         };
+        // Both entries share this suffix record. A torn group recovers the
+        // previous state, including its vote, without exposing either entry.
+        hard.log.push(Entry {
+            term: 3,
+            request: Some("batched".into()),
+            voters: None,
+        });
         log.persist(0, &members, &hard).unwrap();
         drop(log);
         let path = root.join("raft.log");
