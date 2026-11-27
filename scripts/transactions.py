@@ -1,4 +1,5 @@
 """Check overlapping multi-key SQL transactions with Elle and retain its evidence."""
+from contextlib import contextmanager
 import collections
 import concurrent.futures
 import gzip
@@ -19,7 +20,7 @@ LONG_SEEDS = 8
 
 def simulate(seed):
     nodes = 3 if seed % 2 == 0 else 5
-    count = 256 if seed < SHORT_SEEDS else 1536
+    count = 256 if seed < SHORT_SEEDS else 8192
     proc = subprocess.run([ROOT/"target/release/sim.exe", str(seed), str(nodes), str(count), "transactions"],
                           capture_output=True, timeout=300)
     if proc.returncode:
@@ -36,15 +37,12 @@ def control():
             {"key": 0, "read": 1}, {"key": 1, "read": 0}]}]}
 
 
-def main():
-    faults = collections.Counter()
-    records = []
+@contextmanager
+def checkers():
     directory = VENDOR / "tmp"
     directory.mkdir(exist_ok=True)
     checker = [JAVA, "--add-modules=jdk.random", f"-Djava.io.tmpdir={directory}", "-Dclojure.main.report=stderr", "-XX:ActiveProcessorCount=2", "-Xmx1g", "-Djava.awt.headless=true",
                "-cp", JAR, "clojure.main", ROOT / "scripts/checker/transactions.clj"]
-    archive = RESULTS / "transactions.jsonl.gz"
-    verdicts = RESULTS / "transactions.json"
     executable = VENDOR/"checker.exe"
     subprocess.run([VENDOR/"go/bin/go.exe","build","-mod=readonly","-o",executable,"."],
                    cwd=ROOT/"scripts/checker", env=go_env(), check=True)
@@ -65,38 +63,46 @@ def main():
             result["porcupine"] = verdict == b"true"
             return result
 
-        negative = check(json.dumps(control()).encode(), -1)
-        if negative["valid"] is not False or negative["porcupine"]:
-            elle.kill()
-            raise RuntimeError(f"Elle did not reject the fractured read: {negative}")
         try:
-            with archive.with_suffix(".tmp").open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=3) as histories:
-                with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-                    # Bound the number of completed histories waiting behind the checker.
-                    for start in range(0, SHORT_SEEDS + LONG_SEEDS, 16):
-                        seeds = range(start, min(start + 16, SHORT_SEEDS + LONG_SEEDS))
-                        for seed, line in zip(seeds, pool.map(simulate, seeds)):
-                            run = json.loads(line)
-                            if run["nodes"] == 5 and run["committed_configurations"] < 4:
-                                raise RuntimeError(f"seed {seed} did not finish both voter changes")
-                            if seed in (0, 515, SHORT_SEEDS) and simulate(seed) != line:
-                                raise RuntimeError(f"non-deterministic transaction history for seed {seed}")
-                            histories.write(line + b"\n")
-                            result = check(line, seed)
-                            faults.update(run["faults"])
-                            ops = run["operations"]
-                            result.update(nodes=run["nodes"], transactions=len(ops),
-                                          compactions=run["compactions"], snapshot_installs=run["installations"],
-                                          committed_configurations=run["committed_configurations"],
-                                          micro_operations=sum(len(op["transaction"]) for op in ops))
-                            records.append(result)
-                        if start % 128 == 0:
-                            print(f"Elle checked {len(records)} seeds", flush=True)
+            negative = check(json.dumps(control()).encode(), -1)
+            if negative["valid"] is not False or negative["porcupine"]:
+                raise RuntimeError(f"checker accepted the fractured read: {negative}")
+            yield check, negative
         finally:
             elle.stdin.close()
             porcupine.stdin.close()
         if elle.wait() != 0 or porcupine.wait() != 0:
-            raise RuntimeError("Elle failed")
+            raise RuntimeError("transaction checker exited unsuccessfully")
+
+
+def main():
+    faults = collections.Counter()
+    records = []
+    archive = RESULTS / "transactions.jsonl.gz"
+    verdicts = RESULTS / "transactions.json"
+    with checkers() as (check, negative):
+        with archive.with_suffix(".tmp").open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=3) as histories:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                # Bound the number of completed histories waiting behind the checker.
+                for start in range(0, SHORT_SEEDS + LONG_SEEDS, 16):
+                    seeds = range(start, min(start + 16, SHORT_SEEDS + LONG_SEEDS))
+                    for seed, line in zip(seeds, pool.map(simulate, seeds)):
+                        run = json.loads(line)
+                        if run["nodes"] == 5 and run["committed_configurations"] < 4:
+                            raise RuntimeError(f"seed {seed} did not finish both voter changes")
+                        if seed in (0, 515, SHORT_SEEDS) and simulate(seed) != line:
+                            raise RuntimeError(f"non-deterministic transaction history for seed {seed}")
+                        histories.write(line + b"\n")
+                        result = check(line, seed)
+                        faults.update(run["faults"])
+                        ops = run["operations"]
+                        result.update(nodes=run["nodes"], transactions=len(ops),
+                                      compactions=run["compactions"], snapshot_installs=run["installations"],
+                                      committed_configurations=run["committed_configurations"],
+                                      micro_operations=sum(len(op["transaction"]) for op in ops))
+                        records.append(result)
+                    if start % 128 == 0:
+                        print(f"Elle checked {len(records)} seeds", flush=True)
     archive.with_suffix(".tmp").replace(archive)
     failures = [r["seed"] for r in records if r["valid"] is False or not r["porcupine"]]
     unknown = [r["seed"] for r in records if r["valid"] is not True and r["valid"] is not False]

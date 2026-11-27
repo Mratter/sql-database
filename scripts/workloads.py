@@ -82,7 +82,8 @@ def tpch(scale=0.1, compare_plans=False):
             print(f"Loaded {name} ({report['tables'][name]} rows)", flush=True)
         for name, in db.execute("show tables").fetchall():
             for column, *_ in db.execute(f"describe {name}").fetchall():
-                if column.endswith("key"):
+                if column.endswith("key") or column in ("r_name", "n_name", "c_mktsegment",
+                                                        "o_orderstatus", "p_brand", "l_shipmode"):
                     ddl = f"CREATE INDEX ix_{column} ON {name}({column})"
                     assert run(ddl) == {"ok": True}
                     sqlite.execute(ddl)
@@ -112,6 +113,7 @@ def tpch(scale=0.1, compare_plans=False):
                       "ms":round(ms,3),"passed":passed,"expected":expected,"actual":result}
             if compare_plans:
                 controls = {}
+                disabled_plans = {}
                 for setting in ("enable_hashjoin", "enable_join_reordering", "enable_indexscan"):
                     assert run(f"set {setting}=off") == {"ok": True}
                     start = time.perf_counter_ns()
@@ -122,8 +124,10 @@ def tpch(scale=0.1, compare_plans=False):
                         len(a) == len(b) and all(equal(x,y) for x,y in zip(a,b)) for a,b in zip(rows,expected))
                     if not correct: raise RuntimeError(f"Q{number}: {setting}=off changed results")
                     controls[setting] = round(elapsed, 3)
+                    disabled_plans[setting] = [row[0] for row in run("EXPLAIN " + sql)["rows"]]
                     assert run(f"set {setting}=on") == {"ok": True}
                 record["disabled_ms"] = controls
+                record["disabled_plans"] = disabled_plans
             report["queries"].append(record)
             print(f"Q{number} {round(ms,1)} ms {len(expected)} rows " +
                   ("passed" if passed else str(result)[:150]), flush=True)

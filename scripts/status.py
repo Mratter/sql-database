@@ -20,16 +20,31 @@ def main():
     total = slt["total"]
     assert sum(raft["faults"].values()) == raft["fault_events"]
     multi = read("transactions")
+    storage, replay = read("storage-scale"), read("corpus-oracle")
+    assert storage["initial_text_bytes"] > storage["limit_bytes"]
+    assert max(storage["load_peak_commit_bytes"],storage["recovery_peak_commit_bytes"]) <= storage["limit_bytes"]
+    assert storage["expected"] == storage["recovered"]
+    assert sum(r["transactions"] for r in multi["runs"]) == multi["transactions"]
+    assert sum(multi["faults"].values()) == multi["fault_events"]
+    reference = replay["upstream_reference_adapter"]
+    matched = sum(q["passed"] and q["sqlite_matches_duckdb"] and bool(q["expected"]) for q in work["tpch"]["queries"])
     text = (f"The corpus passed {total['passed']:,} of {total['total']:,} records overall and "
-            f"{sql['passed']:,} of {sql['total']:,} applicable to SQLite. Both had {total['failed']:,} failures. "
+            f"{sql['passed']:,} of {sql['total']:,} applicable to SQLite. The applicable records include "
+            f"{sql['failed']:,} failed and {sql['skipped']:,} skipped. "
             f"SQLite differential testing found {len(fuzz['discrepancies'])} discrepancies across "
             f"{fuzz['queries']:,} queries and {fuzz['seeds']} seeds. The wire and restart suite passed {wire['passed']} checks.\n\n"
             f"Porcupine checked {raft['operations']:,} operations from {raft['seeds']} seeds. The simulator counted "
             f"{raft['fault_events']:,} fault events and the campaign reported {raft['violations']} violations. "
-            f"Elle checked {multi['transactions']:,} multi-key transactions ({multi['micro_operations']:,} reads and writes) "
+            f"Elle and Porcupine checked {multi['transactions']:,} multi-key transactions ({multi['micro_operations']:,} reads and writes) "
             f"across {multi['seeds']:,} seeds, with {len(multi['violations'])} violations and {len(multi['inconclusive'])} inconclusive histories. "
-            f"{work['tpch']['passed']} of {len(work['tpch']['queries'])} TPC-H queries matched DuckDB. "
+            f"These runs recorded {multi['fault_events']:,} fault events, {multi['compactions']:,} compactions, "
+            f"{multi['snapshot_installs']:,} snapshot installations and {multi['committed_configurations']:,} committed voter configurations.\n\n"
+            f"The capped SQL process loaded {storage['initial_text_bytes']//2**20} MiB of text under a {storage['limit_bytes']//2**20} MiB limit and matched SQLite after restart. "
+            f"At scale {work['tpch']['scale_factor']}, {matched} of {len(work['tpch']['queries'])} TPC-H queries returned rows and matched DuckDB and SQLite. "
             "The live latency and throughput samples are in [BENCHMARKS.md](BENCHMARKS.md).")
+    if reference:
+        text += (f" The unmodified upstream SQLite adapter passed {sum(r['exit_code']==0 for r in reference)} "
+                 f"of {len(reference)} files replayed for strict query errors.")
     path = ROOT/"PROGRESS.md"
     start = "<!-- measured:start -->"
     end = "<!-- measured:end -->"

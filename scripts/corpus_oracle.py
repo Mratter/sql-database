@@ -20,7 +20,7 @@ def upstream(revision, filenames):
         archive = cache/"source.tar.gz"
         env = {**os.environ, "FOSSIL_HOME":str(vendor), "TEMP":str(cache), "TMP":str(cache)}
         subprocess.run([vendor/"fossil.exe", "tarball", revision, archive, "--include", "src/*",
-                        "--name", "reference", "-R", vendor/"corpus.fossil"], check=True, env=env)
+                        "--name", "reference", "-R", vendor/"corpus.fossil"], cwd=cache, check=True, env=env)
         with tarfile.open(archive) as src:
             src.extractall(cache, filter="data")
         vswhere = Path(os.environ["ProgramFiles(x86)"])/"Microsoft Visual Studio/Installer/vswhere.exe"
@@ -29,11 +29,11 @@ def upstream(revision, filenames):
                                       "-property", "installationPath"], text=True).strip()
         env["SQLDB_VCVARS"] = str(Path(vs)/"VC/Auxiliary/Build/vcvars64.bat")
         (exe.parent/"build.cmd").write_text('@call "%SQLDB_VCVARS%" && nmake /nologo /f Makefile.msc\n')
-        subprocess.run(["cmd.exe","/d","/c","build.cmd"], cwd=exe.parent, env=env, check=True)
+        subprocess.run(["cmd.exe","/d","/c",r".\build.cmd"], cwd=exe.parent, env=env, check=True)
     reports = []
     with tempfile.TemporaryDirectory(dir=vendor) as directory:
         for filename in sorted(filenames):
-            run = subprocess.run([exe, vendor/"corpus/test"/filename], cwd=directory,
+            run = subprocess.run([exe, "-verify", vendor/"corpus/test"/filename], cwd=directory,
                                  capture_output=True, text=True, timeout=600)
             reports.append({"file":filename, "exit_code":run.returncode,
                             "stdout":run.stdout.strip(), "stderr":run.stderr.strip()})

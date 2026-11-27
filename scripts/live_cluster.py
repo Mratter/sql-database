@@ -1,7 +1,9 @@
 """Drive independent database processes through psycopg and kill a leader during order entry."""
 import json
+import concurrent.futures
 import math
 import os
+import random
 from order_mix import mix
 from pathlib import Path
 import socket
@@ -12,6 +14,7 @@ import time
 from contextlib import ExitStack
 
 from wire import ROOT, VENDOR, psycopg
+from transactions import checkers
 
 
 def free_ports(n):
@@ -66,6 +69,57 @@ class Cluster:
                         raise
             time.sleep(0.08)
         raise RuntimeError("no leader served a quorum read")
+
+
+def transaction_history(cluster, nodes):
+    leader, conn = cluster.leader()
+    with conn:
+        conn.execute("begin")
+        conn.execute("create table history_kv(k integer primary key,v integer)")
+        conn.execute("insert into history_kv values "+",".join(f"({key},0)" for key in range(8)))
+        conn.execute("commit")
+
+    def client(client_id):
+        rng = random.Random(nodes*100+client_id)
+        committed, aborted = [], []
+        with cluster.connect(leader) as conn:
+            for number in range(24):
+                keys = rng.sample(range(8), 2)
+                for attempt in range(64):
+                    call = time.perf_counter_ns()
+                    actions = []
+                    try:
+                        conn.execute("begin")
+                        for key in keys:
+                            value, = conn.execute("select v from history_kv where k=%s",(key,)).fetchone()
+                            actions.append({"key":key,"read":value})
+                        # Some transactions write both keys. Others read one and write the other.
+                        for offset,key in enumerate(keys[:number%3]):
+                            value = 1 + (((client_id*24+number)*64+attempt)*2+offset)
+                            conn.execute("update history_kv set v=%s where k=%s",(value,key))
+                            actions.append({"key":key,"write":value})
+                        for key in reversed(keys):
+                            value, = conn.execute("select v from history_kv where k=%s",(key,)).fetchone()
+                            actions.append({"key":key,"read":value})
+                        conn.execute("commit")
+                        committed.append({"client":client_id,"call":call,"ret":time.perf_counter_ns(),
+                                          "transaction":actions})
+                        break
+                    except psycopg.Error as exc:
+                        end = time.perf_counter_ns()
+                        if exc.sqlstate != "40001": raise
+                        conn.execute("rollback")
+                        aborted.append({"client":client_id,"call":call,"ret":end,
+                                        "transaction":actions,"sqlstate":exc.sqlstate})
+                else:
+                    raise RuntimeError("live transaction exhausted serialization retries")
+        return committed,aborted
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as workers:
+        histories = list(workers.map(client,range(4)))
+    return {"seed":nodes, "nodes":nodes,
+            "operations":sorted((op for ok,_ in histories for op in ok),key=lambda op:op["call"]),
+            "aborted":sorted((op for _,failed in histories for op in failed),key=lambda op:op["call"])}
 
 
 def exercise(root,n,log_reads=False):
@@ -147,7 +201,8 @@ def exercise(root,n,log_reads=False):
                 "p95_ms":sorted(timings)[math.ceil(.95*len(timings))-1],"max_ms":max(timings),
                 "faults":["killed leader with uncommitted insert","restarted old leader","removed quorum","cold restarted every node"],
                 "isolated_read_rejected":True, "log_read_barriers":log_reads,
-                "recovered_totals":list(map(int,rows)), "mix":mixed}
+                "recovered_totals":list(map(int,rows)), "mix":mixed,
+                "history":transaction_history(cluster,n) if not log_reads else None}
     finally:
         if conn:
             conn.close()
@@ -164,7 +219,14 @@ def main():
             current["logged_barrier_control"] = base
             runs.append(current)
             print(f"{n} nodes: logged vs quorum reads, mixed tx/s {base['mix']['transactions_per_second']:.2f} vs {current['mix']['transactions_per_second']:.2f}", flush=True)
+    with checkers() as (check, negative):
+        for run in runs:
+            history = run["history"]
+            verdict = check(json.dumps(history).encode(), history["seed"])
+            history.update(verdict=verdict,negative_control=negative)
     (ROOT/"results/live-cluster.json").write_text(json.dumps(runs,indent=2)+"\n")
+    if any(r["history"]["verdict"]["valid"] is not True or not r["history"]["verdict"]["porcupine"] for r in runs):
+        raise RuntimeError("independent checker rejected a live SQL history")
     for r in runs:
         print(f"{r['nodes']} processes: {r['transactions']} committed, {r['transactions_per_second']:.2f} tx/s, p95 {r['p95_ms']:.1f} ms")
 
