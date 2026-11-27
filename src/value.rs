@@ -5,6 +5,34 @@ use std::cmp::Ordering;
 pub struct Real(f64);
 
 impl Real {
+    pub fn sql_text(self) -> String {
+        let r = self.0;
+        if r == 0.0 {
+            return "0.0".into();
+        }
+        let scientific = format!("{r:.14e}");
+        let (mantissa, power) = scientific.split_once('e').unwrap();
+        let exponent = power.parse::<i32>().unwrap();
+        let mut s = if (-4..15).contains(&exponent) {
+            format!("{r:.places$}", places = (14 - exponent) as usize)
+        } else {
+            mantissa.to_owned()
+        };
+        if s.contains('.') {
+            s.truncate(s.trim_end_matches('0').len());
+        }
+        if s.ends_with('.') {
+            s.push('0');
+        }
+        if !s.contains('.') {
+            s.push_str(".0");
+        }
+        if !(-4..15).contains(&exponent) {
+            s.push_str(&format!("e{exponent:+03}"));
+        }
+        s
+    }
+
     pub fn get(self) -> f64 {
         self.0
     }
@@ -18,7 +46,70 @@ pub enum Value {
     Text(String),
 }
 
+fn numeric_prefix(text: &str, real: bool) -> &str {
+    let text = text.trim_start_matches(|c: char| c.is_ascii_whitespace());
+    let bytes = text.as_bytes();
+    let mut end = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
+    let digits = end;
+    while bytes.get(end).is_some_and(u8::is_ascii_digit) {
+        end += 1;
+    }
+    let mut has_digits = end > digits;
+    if real && bytes.get(end) == Some(&b'.') {
+        end += 1;
+        let start = end;
+        while bytes.get(end).is_some_and(u8::is_ascii_digit) {
+            end += 1;
+        }
+        has_digits |= end > start;
+    }
+    if !has_digits {
+        return "";
+    }
+    if real && matches!(bytes.get(end), Some(b'e' | b'E')) {
+        let exp = end + 1;
+        let digits = exp + usize::from(matches!(bytes.get(exp), Some(b'+' | b'-')));
+        let mut last = digits;
+        while bytes.get(last).is_some_and(u8::is_ascii_digit) {
+            last += 1;
+        }
+        if last > digits {
+            end = last;
+        }
+    }
+    &text[..end]
+}
+
 impl Value {
+    pub fn as_sql_integer(&self) -> Option<i64> {
+        Some(match self {
+            Self::Null => return None,
+            Self::Integer(n) => *n,
+            Self::Real(r) => r.get() as i64,
+            Self::Text(t) => {
+                let prefix = numeric_prefix(t, false);
+                if prefix.is_empty() {
+                    0
+                } else {
+                    prefix.parse().unwrap_or_else(|_| {
+                        if prefix.starts_with('-') {
+                            i64::MIN
+                        } else {
+                            i64::MAX
+                        }
+                    })
+                }
+            }
+        })
+    }
+
+    pub fn as_sql_real(&self) -> Option<f64> {
+        match self {
+            Self::Text(t) => Some(numeric_prefix(t, true).parse().unwrap_or(0.0)),
+            other => other.number(),
+        }
+    }
+
     pub(crate) fn real(n: f64) -> Result<Self, Error> {
         if n.is_finite() {
             Ok(Self::Real(Real(n)))

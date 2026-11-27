@@ -55,6 +55,9 @@ def cases(seed):
     yield f"SELECT COUNT(DISTINCT s),MIN(s),MAX(s) FROM {text_table}"
 
 
+    yield ("SELECT CASE s WHEN 'two' THEN id ELSE COALESCE(CAST(NULLIF(s,'') AS INTEGER),-1) END, "
+           "CASE WHEN id % 2 = 0 THEN CAST(id AS TEXT) END FROM strings ORDER BY id")
+    yield "SELECT CAST(' -37e+2xx' AS FLOAT), CAST(' -37e+2xx' AS INTEGER), NULLIF(1,1.0)"
     yield "CREATE TABLE copy (copy_id INTEGER PRIMARY KEY, s TEXT)"
     yield "CREATE UNIQUE INDEX by_id ON copy(copy_id DESC, s)"
     yield "INSERT INTO copy SELECT id, s FROM strings"

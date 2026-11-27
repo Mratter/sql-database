@@ -54,6 +54,10 @@ impl Table {
 // Binding resolves column names even when a scan will return no rows.
 enum Bound {
     Value(Value),
+    Coalesce(Vec<Bound>),
+    NullIf(Box<Bound>, Box<Bound>),
+    Cast(Box<Bound>, String),
+    Case(Option<Box<Bound>>, Vec<(Bound, Bound)>, Box<Bound>),
     Slot(usize),
     In(Box<Bound>, Vec<Bound>),
     Unary(String, Box<Bound>),
@@ -145,6 +149,35 @@ impl Expr {
                 });
                 Bound::Slot(slot)
             }
+            Expr::Case(base, branches, fallback) => {
+                let base = base
+                    .map(|e| e.bind(t, qualifier, binding).map(Box::new))
+                    .transpose()?;
+                let branches = branches
+                    .into_iter()
+                    .map(|(test, value)| {
+                        Ok((
+                            test.bind(t, qualifier, binding)?,
+                            value.bind(t, qualifier, binding)?,
+                        ))
+                    })
+                    .collect::<Result<_, Error>>()?;
+                Bound::Case(
+                    base,
+                    branches,
+                    Box::new(fallback.bind(t, qualifier, binding)?),
+                )
+            }
+            Expr::Coalesce(args) => Bound::Coalesce(
+                args.into_iter()
+                    .map(|e| e.bind(t, qualifier, binding))
+                    .collect::<Result<_, _>>()?,
+            ),
+            Expr::Cast(v, ty) => Bound::Cast(Box::new(v.bind(t, qualifier, binding)?), ty),
+            Expr::NullIf(a, b) => Bound::NullIf(
+                Box::new(a.bind(t, qualifier, binding)?),
+                Box::new(b.bind(t, qualifier, binding)?),
+            ),
             Expr::Literal(v) => Bound::Value(v),
             Expr::Qualified(name, col) => {
                 if Some(name.as_str()) != qualifier {
@@ -266,6 +299,49 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
 impl Bound {
     fn eval(&self, row: &[Value]) -> Result<Value, Error> {
         match self {
+            Self::Coalesce(args) => {
+                for expr in args {
+                    let v = expr.eval(row)?;
+                    if v != Value::Null {
+                        return Ok(v);
+                    }
+                }
+                Ok(Value::Null)
+            }
+            Self::Case(base, branches, fallback) => {
+                let base = base.as_ref().map(|e| e.eval(row)).transpose()?;
+                for (test, v) in branches {
+                    let t = test.eval(row)?;
+                    let condition = match &base {
+                        Some(b) => binary("=", b.clone(), t)?,
+                        None => t,
+                    };
+                    if truth(&condition)? == Some(true) {
+                        return v.eval(row);
+                    }
+                }
+                fallback.eval(row)
+            }
+            Self::NullIf(a, b) => {
+                let value = a.eval(row)?;
+                if value == b.eval(row)? {
+                    Ok(Value::Null)
+                } else {
+                    Ok(value)
+                }
+            }
+            Self::Cast(v, ty) => {
+                let value = v.eval(row)?;
+                match (ty.as_str(), value) {
+                    (_, Value::Null) => Ok(Value::Null),
+                    ("int" | "integer", v) => Ok(Value::Integer(v.as_sql_integer().unwrap())),
+                    ("real" | "float", v) => Value::real(v.as_sql_real().unwrap()),
+                    ("text", Value::Integer(i)) => Ok(Value::Text(i.to_string())),
+                    ("text", Value::Real(r)) => Ok(Value::Text(r.sql_text())),
+                    ("text", v) => Ok(v),
+                    _ => unreachable!(),
+                }
+            }
             Self::Value(v) => Ok(v.clone()),
             Self::In(v, list) => {
                 let needle = v.eval(row)?;
@@ -308,7 +384,7 @@ impl Bound {
 fn store(ty: &str, v: Value) -> Result<Value, Error> {
     match (ty, v) {
         ("text" | "varchar", Value::Integer(i)) => Ok(Value::Text(i.to_string())),
-        ("text" | "varchar", Value::Real(_)) => Err(unsupported("real to text affinity")),
+        ("text" | "varchar", Value::Real(r)) => Ok(Value::Text(r.sql_text())),
         ("int" | "integer" | "numeric", Value::Real(r)) => {
             let n = r.get();
             if n.fract() == 0.0 && (i64::MIN as f64..-(i64::MIN as f64)).contains(&n) {

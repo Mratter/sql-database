@@ -33,67 +33,6 @@ impl Counts {
     }
 }
 
-fn numeric_prefix(text: &str, real: bool) -> &str {
-    let text = text.trim_start_matches(|c: char| c.is_ascii_whitespace());
-    let bytes = text.as_bytes();
-    let mut end = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
-    let digits = end;
-    while bytes.get(end).is_some_and(u8::is_ascii_digit) {
-        end += 1;
-    }
-    let mut has_digits = end > digits;
-    if real && bytes.get(end) == Some(&b'.') {
-        end += 1;
-        let start = end;
-        while bytes.get(end).is_some_and(u8::is_ascii_digit) {
-            end += 1;
-        }
-        has_digits |= end > start;
-    }
-    if !has_digits {
-        return "";
-    }
-    if real && matches!(bytes.get(end), Some(b'e' | b'E')) {
-        let exp = end + 1;
-        let digits = exp + usize::from(matches!(bytes.get(exp), Some(b'+' | b'-')));
-        let mut last = digits;
-        while bytes.get(last).is_some_and(u8::is_ascii_digit) {
-            last += 1;
-        }
-        if last > digits {
-            end = last;
-        }
-    }
-    &text[..end]
-}
-
-fn real_text(r: f64) -> String {
-    if r == 0.0 {
-        return "0.0".into();
-    }
-    let scientific = format!("{r:.14e}");
-    let (mantissa, power) = scientific.split_once('e').unwrap();
-    let exponent = power.parse::<i32>().unwrap();
-    let mut s = if (-4..15).contains(&exponent) {
-        format!("{r:.places$}", places = (14 - exponent) as usize)
-    } else {
-        mantissa.to_owned()
-    };
-    if s.contains('.') {
-        s.truncate(s.trim_end_matches('0').len());
-    }
-    if s.ends_with('.') {
-        s.push('0');
-    }
-    if !s.contains('.') {
-        s.push_str(".0");
-    }
-    if !(-4..15).contains(&exponent) {
-        s.push_str(&format!("e{exponent:+03}"));
-    }
-    s
-}
-
 fn render(v: &Value, ty: u8) -> String {
     match (v, ty) {
         (Value::Null, _) => "NULL".into(),
@@ -102,7 +41,7 @@ fn render(v: &Value, ty: u8) -> String {
         (Value::Integer(i), _) => i.to_string(),
         (Value::Real(r), b'R') => format!("{:.3}", r.get()),
         (Value::Real(r), b'I') => (r.get() as i64 as i32).to_string(),
-        (Value::Real(r), _) => real_text(r.get()),
+        (Value::Real(r), _) => r.sql_text(),
         (Value::Text(t), b'T') if t.is_empty() => "(empty)".into(),
         (Value::Text(t), b'T') => t
             .bytes()
@@ -114,25 +53,8 @@ fn render(v: &Value, ty: u8) -> String {
                 }
             })
             .collect(),
-        (Value::Text(t), b'R') => format!(
-            "{:.3}",
-            numeric_prefix(t, true).parse::<f64>().unwrap_or(0.0)
-        ),
-        (Value::Text(t), _) => {
-            let prefix = numeric_prefix(t, false);
-            let n = if prefix.is_empty() {
-                0
-            } else {
-                prefix.parse::<i64>().unwrap_or_else(|_| {
-                    if prefix.starts_with('-') {
-                        i64::MIN
-                    } else {
-                        i64::MAX
-                    }
-                })
-            };
-            (n as i32).to_string()
-        }
+        (Value::Text(_), b'R') => format!("{:.3}", v.as_sql_real().unwrap()),
+        (Value::Text(_), _) => (v.as_sql_integer().unwrap() as i32).to_string(),
     }
 }
 
@@ -425,8 +347,18 @@ mod tests {
         let value = Value::Text(" -12.375e1suffix".into());
         assert_eq!(render(&value, b'I'), "-12");
         assert_eq!(render(&value, b'R'), "-123.750");
-        assert_eq!(real_text(1e-5), "1.0e-05");
-        assert_eq!(real_text(1e14), "100000000000000.0");
+        assert_eq!(
+            run_file("fixture", "query T\nselect 1e-5\n----\n1.0e-05\n")
+                .unwrap()
+                .passed,
+            1
+        );
+        assert_eq!(
+            run_file("fixture", "query T\nselect 1e14\n----\n100000000000000.0\n")
+                .unwrap()
+                .passed,
+            1
+        );
     }
 
     #[test]

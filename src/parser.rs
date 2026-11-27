@@ -110,6 +110,10 @@ pub(crate) enum AggregateFn {
 pub(crate) enum Expr {
     Literal(Value),
     Aggregate(AggregateFn, bool, Box<Expr>),
+    Coalesce(Vec<Expr>),
+    NullIf(Box<Expr>, Box<Expr>),
+    Cast(Box<Expr>, String),
+    Case(Option<Box<Expr>>, Vec<(Expr, Expr)>, Box<Expr>),
     Column(String),
     Qualified(String, String),
     In(Box<Expr>, Vec<Expr>),
@@ -239,12 +243,88 @@ impl Parser {
         Ok(values)
     }
 
+    fn function(&mut self, name: String) -> Result<Expr, Error> {
+        match name.as_str() {
+            "cast" => {
+                let expr = self.expr(0)?;
+                self.need("as")?;
+                let ty = self.ident()?;
+                if !matches!(ty.as_str(), "integer" | "int" | "real" | "float" | "text") {
+                    return Err(unsupported("cast target type"));
+                }
+                self.need(")")?;
+                return Ok(Expr::Cast(Box::new(expr), ty));
+            }
+            "coalesce" => {
+                let args = self.list(|p| p.expr(0))?;
+                self.need(")")?;
+                if args.len() < 2 {
+                    return Err(Error::Sql(
+                        "COALESCE requires at least two arguments".into(),
+                    ));
+                }
+                return Ok(Expr::Coalesce(args));
+            }
+            "nullif" => {
+                let a = self.expr(0)?;
+                self.need(",")?;
+                let b = self.expr(0)?;
+                self.need(")")?;
+                return Ok(Expr::NullIf(Box::new(a), Box::new(b)));
+            }
+            _ => {}
+        }
+        let function = match name.as_str() {
+            "count" => AggregateFn::Count,
+            "sum" => AggregateFn::Sum,
+            "min" => AggregateFn::Min,
+            "max" => AggregateFn::Max,
+            _ => return Err(unsupported("function")),
+        };
+        let (distinct, arg) = if self.take("*") {
+            if !matches!(function, AggregateFn::Count) {
+                return Err(Error::Sql("only COUNT accepts *".into()));
+            }
+            (false, Expr::Literal(Value::Integer(1)))
+        } else {
+            let distinct = self.take("distinct");
+            if !distinct {
+                self.take("all");
+            }
+            (distinct, self.expr(0)?)
+        };
+        self.need(")")?;
+        Ok(Expr::Aggregate(function, distinct, Box::new(arg)))
+    }
     fn expr(&mut self, min: u8) -> Result<Expr, Error> {
         let op = self.word().to_string();
         let mut left = if self.take("(") {
             let v = self.expr(0)?;
             self.need(")")?;
             v
+        } else if self.take("case") {
+            let base = if self.word() == "when" {
+                None
+            } else {
+                Some(Box::new(self.expr(0)?))
+            };
+            let mut branches = vec![];
+            self.need("when")?;
+            loop {
+                let test = self.expr(0)?;
+                self.need("then")?;
+                branches.push((test, self.expr(0)?));
+                if !self.take("when") {
+                    break;
+                }
+            }
+            let fallback = if self.take("else") {
+                self.expr(0)?
+            } else {
+                Expr::Literal(Value::Null)
+            };
+            self.need("end")?;
+            Expr::Case(base, branches, Box::new(fallback))
         } else if self.take("null") {
             Expr::Literal(Value::Null)
         } else if matches!(op.as_str(), "+" | "-" | "not") {
@@ -257,27 +337,7 @@ impl Parser {
         } else {
             let name = self.ident()?;
             if self.take("(") {
-                let function = match name.as_str() {
-                    "count" => AggregateFn::Count,
-                    "sum" => AggregateFn::Sum,
-                    "min" => AggregateFn::Min,
-                    "max" => AggregateFn::Max,
-                    _ => return Err(unsupported("function or cast")),
-                };
-                let (distinct, arg) = if self.take("*") {
-                    if !matches!(function, AggregateFn::Count) {
-                        return Err(Error::Sql("only COUNT accepts *".into()));
-                    }
-                    (false, Expr::Literal(Value::Integer(1)))
-                } else {
-                    let distinct = self.take("distinct");
-                    if !distinct {
-                        self.take("all");
-                    }
-                    (distinct, self.expr(0)?)
-                };
-                self.need(")")?;
-                Expr::Aggregate(function, distinct, Box::new(arg))
+                self.function(name)?
             } else if self.take(".") {
                 Expr::Qualified(name, self.ident()?)
             } else {

@@ -1,8 +1,8 @@
 {
   "seed_start": 0,
   "seeds": 64,
-  "statements": 5744,
-  "queries": 3648,
+  "statements": 5872,
+  "queries": 3776,
   "sqlite_version": "3.49.1",
   "discrepancies": []
 }
