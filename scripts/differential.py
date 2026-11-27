@@ -55,6 +55,17 @@ def cases(seed):
     yield f"SELECT COUNT(DISTINCT s),MIN(s),MAX(s) FROM {text_table}"
 
 
+    yield "CREATE TABLE copy (copy_id INTEGER PRIMARY KEY, s TEXT)"
+    yield "CREATE UNIQUE INDEX by_id ON copy(copy_id DESC, s)"
+    yield "INSERT INTO copy SELECT id, s FROM strings"
+    yield "CREATE INDEX by_s ON copy(s DESC)"
+    needle = rng.choice(["''", "'two'", "'missing'", "'009'"])
+    yield f"SELECT copy_id FROM copy WHERE s={needle} ORDER BY copy_id"
+    yield "INSERT INTO copy(s) SELECT s FROM copy"
+    yield "SELECT COUNT(*),COUNT(s),MAX(copy_id) FROM copy"
+    yield "DROP INDEX by_s"
+    yield f"SELECT copy_id FROM copy WHERE s={needle} ORDER BY copy_id"
+    yield "DROP TABLE copy"
     yield "CREATE TABLE measures (x FLOAT, i INTEGER)"
     for _ in range(8):
         rate = rng.randint(-72, 72) / 8

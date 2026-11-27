@@ -15,6 +15,7 @@ pub struct QueryResult {
     pub rows: Rows,
 }
 
+mod index;
 mod memory;
 mod parser;
 pub use memory::Database;
@@ -68,6 +69,35 @@ mod tests {
                 vec![Value::Integer(6)]
             ]
         );
+    }
+
+    #[test]
+    fn unique_indexes_check_existing_and_staged_rows() {
+        let mut db = Database::default();
+        db.execute("create table t(a integer,b text)").unwrap();
+        db.execute("insert into t values(1,'x'),(1,'y'),(1,null)")
+            .unwrap();
+        assert!(matches!(
+            db.execute("create unique index idx on t(a)"),
+            Err(Error::Sql(_))
+        ));
+        db.execute("create unique index idx on t(a desc,b)")
+            .unwrap();
+        assert!(matches!(
+            db.execute("insert into t values(2,'z'),(1,'x')"),
+            Err(Error::Sql(_))
+        ));
+        db.execute("insert into t values(2,'z'),(1,null)").unwrap();
+        assert!(matches!(
+            db.execute("insert into t select * from t"),
+            Err(Error::Sql(_))
+        ));
+        assert_eq!(
+            db.execute("select count(*) from t").unwrap().unwrap().rows,
+            vec![vec![Value::Integer(5)]]
+        );
+        db.execute("drop table t").unwrap();
+        db.execute("create table idx(c)").unwrap();
     }
 
     #[test]

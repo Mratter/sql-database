@@ -33,6 +33,67 @@ impl Counts {
     }
 }
 
+fn numeric_prefix(text: &str, real: bool) -> &str {
+    let text = text.trim_start_matches(|c: char| c.is_ascii_whitespace());
+    let bytes = text.as_bytes();
+    let mut end = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
+    let digits = end;
+    while bytes.get(end).is_some_and(u8::is_ascii_digit) {
+        end += 1;
+    }
+    let mut has_digits = end > digits;
+    if real && bytes.get(end) == Some(&b'.') {
+        end += 1;
+        let start = end;
+        while bytes.get(end).is_some_and(u8::is_ascii_digit) {
+            end += 1;
+        }
+        has_digits |= end > start;
+    }
+    if !has_digits {
+        return "";
+    }
+    if real && matches!(bytes.get(end), Some(b'e' | b'E')) {
+        let exp = end + 1;
+        let digits = exp + usize::from(matches!(bytes.get(exp), Some(b'+' | b'-')));
+        let mut last = digits;
+        while bytes.get(last).is_some_and(u8::is_ascii_digit) {
+            last += 1;
+        }
+        if last > digits {
+            end = last;
+        }
+    }
+    &text[..end]
+}
+
+fn real_text(r: f64) -> String {
+    if r == 0.0 {
+        return "0.0".into();
+    }
+    let scientific = format!("{r:.14e}");
+    let (mantissa, power) = scientific.split_once('e').unwrap();
+    let exponent = power.parse::<i32>().unwrap();
+    let mut s = if (-4..15).contains(&exponent) {
+        format!("{r:.places$}", places = (14 - exponent) as usize)
+    } else {
+        mantissa.to_owned()
+    };
+    if s.contains('.') {
+        s.truncate(s.trim_end_matches('0').len());
+    }
+    if s.ends_with('.') {
+        s.push('0');
+    }
+    if !s.contains('.') {
+        s.push_str(".0");
+    }
+    if !(-4..15).contains(&exponent) {
+        s.push_str(&format!("e{exponent:+03}"));
+    }
+    s
+}
+
 fn render(v: &Value, ty: u8) -> String {
     match (v, ty) {
         (Value::Null, _) => "NULL".into(),
@@ -41,7 +102,7 @@ fn render(v: &Value, ty: u8) -> String {
         (Value::Integer(i), _) => i.to_string(),
         (Value::Real(r), b'R') => format!("{:.3}", r.get()),
         (Value::Real(r), b'I') => (r.get() as i64 as i32).to_string(),
-        (Value::Real(r), _) => r.get().to_string(),
+        (Value::Real(r), _) => real_text(r.get()),
         (Value::Text(t), b'T') if t.is_empty() => "(empty)".into(),
         (Value::Text(t), b'T') => t
             .bytes()
@@ -53,8 +114,25 @@ fn render(v: &Value, ty: u8) -> String {
                 }
             })
             .collect(),
-        (Value::Text(_), b'R') => "0.000".into(),
-        (Value::Text(_), _) => "0".into(),
+        (Value::Text(t), b'R') => format!(
+            "{:.3}",
+            numeric_prefix(t, true).parse::<f64>().unwrap_or(0.0)
+        ),
+        (Value::Text(t), _) => {
+            let prefix = numeric_prefix(t, false);
+            let n = if prefix.is_empty() {
+                0
+            } else {
+                prefix.parse::<i64>().unwrap_or_else(|_| {
+                    if prefix.starts_with('-') {
+                        i64::MIN
+                    } else {
+                        i64::MAX
+                    }
+                })
+            };
+            (n as i32).to_string()
+        }
     }
 }
 
@@ -259,45 +337,72 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut families = BTreeMap::<String, Counts>::new();
     let mut per_file = BTreeMap::new();
     let mut total = Counts::default();
-    for path in paths {
-        let rel = path
-            .strip_prefix(root)?
-            .to_string_lossy()
-            .replace('\\', "/");
+    let workers = std::thread::available_parallelism()?.get().min(4);
+    let reports = std::thread::scope(|scope| -> Result<BTreeMap<String, Counts>, String> {
+        let mut handles = Vec::new();
+        for worker in 0..workers {
+            let batch = paths.iter().skip(worker).step_by(workers);
+            handles.push(scope.spawn(move || -> Result<Vec<_>, String> {
+                let mut reports = Vec::new();
+                for path in batch {
+                    let rel = path
+                        .strip_prefix(root)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    let source = fs::read_to_string(path).map_err(|e| format!("{rel}: {e}"))?;
+                    let counts = run_file(&rel, &source)?;
+                    reports.push((rel, counts));
+                }
+                Ok(reports)
+            }));
+        }
+        let mut reports = BTreeMap::new();
+        for handle in handles {
+            reports.extend(handle.join().map_err(|_| "corpus worker panicked")??);
+        }
+        Ok(reports)
+    })?;
+    for (rel, counts) in reports {
         let family = if rel.starts_with("select") && !rel.contains('/') {
             "select"
         } else {
             rel.split('/').next().unwrap()
         };
-        let counts = run_file(&rel, &fs::read_to_string(&path)?)?;
         families.entry(family.to_string()).or_default().add(&counts);
         total.add(&counts);
         per_file.insert(rel, counts.report());
     }
-    println!(
-        "{:<20} {:>10} {:>10} {:>10} {:>10}",
-        "Family", "Passed", "Failed", "Skipped", "Total"
+    let mut summary = String::from(
+        "| Family | Passed | Failed | Skipped | Total |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
     for (name, c) in families
         .iter()
         .map(|(n, c)| (n.as_str(), c))
         .chain([("ALL", &total)])
     {
-        println!(
-            "{name:<20} {:>10} {:>10} {:>10} {:>10}",
+        use std::fmt::Write;
+        writeln!(
+            summary,
+            "| {name} | {} | {} | {} | {} |",
             c.passed,
             c.failed,
             c.skipped,
             c.passed + c.failed + c.skipped
-        );
+        )?;
     }
+    print!("{summary}");
     let pin: Json = serde_json::from_str(include_str!("../../scripts/corpus.json"))?;
     let report = json!({"pin":pin,"total":total.report(),"families":families.iter().map(|(k,v)|(k.clone(),v.report())).collect::<BTreeMap<_,_>>(),"files":per_file});
     fs::create_dir_all("results")?;
+    fs::write("results/sqllogictest.md", summary)?;
     fs::write(
         "results/sqllogictest.json",
         serde_json::to_string_pretty(&report)? + "\n",
     )?;
+    if total.failed > 0 {
+        return Err("sqllogictest found mismatches".into());
+    }
     Ok(())
 }
 
@@ -313,6 +418,15 @@ mod tests {
     fn ignores_foreign_halt_and_checks_width_on_empty_results() {
         let c=run_file("fixture","onlyif other\nhalt\n\nquery I\nselect 1 where 0\n----\n\nquery II\nselect 1 where 0\n----\n").unwrap();
         assert_eq!((c.passed, c.failed, c.skipped), (1, 1, 0));
+    }
+
+    #[test]
+    fn renders_numeric_text_and_real_exponents() {
+        let value = Value::Text(" -12.375e1suffix".into());
+        assert_eq!(render(&value, b'I'), "-12");
+        assert_eq!(render(&value, b'R'), "-123.750");
+        assert_eq!(real_text(1e-5), "1.0e-05");
+        assert_eq!(real_text(1e14), "100000000000000.0");
     }
 
     #[test]

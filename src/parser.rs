@@ -127,9 +127,15 @@ pub(crate) struct Column {
 }
 
 #[derive(Debug)]
+pub(crate) enum InsertSource {
+    Values(Vec<Vec<Expr>>),
+    Select(Box<Statement>),
+}
+
+#[derive(Debug)]
 pub(crate) enum Statement {
     Create(String, Vec<Column>),
-    Insert(String, Option<Vec<String>>, Vec<Vec<Expr>>),
+    Insert(String, Option<Vec<String>>, InsertSource),
     Select {
         distinct: bool,
         columns: Option<Vec<(Expr, Option<String>)>>,
@@ -137,7 +143,14 @@ pub(crate) enum Statement {
         filter: Option<Expr>,
         order: Vec<(Expr, bool)>,
     },
-    Drop(String),
+    Drop(String, bool),
+    CreateIndex {
+        name: String,
+        table: String,
+        unique: bool,
+        columns: Vec<(String, bool)>,
+    },
+    DropIndex(String, bool),
 }
 
 struct Parser {
@@ -319,43 +332,121 @@ impl Parser {
         }
         Ok(left)
     }
+    fn select(&mut self) -> Result<Statement, Error> {
+        let distinct = self.take("distinct");
+        if !distinct {
+            self.take("all");
+        }
+        let columns = if self.take("*") {
+            None
+        } else {
+            Some(self.list(|p| {
+                let expr = p.expr(0)?;
+                let alias = p.alias()?;
+                Ok((expr, alias))
+            })?)
+        };
+        let table = if self.take("from") {
+            Some((self.ident()?, self.alias()?))
+        } else {
+            None
+        };
+        let filter = if self.take("where") {
+            Some(self.expr(0)?)
+        } else {
+            None
+        };
+        let order = if self.take("order") {
+            self.need("by")?;
+            self.list(|p| {
+                let v = p.expr(0)?;
+                let desc = p.take("desc");
+                if !desc {
+                    p.take("asc");
+                }
+                Ok((v, desc))
+            })?
+        } else {
+            vec![]
+        };
+        Ok(Statement::Select {
+            distinct,
+            columns,
+            table,
+            filter,
+            order,
+        })
+    }
+    fn create_table(&mut self) -> Result<Statement, Error> {
+        self.need("table")?;
+        let name = self.ident()?;
+        self.need("(")?;
+        let columns = self.list(|p| {
+            if matches!(
+                p.word(),
+                "constraint" | "primary" | "foreign" | "unique" | "check"
+            ) {
+                return Err(unsupported("table constraint"));
+            }
+            let col = p.ident()?;
+            let ty = if matches!(
+                p.word(),
+                "integer" | "int" | "text" | "varchar" | "real" | "float" | "numeric"
+            ) {
+                p.ident()?
+            } else {
+                String::new()
+            };
+            if ty == "varchar" && p.take("(") {
+                if !matches!(p.tokens.get(p.at),Some(Token::Literal(Value::Integer(n))) if *n>=0) {
+                    return Err(unsupported("VARCHAR length expression"));
+                }
+                p.at += 1;
+                p.need(")")?;
+            }
+            let primary_key = p.take("primary");
+            if primary_key {
+                p.need("key")?;
+                if ty != "integer" {
+                    return Err(unsupported("non-rowid primary key"));
+                }
+            }
+            Ok(Column {
+                name: col,
+                ty,
+                primary_key,
+            })
+        })?;
+        self.need(")")?;
+        Ok(Statement::Create(name, columns))
+    }
     fn statement(&mut self) -> Result<Statement, Error> {
         let stmt = if self.take("create") {
-            self.need("table")?;
-            let name = self.ident()?;
-            self.need("(")?;
-            let columns = self.list(|p| {
-                if matches!(
-                    p.word(),
-                    "constraint" | "primary" | "foreign" | "unique" | "check"
-                ) {
-                    return Err(unsupported("table constraint"));
-                }
-                let col = p.ident()?;
-                let ty = if matches!(
-                    p.word(),
-                    "integer" | "int" | "text" | "varchar" | "real" | "float" | "numeric"
-                ) {
-                    p.ident()?
-                } else {
-                    String::new()
-                };
-                if ty=="varchar" && p.take("(") {
-                    if !matches!(p.tokens.get(p.at),Some(Token::Literal(Value::Integer(n))) if *n>=0) {
-                        return Err(unsupported("VARCHAR length expression"));
+            if self.word() == "table" {
+                self.create_table()?
+            } else {
+                let unique = self.take("unique");
+                self.need("index")?;
+                let name = self.ident()?;
+                self.need("on")?;
+                let table = self.ident()?;
+                self.need("(")?;
+                let columns = self.list(|p| {
+                    let name = p.ident()?;
+                    let desc = p.take("desc");
+                    if !desc {
+                        p.take("asc");
                     }
-                    p.at+=1;
-                    p.need(")")?;
+                    Ok((name, desc))
+                })?;
+                self.need(")")?;
+                Statement::CreateIndex {
+                    name,
+                    table,
+                    unique,
+                    columns,
                 }
-                let primary_key=p.take("primary");
-                if primary_key {
-                    p.need("key")?;
-                    if ty!="integer" {return Err(unsupported("non-rowid primary key"));}
-                }
-                Ok(Column{name:col,ty,primary_key})
-            })?;
-            self.need(")")?;
-            Statement::Create(name, columns)
+            }
         } else if self.take("insert") {
             self.need("into")?;
             let name = self.ident()?;
@@ -366,61 +457,35 @@ impl Parser {
             } else {
                 None
             };
-            self.need("values")?;
-            let rows = self.list(|p| {
-                p.need("(")?;
-                let v = p.list(|p| p.expr(0))?;
-                p.need(")")?;
-                Ok(v)
-            })?;
-            Statement::Insert(name, columns, rows)
-        } else if self.take("select") {
-            let distinct = self.take("distinct");
-            if !distinct {
-                self.take("all");
-            }
-            let columns = if self.take("*") {
-                None
+            let source = if self.take("select") {
+                InsertSource::Select(Box::new(self.select()?))
             } else {
-                Some(self.list(|p| {
-                    let expr = p.expr(0)?;
-                    let alias = p.alias()?;
-                    Ok((expr, alias))
+                self.need("values")?;
+                InsertSource::Values(self.list(|p| {
+                    p.need("(")?;
+                    let v = p.list(|p| p.expr(0))?;
+                    p.need(")")?;
+                    Ok(v)
                 })?)
             };
-            let table = if self.take("from") {
-                Some((self.ident()?, self.alias()?))
-            } else {
-                None
-            };
-            let filter = if self.take("where") {
-                Some(self.expr(0)?)
-            } else {
-                None
-            };
-            let order = if self.take("order") {
-                self.need("by")?;
-                self.list(|p| {
-                    let v = p.expr(0)?;
-                    let desc = p.take("desc");
-                    if !desc {
-                        p.take("asc");
-                    }
-                    Ok((v, desc))
-                })?
-            } else {
-                vec![]
-            };
-            Statement::Select {
-                distinct,
-                columns,
-                table,
-                filter,
-                order,
-            }
+            Statement::Insert(name, columns, source)
+        } else if self.take("select") {
+            self.select()?
         } else if self.take("drop") {
-            self.need("table")?;
-            Statement::Drop(self.ident()?)
+            let index = self.take("index");
+            if !index {
+                self.need("table")?;
+            }
+            let if_exists = self.take("if");
+            if if_exists {
+                self.need("exists")?;
+            }
+            let name = self.ident()?;
+            if index {
+                Statement::DropIndex(name, if_exists)
+            } else {
+                Statement::Drop(name, if_exists)
+            }
         } else {
             return Err(unsupported("statement type"));
         };

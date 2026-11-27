@@ -1,4 +1,8 @@
 $ErrorActionPreference = "Stop"
+$savedEnvironment = @{}
+foreach ($key in "CARGO_HOME", "RUSTUP_HOME", "PATH", "RUST_TEST_THREADS") {
+    $savedEnvironment[$key] = [Environment]::GetEnvironmentVariable($key)
+}
 Push-Location (Join-Path $PSScriptRoot "..")
 try {
     # Keep the crate registry in the workspace on the shared machine.
@@ -15,9 +19,13 @@ try {
     cargo test --release --locked -j 6
     if ($LASTEXITCODE) { throw "Rust tests failed" }
     & ./target/release/slt.exe
-    if ($LASTEXITCODE) { throw "Corpus runner failed" }
+    $corpusExit = $LASTEXITCODE
     python scripts/differential.py
     if ($LASTEXITCODE) { throw "SQLite differential check failed" }
+    if ($corpusExit) { throw "Corpus runner failed" }
 } finally {
+    foreach ($key in $savedEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $savedEnvironment[$key])
+    }
     Pop-Location
 }

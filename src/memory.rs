@@ -1,4 +1,5 @@
-use crate::parser::{AggregateFn, Column, Expr, Statement, parse, unsupported};
+use crate::index::Index;
+use crate::parser::{AggregateFn, Column, Expr, InsertSource, Statement, parse, unsupported};
 use crate::{Error, QueryResult, Rows, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,10 +11,38 @@ fn sql(message: &str) -> Error {
 struct Table {
     columns: Vec<Column>,
     keys: BTreeSet<i64>,
+    indexes: BTreeMap<String, Index>,
     rows: Rows,
 }
 
 impl Table {
+    fn lookup(&self, filter: &Bound) -> Option<&[usize]> {
+        let Bound::Binary(op, left, right) = filter else {
+            return None;
+        };
+        if !matches!(op.as_str(), "=" | "==") {
+            return None;
+        }
+        let (slot, value) = match (&**left, &**right) {
+            (Bound::Slot(i), Bound::Value(v)) | (Bound::Value(v), Bound::Slot(i)) => (*i, v),
+            _ => return None,
+        };
+        let ty = self.columns[slot].ty.as_str();
+        let comparable = match value {
+            Value::Integer(_) | Value::Real(_) => {
+                matches!(ty, "integer" | "int" | "real" | "float" | "numeric")
+            }
+            Value::Text(_) => matches!(ty, "text" | "varchar"),
+            Value::Null => false,
+        };
+        if !comparable {
+            return None;
+        }
+        self.indexes
+            .values()
+            .find_map(|index| index.lookup(slot, value))
+    }
+
     fn slot(&self, name: &str) -> Result<usize, Error> {
         self.columns
             .iter()
@@ -31,6 +60,11 @@ enum Bound {
     Binary(String, Box<Bound>, Box<Bound>),
     Between(Box<Bound>, Box<Bound>, Box<Bound>),
     IsNull(Box<Bound>, bool),
+}
+
+enum OrderKey {
+    Output(usize),
+    Expression(Bound),
 }
 
 #[derive(Default)]
@@ -304,11 +338,19 @@ pub struct Database {
 }
 
 impl Database {
+    fn name_taken(&self, name: &str) -> bool {
+        self.tables.contains_key(name) || self.tables.values().any(|t| t.indexes.contains_key(name))
+    }
+
     pub fn execute(&mut self, query: &str) -> Result<Option<QueryResult>, Error> {
+        self.execute_statement(parse(query)?)
+    }
+
+    fn execute_statement(&mut self, stmt: Statement) -> Result<Option<QueryResult>, Error> {
         let constant = Table::default();
-        match parse(query)? {
+        match stmt {
             Statement::Create(name, columns) => {
-                if self.tables.contains_key(&name) {
+                if self.name_taken(&name) {
                     return Err(sql("table already exists"));
                 }
                 if columns.iter().filter(|c| c.primary_key).count() > 1 {
@@ -327,12 +369,66 @@ impl Database {
                     },
                 );
             }
-            Statement::Drop(name) => {
-                self.tables
-                    .remove(&name)
-                    .ok_or_else(|| sql("unknown table"))?;
+            Statement::Drop(name, if_exists) => {
+                if self.tables.remove(&name).is_none() && !if_exists {
+                    return Err(sql("unknown table"));
+                }
             }
-            Statement::Insert(name, columns, exprs) => {
+            Statement::CreateIndex {
+                name,
+                table,
+                unique,
+                columns,
+            } => {
+                if self.name_taken(&name) {
+                    return Err(sql("schema name already exists"));
+                }
+                let t = self
+                    .tables
+                    .get_mut(&table)
+                    .ok_or_else(|| sql("unknown table"))?;
+                let specs = columns
+                    .into_iter()
+                    .map(|(name, desc)| Ok((t.slot(&name)?, desc)))
+                    .collect::<Result<_, Error>>()?;
+                let mut index = Index {
+                    columns: specs,
+                    unique,
+                    entries: BTreeMap::new(),
+                };
+                index.entries = index.stage(&t.rows, 0)?;
+                t.indexes.insert(name, index);
+            }
+            Statement::DropIndex(name, if_exists) => {
+                if !self
+                    .tables
+                    .values_mut()
+                    .any(|t| t.indexes.remove(&name).is_some())
+                    && !if_exists
+                {
+                    return Err(sql("unknown index"));
+                }
+            }
+            Statement::Insert(name, columns, source) => {
+                let values = match source {
+                    InsertSource::Select(stmt) => {
+                        self.execute_statement(*stmt)?.expect("SELECT returns rows")
+                    }
+                    InsertSource::Values(exprs) => {
+                        let rows = exprs
+                            .into_iter()
+                            .map(|row| {
+                                row.into_iter()
+                                    .map(|e| e.bind_scalar(&constant, None)?.eval(&[]))
+                                    .collect::<Result<_, _>>()
+                            })
+                            .collect::<Result<Rows, _>>()?;
+                        QueryResult {
+                            columns: rows[0].len(),
+                            rows,
+                        }
+                    }
+                };
                 let t = self
                     .tables
                     .get_mut(&name)
@@ -351,19 +447,19 @@ impl Database {
                 {
                     return Err(unsupported("repeated insert column"));
                 }
-                let mut rows = Vec::with_capacity(exprs.len());
+                if values.columns != slots.len() {
+                    return Err(sql("wrong number of values"));
+                }
+                let mut rows = Vec::with_capacity(values.rows.len());
                 let key_column = t.columns.iter().position(|c| c.primary_key);
                 let mut new_keys = BTreeSet::new();
-                for values in exprs {
+                for values in values.rows {
                     if values.len() != slots.len() {
                         return Err(sql("wrong number of values"));
                     }
                     let mut row = vec![Value::Null; t.columns.len()];
-                    for (expr, slot) in values.into_iter().zip(&slots) {
-                        row[*slot] = store(
-                            &t.columns[*slot].ty,
-                            expr.bind_scalar(&constant, None)?.eval(&[])?,
-                        )?;
+                    for (value, slot) in values.into_iter().zip(&slots) {
+                        row[*slot] = store(&t.columns[*slot].ty, value)?;
                     }
                     if let Some(slot) = key_column {
                         let id = match row[slot] {
@@ -382,6 +478,16 @@ impl Database {
                         row[slot] = Value::Integer(id);
                     }
                     rows.push(row);
+                }
+                let mut staged = Vec::new();
+                for index in t.indexes.values_mut() {
+                    let entries = index.stage(&rows, t.rows.len())?;
+                    staged.push((index, entries));
+                }
+                for (index, entries) in staged {
+                    for (key, mut ids) in entries {
+                        index.entries.entry(key).or_default().append(&mut ids);
+                    }
                 }
                 t.keys.append(&mut new_keys);
                 t.rows.extend(rows);
@@ -422,20 +528,22 @@ impl Database {
                         Expr::Literal(Value::Integer(n))
                             if n > 0 && n as usize <= projection.len() =>
                         {
-                            Ok(n as usize - 1)
+                            OrderKey::Output(n as usize - 1)
                         }
                         Expr::Literal(Value::Integer(_)) => {
                             return Err(sql("order position out of range"));
                         }
-                        Expr::Column(ref name)
-                            if aliases.iter().any(|a| a.as_ref() == Some(name)) =>
-                        {
-                            Ok(aliases
-                                .iter()
-                                .position(|a| a.as_ref() == Some(name))
-                                .unwrap())
+                        Expr::Column(name) => {
+                            match aliases.iter().position(|a| a.as_ref() == Some(&name)) {
+                                Some(i) => OrderKey::Output(i),
+                                None => OrderKey::Expression(Expr::Column(name).bind(
+                                    t,
+                                    qualifier,
+                                    &mut binding,
+                                )?),
+                            }
                         }
-                        expr => Err(expr.bind(t, qualifier, &mut binding)?),
+                        expr => OrderKey::Expression(expr.bind(t, qualifier, &mut binding)?),
                     };
                     keys.push((key, desc));
                 }
@@ -452,7 +560,12 @@ impl Database {
                     &one
                 };
                 let mut matches = Vec::new();
-                for row in input {
+                let candidates = filter.as_ref().and_then(|p| t.lookup(p));
+                let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
+                    Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
+                    None => Box::new(input.iter()),
+                };
+                for row in scan {
                     if let Some(pred) = &filter
                         && truth(&pred.eval(row)?)? != Some(true)
                     {
@@ -486,8 +599,8 @@ impl Database {
                     let sort_keys = keys
                         .iter()
                         .map(|(key, _)| match key {
-                            Ok(i) => Ok(values[*i].clone()),
-                            Err(expr) => expr.eval(row),
+                            OrderKey::Output(i) => Ok(values[*i].clone()),
+                            OrderKey::Expression(expr) => expr.eval(row),
                         })
                         .collect::<Result<Vec<_>, _>>()?;
                     result.push((sort_keys, values));
