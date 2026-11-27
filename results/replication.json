@@ -1,24 +1,41 @@
 {
   "checker": "Porcupine v1.3.1",
   "model": "single SQL register, reads and writes through the log",
-  "seeds": 128,
-  "seed_start": 0,
-  "operations": 12288,
-  "faults": {
-    "clock_skew": 4347,
-    "corrupt_write": 214,
-    "crash": 2756,
-    "delay": 208765,
-    "duplication": 12053,
-    "failed_fsync": 220,
-    "message_loss": 21016,
-    "partition": 1541,
-    "reordering": 147949,
-    "restart": 2756,
-    "torn_write": 206
+  "seeds": 132,
+  "operations_per_seed": {
+    "0-127": 96,
+    "128-131": 1024
   },
-  "fault_events": 401823,
+  "regression_seeds": [
+    {
+      "seed": 0,
+      "nodes": 3,
+      "operations": 96,
+      "bug": "short follower backed up one entry per round trip after healing",
+      "fix": "use the follower log length or first index of the conflicting term"
+    }
+  ],
+  "seed_start": 0,
+  "operations": 16384,
+  "faults": {
+    "clock_skew": 5847,
+    "corrupt_write": 293,
+    "crash": 3741,
+    "delay": 281081,
+    "duplication": 16247,
+    "failed_fsync": 311,
+    "message_loss": 28321,
+    "partition": 2059,
+    "reordering": 198803,
+    "restart": 3741,
+    "torn_write": 291
+  },
+  "fault_events": 540735,
   "violations": 0,
   "failing_seeds": [],
+  "exact_replays": [
+    0,
+    129
+  ],
   "negative_control": "impossible read rejected"
 }

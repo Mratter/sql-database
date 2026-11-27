@@ -33,17 +33,12 @@
     },
     "SQLite-applicable": {
       "failed": 0,
-      "passed": 5835776,
+      "passed": 5936359,
       "reasons": [
         {
           "count": 2,
           "first": "evidence/slt_lang_aggfunc.test:105",
           "reason": "SUM of non-integer input"
-        },
-        {
-          "count": 1000,
-          "first": "select4.test:3229",
-          "reason": "compound query"
         },
         {
           "count": 8,
@@ -56,7 +51,7 @@
           "reason": "expected )"
         },
         {
-          "count": 4,
+          "count": 3,
           "first": "evidence/slt_lang_createtrigger.test:24",
           "reason": "expected index"
         },
@@ -66,9 +61,9 @@
           "reason": "expected into"
         },
         {
-          "count": 15,
-          "first": "index/view/10/slt_good_1.test:115",
-          "reason": "expected table"
+          "count": 3232,
+          "first": "index/random/10/slt_good_11.test:56011",
+          "reason": "expected select"
         },
         {
           "count": 9,
@@ -81,13 +76,13 @@
           "reason": "function total"
         },
         {
-          "count": 3234,
+          "count": 2,
           "first": "evidence/slt_lang_aggfunc.test:232",
           "reason": "identifier syntax"
         },
         {
-          "count": 6,
-          "first": "select4.test:32930",
+          "count": 8,
+          "first": "select4.test:46368",
           "reason": "in-memory join intermediate exceeds one million cells"
         },
         {
@@ -96,29 +91,24 @@
           "reason": "infix NOT operator"
         },
         {
-          "count": 97457,
+          "count": 240,
           "first": "evidence/in1.test:163",
           "reason": "prior statement left database state unverified"
         },
         {
-          "count": 2,
+          "count": 1,
           "first": "evidence/slt_lang_reindex.test:37",
           "reason": "statement type"
-        },
-        {
-          "count": 2351,
-          "first": "select1.test:109",
-          "reason": "unresolved or correlated subquery column"
         }
       ],
-      "skipped": 104103,
+      "skipped": 3520,
       "total": 5939879
     }
   },
   "families": {
     "evidence": {
       "failed": 0,
-      "passed": 175,
+      "passed": 209,
       "reasons": [
         {
           "count": 2,
@@ -136,7 +126,7 @@
           "reason": "expected )"
         },
         {
-          "count": 4,
+          "count": 3,
           "first": "evidence/slt_lang_createtrigger.test:24",
           "reason": "expected index"
         },
@@ -181,32 +171,27 @@
           "reason": "onlyif oracle"
         },
         {
-          "count": 272,
+          "count": 240,
           "first": "evidence/in1.test:163",
           "reason": "prior statement left database state unverified"
         },
         {
-          "count": 2,
+          "count": 1,
           "first": "evidence/slt_lang_reindex.test:37",
           "reason": "statement type"
         }
       ],
-      "skipped": 319,
+      "skipped": 285,
       "total": 494
     },
     "index": {
       "failed": 0,
-      "passed": 1961102,
+      "passed": 2058302,
       "reasons": [
-        {
-          "count": 15,
-          "first": "index/view/10/slt_good_1.test:115",
-          "reason": "expected table"
-        },
         {
           "count": 5,
           "first": "index/random/10/slt_good_11.test:56011",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 14580,
@@ -217,14 +202,9 @@
           "count": 41375,
           "first": "index/random/10/slt_good_0.test:294",
           "reason": "onlyif mysql"
-        },
-        {
-          "count": 97185,
-          "first": "index/view/10/slt_good_1.test:123",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 153160,
+      "skipped": 55960,
       "total": 2114262
     },
     "random": {
@@ -234,7 +214,7 @@
         {
           "count": 3227,
           "first": "random/aggregates/slt_good_0.test:80",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 1424874,
@@ -247,25 +227,15 @@
     },
     "select": {
       "failed": 0,
-      "passed": 7349,
+      "passed": 10698,
       "reasons": [
         {
-          "count": 1000,
-          "first": "select4.test:3229",
-          "reason": "compound query"
-        },
-        {
-          "count": 6,
-          "first": "select4.test:32930",
+          "count": 8,
+          "first": "select4.test:46368",
           "reason": "in-memory join intermediate exceeds one million cells"
-        },
-        {
-          "count": 2351,
-          "first": "select1.test:109",
-          "reason": "unresolved or correlated subquery column"
         }
       ],
-      "skipped": 3357,
+      "skipped": 8,
       "total": 10706
     }
   },
@@ -369,11 +339,11 @@
     },
     "evidence/slt_lang_createview.test": {
       "failed": 0,
-      "passed": 5,
+      "passed": 9,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_createview.test:22",
+          "first": "evidence/slt_lang_createview.test:47",
           "reason": "expected index"
         },
         {
@@ -382,12 +352,12 @@
           "reason": "onlyif mssql"
         },
         {
-          "count": 17,
-          "first": "evidence/slt_lang_createview.test:26",
+          "count": 13,
+          "first": "evidence/slt_lang_createview.test:51",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 20,
+      "skipped": 16,
       "total": 25
     },
     "evidence/slt_lang_dropindex.test": {
@@ -424,20 +394,9 @@
     },
     "evidence/slt_lang_dropview.test": {
       "failed": 0,
-      "passed": 5,
-      "reasons": [
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_dropview.test:27",
-          "reason": "expected index"
-        },
-        {
-          "count": 7,
-          "first": "evidence/slt_lang_dropview.test:30",
-          "reason": "prior statement left database state unverified"
-        }
-      ],
-      "skipped": 8,
+      "passed": 13,
+      "reasons": [],
+      "skipped": 0,
       "total": 13
     },
     "evidence/slt_lang_reindex.test": {
@@ -478,20 +437,9 @@
     },
     "evidence/slt_lang_update.test": {
       "failed": 0,
-      "passed": 5,
-      "reasons": [
-        {
-          "count": 21,
-          "first": "evidence/slt_lang_update.test:27",
-          "reason": "prior statement left database state unverified"
-        },
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_update.test:24",
-          "reason": "statement type"
-        }
-      ],
-      "skipped": 22,
+      "passed": 27,
+      "reasons": [],
+      "skipped": 0,
       "total": 27
     },
     "index/between/1/slt_good_0.test": {
@@ -1744,7 +1692,7 @@
         {
           "count": 5,
           "first": "index/random/10/slt_good_11.test:56011",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 2220,
@@ -2038,347 +1986,197 @@
     },
     "index/view/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 35,
+      "passed": 7135,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_1.test:115",
-          "reason": "expected table"
-        },
         {
           "count": 1065,
           "first": "index/view/10/slt_good_1.test:111",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7099,
-          "first": "index/view/10/slt_good_1.test:123",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8165,
+      "skipped": 1065,
       "total": 8200
     },
     "index/view/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 33,
+      "passed": 7333,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_2.test:109",
-          "reason": "expected table"
-        },
         {
           "count": 1095,
           "first": "index/view/10/slt_good_2.test:105",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7299,
-          "first": "index/view/10/slt_good_2.test:117",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8395,
+      "skipped": 1095,
       "total": 8428
     },
     "index/view/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 34,
+      "passed": 6734,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_3.test:112",
-          "reason": "expected table"
-        },
         {
           "count": 1005,
           "first": "index/view/10/slt_good_3.test:108",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 6699,
-          "first": "index/view/10/slt_good_3.test:120",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 7705,
+      "skipped": 1005,
       "total": 7739
     },
     "index/view/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 36,
+      "passed": 7536,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_4.test:118",
-          "reason": "expected table"
-        },
         {
           "count": 1125,
           "first": "index/view/10/slt_good_4.test:114",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7499,
-          "first": "index/view/10/slt_good_4.test:126",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8625,
+      "skipped": 1125,
       "total": 8661
     },
     "index/view/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 37,
+      "passed": 7237,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_5.test:121",
-          "reason": "expected table"
-        },
         {
           "count": 1080,
           "first": "index/view/10/slt_good_5.test:117",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7199,
-          "first": "index/view/10/slt_good_5.test:129",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8280,
+      "skipped": 1080,
       "total": 8317
     },
     "index/view/10/slt_good_6.test": {
       "failed": 0,
-      "passed": 35,
+      "passed": 6135,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_6.test:115",
-          "reason": "expected table"
-        },
         {
           "count": 915,
           "first": "index/view/10/slt_good_6.test:111",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 6099,
-          "first": "index/view/10/slt_good_6.test:123",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 7015,
+      "skipped": 915,
       "total": 7050
     },
     "index/view/10/slt_good_7.test": {
       "failed": 0,
-      "passed": 36,
+      "passed": 6936,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_7.test:118",
-          "reason": "expected table"
-        },
         {
           "count": 1035,
           "first": "index/view/10/slt_good_7.test:114",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 6899,
-          "first": "index/view/10/slt_good_7.test:126",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 7935,
+      "skipped": 1035,
       "total": 7971
     },
     "index/view/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 126,
+      "passed": 7726,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_0.test:388",
-          "reason": "expected table"
-        },
         {
           "count": 1140,
           "first": "index/view/100/slt_good_0.test:384",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7599,
-          "first": "index/view/100/slt_good_0.test:396",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8740,
+      "skipped": 1140,
       "total": 8866
     },
     "index/view/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 122,
+      "passed": 7122,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_1.test:376",
-          "reason": "expected table"
-        },
         {
           "count": 1050,
           "first": "index/view/100/slt_good_1.test:372",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 6999,
-          "first": "index/view/100/slt_good_1.test:384",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8050,
+      "skipped": 1050,
       "total": 8172
     },
     "index/view/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 123,
+      "passed": 7323,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_2.test:379",
-          "reason": "expected table"
-        },
         {
           "count": 1080,
           "first": "index/view/100/slt_good_2.test:375",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7199,
-          "first": "index/view/100/slt_good_2.test:387",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8280,
+      "skipped": 1080,
       "total": 8403
     },
     "index/view/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 122,
+      "passed": 6322,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_3.test:376",
-          "reason": "expected table"
-        },
         {
           "count": 930,
           "first": "index/view/100/slt_good_3.test:372",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 6199,
-          "first": "index/view/100/slt_good_3.test:384",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 7130,
+      "skipped": 930,
       "total": 7252
     },
     "index/view/100/slt_good_4.test": {
       "failed": 0,
-      "passed": 123,
+      "passed": 6923,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_4.test:379",
-          "reason": "expected table"
-        },
         {
           "count": 1020,
           "first": "index/view/100/slt_good_4.test:375",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 6799,
-          "first": "index/view/100/slt_good_4.test:387",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 7820,
+      "skipped": 1020,
       "total": 7943
     },
     "index/view/100/slt_good_5.test": {
       "failed": 0,
-      "passed": 122,
+      "passed": 7322,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_5.test:376",
-          "reason": "expected table"
-        },
         {
           "count": 1080,
           "first": "index/view/100/slt_good_5.test:372",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 7199,
-          "first": "index/view/100/slt_good_5.test:384",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8280,
+      "skipped": 1080,
       "total": 8402
     },
     "index/view/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 1023,
+      "passed": 6823,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/1000/slt_good_0.test:3079",
-          "reason": "expected table"
-        },
         {
           "count": 870,
           "first": "index/view/1000/slt_good_0.test:3075",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 5799,
-          "first": "index/view/1000/slt_good_0.test:3087",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 6670,
+      "skipped": 870,
       "total": 7693
     },
     "index/view/10000/slt_good_0.test": {
       "failed": 0,
-      "passed": 10022,
+      "passed": 10622,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10000/slt_good_0.test:30076",
-          "reason": "expected table"
-        },
         {
           "count": 90,
           "first": "index/view/10000/slt_good_0.test:30072",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 599,
-          "first": "index/view/10000/slt_good_0.test:30084",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 690,
+      "skipped": 90,
       "total": 10712
     },
     "random/aggregates/slt_good_0.test": {
@@ -2388,7 +2186,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_0.test:80",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3910,
@@ -2406,7 +2204,7 @@
         {
           "count": 35,
           "first": "random/aggregates/slt_good_1.test:1002",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4116,
@@ -2424,7 +2222,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_10.test:665",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4055,
@@ -2442,7 +2240,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_100.test:12307",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3939,
@@ -2460,7 +2258,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_101.test:5731",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3956,
@@ -2478,7 +2276,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_102.test:1687",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3870,
@@ -2496,7 +2294,7 @@
         {
           "count": 35,
           "first": "random/aggregates/slt_good_103.test:9282",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3911,
@@ -2514,7 +2312,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_104.test:10863",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3926,
@@ -2532,7 +2330,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_105.test:1154",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4030,
@@ -2550,7 +2348,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_106.test:2435",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3959,
@@ -2568,7 +2366,7 @@
         {
           "count": 20,
           "first": "random/aggregates/slt_good_107.test:930",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4048,
@@ -2586,7 +2384,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_108.test:1520",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3940,
@@ -2604,7 +2402,7 @@
         {
           "count": 32,
           "first": "random/aggregates/slt_good_109.test:442",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3982,
@@ -2622,7 +2420,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_11.test:4509",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3934,
@@ -2640,7 +2438,7 @@
         {
           "count": 19,
           "first": "random/aggregates/slt_good_110.test:1006",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3939,
@@ -2658,7 +2456,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_111.test:1307",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3934,
@@ -2676,7 +2474,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_112.test:447",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3945,
@@ -2694,7 +2492,7 @@
         {
           "count": 34,
           "first": "random/aggregates/slt_good_113.test:1183",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3961,
@@ -2712,7 +2510,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_114.test:2055",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3988,
@@ -2730,7 +2528,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_115.test:5294",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3972,
@@ -2748,7 +2546,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_116.test:1042",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4012,
@@ -2766,7 +2564,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_117.test:4252",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4063,
@@ -2784,7 +2582,7 @@
         {
           "count": 30,
           "first": "random/aggregates/slt_good_118.test:916",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4028,
@@ -2802,7 +2600,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_119.test:66",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3917,
@@ -2820,7 +2618,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_12.test:2780",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3985,
@@ -2838,7 +2636,7 @@
         {
           "count": 30,
           "first": "random/aggregates/slt_good_120.test:2136",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3931,
@@ -2856,7 +2654,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_121.test:1697",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3915,
@@ -2874,7 +2672,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_122.test:2083",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3980,
@@ -2892,7 +2690,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_123.test:790",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4091,
@@ -2910,7 +2708,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_124.test:6989",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3934,
@@ -2928,7 +2726,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_125.test:1820",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3981,
@@ -2946,7 +2744,7 @@
         {
           "count": 33,
           "first": "random/aggregates/slt_good_126.test:6441",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3921,
@@ -2964,7 +2762,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_127.test:425",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3994,
@@ -2982,7 +2780,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_128.test:1672",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3928,
@@ -3000,7 +2798,7 @@
         {
           "count": 2,
           "first": "random/aggregates/slt_good_129.test:5403",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 344,
@@ -3018,7 +2816,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_13.test:3177",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4036,
@@ -3036,7 +2834,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_14.test:2814",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3921,
@@ -3054,7 +2852,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_15.test:5897",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3853,
@@ -3072,7 +2870,7 @@
         {
           "count": 19,
           "first": "random/aggregates/slt_good_16.test:1482",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3943,
@@ -3090,7 +2888,7 @@
         {
           "count": 37,
           "first": "random/aggregates/slt_good_17.test:625",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3922,
@@ -3108,7 +2906,7 @@
         {
           "count": 17,
           "first": "random/aggregates/slt_good_18.test:6822",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3941,
@@ -3126,7 +2924,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_19.test:927",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3924,
@@ -3144,7 +2942,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_2.test:5023",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4038,
@@ -3162,7 +2960,7 @@
         {
           "count": 30,
           "first": "random/aggregates/slt_good_20.test:1995",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3943,
@@ -3180,7 +2978,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_21.test:17551",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3917,
@@ -3198,7 +2996,7 @@
         {
           "count": 32,
           "first": "random/aggregates/slt_good_22.test:4329",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3965,
@@ -3216,7 +3014,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_23.test:8602",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3988,
@@ -3234,7 +3032,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_24.test:3483",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4026,
@@ -3252,7 +3050,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_25.test:1429",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4161,
@@ -3270,7 +3068,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_26.test:2522",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3955,
@@ -3288,7 +3086,7 @@
         {
           "count": 34,
           "first": "random/aggregates/slt_good_27.test:12271",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3966,
@@ -3306,7 +3104,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_28.test:889",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3994,
@@ -3324,7 +3122,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_29.test:1787",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4011,
@@ -3342,7 +3140,7 @@
         {
           "count": 15,
           "first": "random/aggregates/slt_good_3.test:4573",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3897,
@@ -3360,7 +3158,7 @@
         {
           "count": 20,
           "first": "random/aggregates/slt_good_30.test:2987",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4078,
@@ -3378,7 +3176,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_31.test:3347",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4049,
@@ -3396,7 +3194,7 @@
         {
           "count": 17,
           "first": "random/aggregates/slt_good_32.test:7708",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3993,
@@ -3414,7 +3212,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_33.test:1307",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4069,
@@ -3432,7 +3230,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_34.test:21960",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3899,
@@ -3450,7 +3248,7 @@
         {
           "count": 26,
           "first": "random/aggregates/slt_good_35.test:4291",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4019,
@@ -3468,7 +3266,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_36.test:7352",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3898,
@@ -3486,7 +3284,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_37.test:563",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3957,
@@ -3504,7 +3302,7 @@
         {
           "count": 35,
           "first": "random/aggregates/slt_good_38.test:1504",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4000,
@@ -3522,7 +3320,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_39.test:2285",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3903,
@@ -3540,7 +3338,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_4.test:6506",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3913,
@@ -3558,7 +3356,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_40.test:6581",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4000,
@@ -3576,7 +3374,7 @@
         {
           "count": 30,
           "first": "random/aggregates/slt_good_41.test:241",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3881,
@@ -3594,7 +3392,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_42.test:1922",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3951,
@@ -3612,7 +3410,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_43.test:2284",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3870,
@@ -3630,7 +3428,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_44.test:9559",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3880,
@@ -3648,7 +3446,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_45.test:933",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3958,
@@ -3666,7 +3464,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_46.test:3391",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3963,
@@ -3684,7 +3482,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_47.test:837",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3902,
@@ -3702,7 +3500,7 @@
         {
           "count": 18,
           "first": "random/aggregates/slt_good_48.test:4071",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3891,
@@ -3720,7 +3518,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_49.test:1549",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3894,
@@ -3738,7 +3536,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_5.test:2184",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3941,
@@ -3756,7 +3554,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_50.test:1601",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3860,
@@ -3774,7 +3572,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_51.test:12541",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3940,
@@ -3792,7 +3590,7 @@
         {
           "count": 17,
           "first": "random/aggregates/slt_good_52.test:8060",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3941,
@@ -3810,7 +3608,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_53.test:422",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3884,
@@ -3828,7 +3626,7 @@
         {
           "count": 16,
           "first": "random/aggregates/slt_good_54.test:490",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3856,
@@ -3846,7 +3644,7 @@
         {
           "count": 14,
           "first": "random/aggregates/slt_good_55.test:1484",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3873,
@@ -3864,7 +3662,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_56.test:61",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3925,
@@ -3882,7 +3680,7 @@
         {
           "count": 18,
           "first": "random/aggregates/slt_good_57.test:1363",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3996,
@@ -3900,7 +3698,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_58.test:1371",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3878,
@@ -3918,7 +3716,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_59.test:586",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3963,
@@ -3936,7 +3734,7 @@
         {
           "count": 32,
           "first": "random/aggregates/slt_good_6.test:750",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3937,
@@ -3954,7 +3752,7 @@
         {
           "count": 18,
           "first": "random/aggregates/slt_good_60.test:12201",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3971,
@@ -3972,7 +3770,7 @@
         {
           "count": 26,
           "first": "random/aggregates/slt_good_61.test:9137",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3940,
@@ -3990,7 +3788,7 @@
         {
           "count": 33,
           "first": "random/aggregates/slt_good_62.test:3063",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3897,
@@ -4008,7 +3806,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_63.test:6610",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4010,
@@ -4026,7 +3824,7 @@
         {
           "count": 26,
           "first": "random/aggregates/slt_good_64.test:5379",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3905,
@@ -4044,7 +3842,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_65.test:8608",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3969,
@@ -4062,7 +3860,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_66.test:2487",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3908,
@@ -4080,7 +3878,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_67.test:580",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3967,
@@ -4098,7 +3896,7 @@
         {
           "count": 12,
           "first": "random/aggregates/slt_good_68.test:1413",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4017,
@@ -4116,7 +3914,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_69.test:1877",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3957,
@@ -4134,7 +3932,7 @@
         {
           "count": 17,
           "first": "random/aggregates/slt_good_7.test:4867",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3878,
@@ -4152,7 +3950,7 @@
         {
           "count": 26,
           "first": "random/aggregates/slt_good_70.test:4503",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3884,
@@ -4170,7 +3968,7 @@
         {
           "count": 16,
           "first": "random/aggregates/slt_good_71.test:1001",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3979,
@@ -4188,7 +3986,7 @@
         {
           "count": 31,
           "first": "random/aggregates/slt_good_72.test:6812",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3960,
@@ -4206,7 +4004,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_73.test:2096",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4008,
@@ -4224,7 +4022,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_74.test:1843",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4018,
@@ -4242,7 +4040,7 @@
         {
           "count": 24,
           "first": "random/aggregates/slt_good_75.test:1189",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4099,
@@ -4260,7 +4058,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_76.test:3958",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3968,
@@ -4278,7 +4076,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_77.test:4638",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3968,
@@ -4296,7 +4094,7 @@
         {
           "count": 20,
           "first": "random/aggregates/slt_good_78.test:1503",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4022,
@@ -4314,7 +4112,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_79.test:137",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3948,
@@ -4332,7 +4130,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_8.test:3919",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3896,
@@ -4350,7 +4148,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_80.test:2558",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4006,
@@ -4368,7 +4166,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_81.test:6276",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3927,
@@ -4386,7 +4184,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_82.test:8520",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3940,
@@ -4404,7 +4202,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_83.test:5835",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3924,
@@ -4422,7 +4220,7 @@
         {
           "count": 16,
           "first": "random/aggregates/slt_good_84.test:65",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3893,
@@ -4440,7 +4238,7 @@
         {
           "count": 19,
           "first": "random/aggregates/slt_good_85.test:3688",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3902,
@@ -4458,7 +4256,7 @@
         {
           "count": 27,
           "first": "random/aggregates/slt_good_86.test:281",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3893,
@@ -4476,7 +4274,7 @@
         {
           "count": 26,
           "first": "random/aggregates/slt_good_87.test:690",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3945,
@@ -4494,7 +4292,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_88.test:3220",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3918,
@@ -4512,7 +4310,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_89.test:650",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4016,
@@ -4530,7 +4328,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_9.test:1809",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3828,
@@ -4548,7 +4346,7 @@
         {
           "count": 17,
           "first": "random/aggregates/slt_good_90.test:5103",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3941,
@@ -4566,7 +4364,7 @@
         {
           "count": 25,
           "first": "random/aggregates/slt_good_91.test:9274",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3909,
@@ -4584,7 +4382,7 @@
         {
           "count": 30,
           "first": "random/aggregates/slt_good_92.test:1628",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3881,
@@ -4602,7 +4400,7 @@
         {
           "count": 22,
           "first": "random/aggregates/slt_good_93.test:1449",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3856,
@@ -4620,7 +4418,7 @@
         {
           "count": 28,
           "first": "random/aggregates/slt_good_94.test:327",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3886,
@@ -4638,7 +4436,7 @@
         {
           "count": 23,
           "first": "random/aggregates/slt_good_95.test:346",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3871,
@@ -4656,7 +4454,7 @@
         {
           "count": 21,
           "first": "random/aggregates/slt_good_96.test:2173",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4006,
@@ -4674,7 +4472,7 @@
         {
           "count": 19,
           "first": "random/aggregates/slt_good_97.test:752",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 4000,
@@ -4692,7 +4490,7 @@
         {
           "count": 29,
           "first": "random/aggregates/slt_good_98.test:1154",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3888,
@@ -4710,7 +4508,7 @@
         {
           "count": 17,
           "first": "random/aggregates/slt_good_99.test:5744",
-          "reason": "identifier syntax"
+          "reason": "expected select"
         },
         {
           "count": 3902,
@@ -8104,59 +7902,36 @@
     },
     "select1.test": {
       "failed": 0,
-      "passed": 616,
-      "reasons": [
-        {
-          "count": 415,
-          "first": "select1.test:109",
-          "reason": "unresolved or correlated subquery column"
-        }
-      ],
-      "skipped": 415,
+      "passed": 1031,
+      "reasons": [],
+      "skipped": 0,
       "total": 1031
     },
     "select2.test": {
       "failed": 0,
-      "passed": 617,
-      "reasons": [
-        {
-          "count": 414,
-          "first": "select2.test:126",
-          "reason": "unresolved or correlated subquery column"
-        }
-      ],
-      "skipped": 414,
+      "passed": 1031,
+      "reasons": [],
+      "skipped": 0,
       "total": 1031
     },
     "select3.test": {
       "failed": 0,
-      "passed": 1829,
-      "reasons": [
-        {
-          "count": 1522,
-          "first": "select3.test:124",
-          "reason": "unresolved or correlated subquery column"
-        }
-      ],
-      "skipped": 1522,
+      "passed": 3351,
+      "reasons": [],
+      "skipped": 0,
       "total": 3351
     },
     "select4.test": {
       "failed": 0,
-      "passed": 2851,
+      "passed": 3849,
       "reasons": [
         {
-          "count": 1000,
-          "first": "select4.test:3229",
-          "reason": "compound query"
-        },
-        {
-          "count": 6,
-          "first": "select4.test:32930",
+          "count": 8,
+          "first": "select4.test:46368",
           "reason": "in-memory join intermediate exceeds one million cells"
         }
       ],
-      "skipped": 1006,
+      "skipped": 8,
       "total": 3857
     },
     "select5.test": {
@@ -8174,17 +7949,12 @@
   },
   "total": {
     "failed": 0,
-    "passed": 5835776,
+    "passed": 5936359,
     "reasons": [
       {
         "count": 2,
         "first": "evidence/slt_lang_aggfunc.test:105",
         "reason": "SUM of non-integer input"
-      },
-      {
-        "count": 1000,
-        "first": "select4.test:3229",
-        "reason": "compound query"
       },
       {
         "count": 8,
@@ -8197,7 +7967,7 @@
         "reason": "expected )"
       },
       {
-        "count": 4,
+        "count": 3,
         "first": "evidence/slt_lang_createtrigger.test:24",
         "reason": "expected index"
       },
@@ -8207,9 +7977,9 @@
         "reason": "expected into"
       },
       {
-        "count": 15,
-        "first": "index/view/10/slt_good_1.test:115",
-        "reason": "expected table"
+        "count": 3232,
+        "first": "index/random/10/slt_good_11.test:56011",
+        "reason": "expected select"
       },
       {
         "count": 9,
@@ -8222,13 +7992,13 @@
         "reason": "function total"
       },
       {
-        "count": 3234,
+        "count": 2,
         "first": "evidence/slt_lang_aggfunc.test:232",
         "reason": "identifier syntax"
       },
       {
-        "count": 6,
-        "first": "select4.test:32930",
+        "count": 8,
+        "first": "select4.test:46368",
         "reason": "in-memory join intermediate exceeds one million cells"
       },
       {
@@ -8252,22 +8022,17 @@
         "reason": "onlyif oracle"
       },
       {
-        "count": 97457,
+        "count": 240,
         "first": "evidence/in1.test:163",
         "reason": "prior statement left database state unverified"
       },
       {
-        "count": 2,
+        "count": 1,
         "first": "evidence/slt_lang_reindex.test:37",
         "reason": "statement type"
-      },
-      {
-        "count": 2351,
-        "first": "select1.test:109",
-        "reason": "unresolved or correlated subquery column"
       }
     ],
-    "skipped": 1584937,
+    "skipped": 1484354,
     "total": 7420713
   }
 }

@@ -16,7 +16,7 @@
       {
         "query": 1,
         "sql_sha256": "8aefe77a1c97459bc69acbbcdaf3b8637d8ea22dfc3ac7be732d4446da83b69b",
-        "ms": 3.095,
+        "ms": 2.901,
         "passed": true,
         "expected": [
           [
@@ -124,7 +124,7 @@
       {
         "query": 2,
         "sql_sha256": "a2219893f952dd2a2586ab297d909ec2d440faabb5e692f24880158aa6877344",
-        "ms": 0.515,
+        "ms": 0.499,
         "passed": true,
         "expected": [],
         "actual": {
@@ -134,7 +134,7 @@
       {
         "query": 3,
         "sql_sha256": "1f120d790d4914652cbf3fbc0fa28ed6573e4adee61ae7164a8c3d99b7c6b7fe",
-        "ms": 273.373,
+        "ms": 254.395,
         "passed": true,
         "expected": [
           [
@@ -242,7 +242,7 @@
       {
         "query": 4,
         "sql_sha256": "2a2be89752fc917bc71e1a59168ead9d00d40c40ea0bbe646206e414b372f888",
-        "ms": 12.293,
+        "ms": 12.749,
         "passed": true,
         "expected": [
           [
@@ -294,7 +294,7 @@
       {
         "query": 5,
         "sql_sha256": "495def7debb02ab1def31da07fbc88b4796813b754832ce15d54a35dcb104577",
-        "ms": 133.402,
+        "ms": 134.312,
         "passed": true,
         "expected": [],
         "actual": {
@@ -304,7 +304,7 @@
       {
         "query": 6,
         "sql_sha256": "3638535fb92a6026b3359a2ad9e6ed7da9ad9080152513e6fd3818d1a853c29f",
-        "ms": 1.283,
+        "ms": 1.3,
         "passed": true,
         "expected": [
           [
@@ -322,7 +322,7 @@
       {
         "query": 7,
         "sql_sha256": "5e8077121a42ca8ebf5ff54e5842a614e839da945b0331e3b63d9ccad2361201",
-        "ms": 24.953,
+        "ms": 23.744,
         "passed": true,
         "expected": [],
         "actual": {
@@ -332,7 +332,7 @@
       {
         "query": 8,
         "sql_sha256": "948338f54b97a2c49aea15f8c4d609ecf244d00ad7754edcea60b4748504a1ce",
-        "ms": 195.269,
+        "ms": 183.018,
         "passed": true,
         "expected": [
           [
@@ -360,7 +360,7 @@
       {
         "query": 9,
         "sql_sha256": "af90ccbe30ece396209e6627c10c0086ed54208100357922ee404de8bb867e56",
-        "ms": 185.043,
+        "ms": 162.981,
         "passed": true,
         "expected": [
           [
@@ -972,7 +972,7 @@
       {
         "query": 10,
         "sql_sha256": "0b48b00cffa3776b32e67e9041191dea25095e2a952ee5251990b9c8585031ed",
-        "ms": 139.859,
+        "ms": 143.285,
         "passed": true,
         "expected": [
           [
@@ -1384,7 +1384,7 @@
       {
         "query": 11,
         "sql_sha256": "f313c766fac507c1204fb6f2bacd35719a61a11c0f69601302555150dddeda78",
-        "ms": 0.219,
+        "ms": 0.146,
         "passed": true,
         "expected": [],
         "actual": {
@@ -1394,7 +1394,7 @@
       {
         "query": 12,
         "sql_sha256": "3814c9f4b7a476ee894c477d43cedb299603b1ed0f5315790d52839c8da355bf",
-        "ms": 12.013,
+        "ms": 9.646,
         "passed": true,
         "expected": [
           [
@@ -1426,7 +1426,7 @@
       {
         "query": 13,
         "sql_sha256": "4a4a0b2c5646b2cad8f220a8f4b73ccb9f0acd45542353d63c18a69227bc20a3",
-        "ms": 44.274,
+        "ms": 44.188,
         "passed": true,
         "expected": [
           [
@@ -1654,7 +1654,7 @@
       {
         "query": 14,
         "sql_sha256": "e7ec7960a4c49219fc76dc03495a1530aeb30c796413dd1dc9d501b86934f222",
-        "ms": 6.175,
+        "ms": 6.043,
         "passed": true,
         "expected": [
           [
@@ -1672,7 +1672,7 @@
       {
         "query": 15,
         "sql_sha256": "1cb57383eeff60261a1b4b2a141c71d8672729d743a7dfa74d9a4bcaf69c44d4",
-        "ms": 1.333,
+        "ms": 1.165,
         "passed": true,
         "expected": [
           [
@@ -1698,7 +1698,7 @@
       {
         "query": 16,
         "sql_sha256": "45085e7672cb1500e625e048156fc55369e7a9bc91fd3647c3f7735a870c3ef8",
-        "ms": 3.034,
+        "ms": 3.076,
         "passed": true,
         "expected": [
           [
@@ -2118,7 +2118,7 @@
       {
         "query": 17,
         "sql_sha256": "dfc7f00ac8a500c2ac2735b05b41b462bbe4af9ce7cd6c37e42d1bb9df4a02e1",
-        "ms": 0.966,
+        "ms": 0.606,
         "passed": true,
         "expected": [
           [
@@ -2136,7 +2136,7 @@
       {
         "query": 18,
         "sql_sha256": "8c5076061727d974f96708f0da930fc58843eac297a80c7ad658d64d152a19bb",
-        "ms": 5.907,
+        "ms": 4.157,
         "passed": true,
         "expected": [],
         "actual": {
@@ -2146,7 +2146,7 @@
       {
         "query": 19,
         "sql_sha256": "341f97d1f74deb30aca2a8b0ee849772a3b0e098a06cf12266c63573cb985478",
-        "ms": 706.004,
+        "ms": 695.943,
         "passed": true,
         "expected": [
           [
@@ -2164,7 +2164,7 @@
       {
         "query": 20,
         "sql_sha256": "fa96ad5cb897bf31ec9b96a6b2a0d1f7132e71e2f481321e6db16628bc3e5fd5",
-        "ms": 6.331,
+        "ms": 6.314,
         "passed": true,
         "expected": [],
         "actual": {
@@ -2174,7 +2174,7 @@
       {
         "query": 21,
         "sql_sha256": "b29463f30a64e45a795047ee6e557e6c3c1f01fc612acc997873594048e74b59",
-        "ms": 4.041,
+        "ms": 3.068,
         "passed": true,
         "expected": [],
         "actual": {
@@ -2184,7 +2184,7 @@
       {
         "query": 22,
         "sql_sha256": "d8ed6332e75f9193391000ba071e17adcf735a2d99c5a4da0f7c13d695ccbd42",
-        "ms": 1.743,
+        "ms": 1.212,
         "passed": true,
         "expected": [
           [
@@ -2271,8 +2271,8 @@
       "nodes": 3,
       "seed": 42,
       "transactions": 200,
-      "wall_seconds": 0.15428099999553524,
-      "transactions_per_wall_second": 1296.3359065976226,
+      "wall_seconds": 0.12208609999652253,
+      "transactions_per_wall_second": 1638.1881312098326,
       "latency_ticks_p50": 10,
       "latency_ticks_p95": 72,
       "latency_ticks_p99": 212,
@@ -2294,8 +2294,8 @@
       "nodes": 5,
       "seed": 42,
       "transactions": 200,
-      "wall_seconds": 0.1639361999987159,
-      "transactions_per_wall_second": 1219.986799752383,
+      "wall_seconds": 0.17854470000020228,
+      "transactions_per_wall_second": 1120.167666695082,
       "latency_ticks_p50": 10,
       "latency_ticks_p95": 49,
       "latency_ticks_p99": 66,

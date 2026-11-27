@@ -1,0 +1,47 @@
+
+running 12 tests
+test tests::aggregate_filters_precede_accumulation ... ok
+test tests::delete_preserves_indexes_and_aborts_on_predicate_error ... ok
+test storage::tests::corrupt_checkpoint_write_replays_durable_wal ... ok
+test tests::duplicate_key_rolls_back_the_whole_insert ... ok
+test tests::failed_insert_preserves_the_table ... ok
+test tests::unique_indexes_check_existing_and_staged_rows ... ok
+test transaction::tests::aborted_transaction_discards_earlier_writes ... ok
+test transaction::tests::dirty_reads_phantoms_nonrepeatable_reads_and_lost_updates ... ok
+test transaction::tests::serializable_prevents_cross_table_write_skew ... ok
+test storage::tests::crash_at_every_write_and_barrier ... ok
+test simulation::tests::short_follower_catches_up_after_healing ... ok
+test cluster_log::tests::recovery_keeps_acknowledged_vote_and_truncates_only_incomplete_tail ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test tests::compares_row_order_and_hashes ... ok
+test tests::counts_every_record_after_missing_setup ... ok
+test tests::ignores_foreign_halt_and_checks_width_on_empty_results ... ok
+test tests::sqlite_guards_partition_the_full_denominator ... ok
+test tests::renders_numeric_text_and_real_exponents ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

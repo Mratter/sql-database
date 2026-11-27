@@ -1,0 +1,35 @@
+{
+  "clients": {
+    "psycopg": "3.3.9",
+    "psql": "psql (PostgreSQL) 17.12",
+    "node-postgres": "8.23.1"
+  },
+  "checks": {
+    "psycopg": [
+      "simple query",
+      "parameterized insert",
+      "named prepared statement reused",
+      "binary results",
+      "23505",
+      "25P02",
+      "rollback",
+      "implicit pipeline rollback"
+    ],
+    "node-postgres": [
+      "simple query",
+      "named prepared statement reused",
+      "quoted text parameter",
+      "rollback",
+      "SQLSTATE and connection recovery"
+    ],
+    "psql": [
+      "multi-statement simple query",
+      "transaction"
+    ],
+    "restart": [
+      "committed row survived process kill",
+      "rolled-back row absent"
+    ]
+  },
+  "passed": 17
+}
