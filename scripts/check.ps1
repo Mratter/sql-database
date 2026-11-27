@@ -23,7 +23,7 @@ try {
     python scripts/differential.py
     if ($LASTEXITCODE) { throw "SQLite differential check failed" }
     if ($corpusExit) { throw "Corpus runner failed" }
-    foreach ($suite in "oracles", "wire", "campaign", "live_cluster", "workloads") {
+    foreach ($suite in "oracles", "wire", "campaign", "live_cluster", "workloads", "status") {
         python "scripts/$suite.py"
         if ($LASTEXITCODE) { throw "$suite failed" }
     }

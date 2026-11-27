@@ -47,8 +47,16 @@ def run():
                     pass
                 conn.execute("rollback")
                 assert conn.execute("select id from driver_test").fetchall() == [(1,)]
+                try:
+                    with conn.pipeline():
+                        conn.execute("insert into driver_test values(%s)", (9,))
+                        conn.execute("insert into driver_test values(%s)", (1,))
+                    raise AssertionError("pipeline duplicate accepted")
+                except psycopg.errors.UniqueViolation:
+                    pass
+                assert conn.execute("select id from driver_test order by id").fetchall() == [(1,)]
                 checks["psycopg"] = ["simple query", "parameterized insert", "named prepared statement reused",
-                                     "binary results", "23505", "25P02", "rollback"]
+                                     "binary results", "23505", "25P02", "rollback", "implicit pipeline rollback"]
             node = subprocess.run(["node", ROOT/"scripts/node-client.cjs", str(port)], text=True,
                                   capture_output=True, timeout=20)
             if node.returncode:

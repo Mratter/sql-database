@@ -1,4 +1,4 @@
-module local/sqldb-history
+module local/registercheck
 
 go 1.23
 
