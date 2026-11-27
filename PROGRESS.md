@@ -1,16 +1,21 @@
 # Progress
 
-M0 is complete. Run `./scripts/check.ps1` from PowerShell. It verifies the
-pinned corpus, builds the release binaries, runs tests and writes
-`results/sqllogictest.json`. The initial executor reports every SQL request
-as unsupported. The JSON records counts and the first file and line for each
-reason in each file.
+M0 is complete. M1 has an in-memory table catalog, typed values, column
+binding, single-table scans, filtering, projection, ordering and DISTINCT.
+A multi-row INSERT validates every row before changing the table. The parser
+rejects unsupported trailing clauses before execution.
 
-SQLite's Fossil archive URL returned a browser-verification page. Use the
-official Fossil clone and export in `scripts/fetch.py`. The tree hash covers
-sorted relative paths and file contents. A shared rustup update raced another
-installation on this PC. The working project toolchain and Cargo cache are
-under `vendor/`; the check also accepts a rustup installation on PATH.
+Run `./scripts/check.ps1`. It verifies the corpus tree, builds and tests
+the release binaries and regenerates both JSON reports in `results/`.
+The differential generator compares random integer schemas, data and queries
+with Python's SQLite library. Use a separate engine process per seed. A
+mismatch stops the run and records a reduced setup and query.
 
-Next: implement table creation and insertion, execute single-table queries,
-then compare generated queries with SQLite.
+SQLite's archive URL returned a browser-verification page. The fetch script
+uses an official Fossil clone and export. A shared rustup update raced another
+installation. The working toolchain and Cargo cache are isolated in `vendor/`.
+
+Next: correct conditional halts in the corpus reader, extend expression and
+table-alias support using the skipped records, then add aggregates. The index
+family depends on unimplemented PRIMARY KEY, real values and index DDL. The
+project has no persistent storage yet.

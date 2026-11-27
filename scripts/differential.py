@@ -1,0 +1,89 @@
+"""Compare generated SQL against the SQLite library bundled with Python."""
+import json
+from pathlib import Path
+import random
+import sqlite3
+import subprocess
+
+EXE = Path("target/release/sql.exe").resolve()
+
+
+def cases(seed):
+    rng = random.Random(seed)
+    width = rng.randint(2, 5)
+    cols = rng.sample(["a", "b", "c", "d", "e", "f", "g"], width)
+    name = f"t{rng.randrange(1000)}"
+    yield f"CREATE TABLE {name} ({', '.join(c + ' INTEGER' for c in cols)})"
+    for _ in range(rng.randrange(1, 13)):
+        subset = rng.sample(cols, rng.randint(1, width))
+        vals = ["NULL" if rng.randrange(5) == 0 else str(rng.randint(-20, 20)) for _ in subset]
+        yield f"INSERT INTO {name} ({', '.join(subset)}) VALUES ({', '.join(vals)})"
+
+    def expr(depth):
+        if depth == 0 or rng.randrange(4) == 0:
+            return rng.choice(cols + ["NULL", str(rng.randint(-10, 10))])
+        op = rng.choice(["+", "-", "*", "/", "%", "=", "<>", "<", ">=", "AND", "OR", "IS NULL", "BETWEEN"])
+        left = expr(depth - 1)
+        if op == "IS NULL":
+            return f"({left} IS NULL)"
+        right = expr(depth - 1)
+        if op == "BETWEEN":
+            return f"({left} BETWEEN {right} AND {expr(depth-1)})"
+        return f"({left} {op} {right})"
+
+    for _ in range(40):
+        quantifier = rng.choice(["", "ALL ", "DISTINCT "])
+        expressions = [expr(3) for _ in range(rng.randint(1, 3))]
+        order = ", ".join(f"{i+1} {rng.choice(['ASC','DESC'])}" for i in range(len(expressions)))
+        yield f"SELECT {quantifier}{', '.join(expressions)} FROM {name} WHERE {expr(2)} ORDER BY {order}"
+
+
+def compare(statements):
+    with sqlite3.connect(":memory:") as oracle:
+        expected = []
+        for sql in statements:
+            cursor = oracle.execute(sql)
+            expected.append({"rows": [list(row) for row in cursor]} if cursor.description else {"ok": True})
+    data = "".join(json.dumps(sql) + "\n" for sql in statements)
+    out = subprocess.run([EXE], input=data, text=True, capture_output=True, check=True)
+    actual = [json.loads(line) for line in out.stdout.splitlines()]
+    if len(actual) != len(expected):
+        raise RuntimeError("engine returned the wrong number of responses")
+    return next(((i, e, a) for i, (e, a) in enumerate(zip(expected, actual)) if e != a), None)
+
+
+def minimize(statements):
+    # Keep the failing final query and greedily remove setup it does not need.
+    for i in reversed(range(len(statements)-1)):
+        trial = statements[:i] + statements[i+1:]
+        try:
+            difference = compare(trial)
+        except sqlite3.Error:
+            continue
+        if difference and difference[0] == len(trial)-1:
+            statements = trial
+    return statements
+
+
+def main():
+    report = {"seed_start": 0, "seeds": 0, "statements": 0, "queries": 0,
+              "sqlite_version": sqlite3.sqlite_version, "discrepancies": []}
+    for seed in range(64):
+        statements = list(cases(seed))
+        diff = compare(statements)
+        report["seeds"] += 1
+        report["statements"] += len(statements)
+        report["queries"] += sum(s.startswith("SELECT") for s in statements)
+        if diff:
+            reduced = minimize(statements[:diff[0]+1])
+            _, expected, actual = compare(reduced)
+            report["discrepancies"].append(dict(seed=seed, sql=reduced, expected=expected, actual=actual))
+            break
+    Path("results/differential.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"SQLite differential: {report['seeds']} seeds, {report['queries']} queries, "
+          f"{len(report['discrepancies'])} discrepancies")
+    return bool(report["discrepancies"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

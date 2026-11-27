@@ -4,7 +4,7 @@ pub enum Error {
     Sql(String),
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Value {
     Null,
     Integer(i64),
@@ -13,11 +13,6 @@ pub enum Value {
 
 pub type Rows = Vec<Vec<Value>>;
 
-#[derive(Default)]
-pub struct Database;
-
-impl Database {
-    pub fn execute(&mut self, _sql: &str) -> Result<Option<Rows>, Error> {
-        Err(Error::Unsupported("SQL executor pending".into()))
-    }
-}
+mod memory;
+mod parser;
+pub use memory::Database;

@@ -1,0 +1,328 @@
+use crate::{Error, Value};
+use std::iter::Peekable;
+use std::str::Chars;
+
+#[derive(Clone, Debug, PartialEq)]
+enum Token {
+    Word(String),
+    Quoted(String),
+    Literal(Value),
+    Symbol(String),
+}
+
+fn quoted(chars: &mut Peekable<Chars<'_>>, end: char) -> Result<String, Error> {
+    let mut value = String::new();
+    while let Some(c) = chars.next() {
+        if c == end {
+            if chars.next_if_eq(&end).is_none() {
+                return Ok(value);
+            }
+        }
+        value.push(c);
+    }
+    Err(Error::Sql("unterminated quote".into()))
+}
+
+fn lex(sql: &str) -> Result<Vec<Token>, Error> {
+    let mut tokens = Vec::new();
+    let mut chars = sql.chars().peekable();
+    while let Some(c) = chars.next() {
+        let token = match c {
+            c if c.is_whitespace() => continue,
+            '-' if chars.next_if_eq(&'-').is_some() => {
+                for c in chars.by_ref() {
+                    if c == '\n' {
+                        break;
+                    }
+                }
+                continue;
+            }
+            '\'' => Token::Literal(Value::Text(quoted(&mut chars, c)?)),
+            '"' => Token::Quoted(quoted(&mut chars, c)?.to_ascii_lowercase()),
+            '0'..='9' => {
+                let mut number = String::from(c);
+                while let Some(d) = chars.next_if(char::is_ascii_digit) {
+                    number.push(d);
+                }
+                if chars.peek().is_some_and(|c| matches!(c, '.' | 'e' | 'E')) {
+                    return Err(unsupported("real literal"));
+                }
+                Token::Literal(Value::Integer(
+                    number.parse().map_err(|_| unsupported("large integer"))?,
+                ))
+            }
+            c if c == '_' || c.is_ascii_alphabetic() => {
+                let mut word = String::from(c);
+                while let Some(d) = chars.next_if(|d| d.is_ascii_alphanumeric() || *d == '_') {
+                    word.push(d);
+                }
+                Token::Word(word.to_ascii_lowercase())
+            }
+            '(' | ')' | ',' | ';' | '+' | '-' | '*' | '/' | '%' | '=' | '<' | '>' | '!' => {
+                let mut op = String::from(c);
+                if matches!(c, '<' | '>' | '=' | '!') && chars.next_if_eq(&'=').is_some() {
+                    op.push('=');
+                } else if c == '<' && chars.next_if_eq(&'>').is_some() {
+                    op.push('>');
+                }
+                Token::Symbol(op)
+            }
+            _ => return Err(unsupported("SQL token")),
+        };
+        tokens.push(token);
+    }
+    Ok(tokens)
+}
+
+pub(crate) fn unsupported(feature: &str) -> Error {
+    Error::Unsupported(feature.into())
+}
+
+#[derive(Debug)]
+pub(crate) enum Expr {
+    Literal(Value),
+    Column(String),
+    Unary(String, Box<Expr>),
+    Binary(String, Box<Expr>, Box<Expr>),
+    Between(Box<Expr>, Box<Expr>, Box<Expr>),
+    IsNull(Box<Expr>, bool),
+}
+
+#[derive(Debug)]
+pub(crate) enum Statement {
+    Create(String, Vec<(String, String)>),
+    Insert(String, Option<Vec<String>>, Vec<Vec<Expr>>),
+    Select {
+        distinct: bool,
+        columns: Option<Vec<(Expr, Option<String>)>>,
+        table: Option<String>,
+        filter: Option<Expr>,
+        order: Vec<(Expr, bool)>,
+    },
+    Drop(String),
+}
+
+struct Parser {
+    tokens: Vec<Token>,
+    at: usize,
+}
+impl Parser {
+    fn word(&self) -> &str {
+        match self.tokens.get(self.at) {
+            Some(Token::Word(s) | Token::Symbol(s)) => s,
+            _ => "",
+        }
+    }
+    fn take(&mut self, s: &str) -> bool {
+        if self.word() == s {
+            self.at += 1;
+            true
+        } else {
+            false
+        }
+    }
+    fn need(&mut self, s: &str) -> Result<(), Error> {
+        if self.take(s) {
+            Ok(())
+        } else {
+            Err(unsupported(&format!("expected {s}")))
+        }
+    }
+    fn ident(&mut self) -> Result<String, Error> {
+        match self.tokens.get(self.at) {
+            Some(Token::Word(s) | Token::Quoted(s)) => {
+                self.at += 1;
+                Ok(s.clone())
+            }
+            _ => Err(unsupported("identifier syntax")),
+        }
+    }
+    fn list<T>(
+        &mut self,
+        mut item: impl FnMut(&mut Self) -> Result<T, Error>,
+    ) -> Result<Vec<T>, Error> {
+        let mut values = vec![item(self)?];
+        while self.take(",") {
+            values.push(item(self)?);
+        }
+        Ok(values)
+    }
+
+    fn expr(&mut self, min: u8) -> Result<Expr, Error> {
+        let op = self.word().to_string();
+        let mut left = if self.take("(") {
+            let v = self.expr(0)?;
+            self.need(")")?;
+            v
+        } else if self.take("null") {
+            Expr::Literal(Value::Null)
+        } else if matches!(op.as_str(), "+" | "-" | "not") {
+            self.at += 1;
+            let prec = if op == "not" { 3 } else { 8 };
+            Expr::Unary(op, Box::new(self.expr(prec)?))
+        } else if let Some(Token::Literal(v)) = self.tokens.get(self.at) {
+            self.at += 1;
+            Expr::Literal(v.clone())
+        } else {
+            Expr::Column(self.ident()?)
+        };
+        loop {
+            let prec = match self.word() {
+                "or" => 1,
+                "and" => 2,
+                "=" | "==" | "!=" | "<>" | "is" | "between" => 3,
+                "<" | ">" | "<=" | ">=" => 4,
+                "+" | "-" => 5,
+                "*" | "/" | "%" => 6,
+                _ => break,
+            };
+            if prec < min {
+                break;
+            }
+            let op = self.word().to_string();
+            self.at += 1;
+            if op == "is" {
+                let negated = self.take("not");
+                self.need("null")?;
+                left = Expr::IsNull(Box::new(left), negated);
+            } else if op == "between" {
+                let low = self.expr(4)?;
+                self.need("and")?;
+                left = Expr::Between(Box::new(left), Box::new(low), Box::new(self.expr(4)?));
+            } else {
+                left = Expr::Binary(op, Box::new(left), Box::new(self.expr(prec + 1)?));
+            }
+        }
+        Ok(left)
+    }
+    fn statement(&mut self) -> Result<Statement, Error> {
+        let stmt = if self.take("create") {
+            self.need("table")?;
+            let name = self.ident()?;
+            self.need("(")?;
+            let columns = self.list(|p| {
+                if matches!(
+                    p.word(),
+                    "constraint" | "primary" | "foreign" | "unique" | "check"
+                ) {
+                    return Err(unsupported("table constraint"));
+                }
+                let col = p.ident()?;
+                let ty = if matches!(
+                    p.word(),
+                    "integer" | "int" | "text" | "varchar" | "real" | "numeric"
+                ) {
+                    p.ident()?
+                } else {
+                    String::new()
+                };
+                Ok((col, ty))
+            })?;
+            self.need(")")?;
+            Statement::Create(name, columns)
+        } else if self.take("insert") {
+            self.need("into")?;
+            let name = self.ident()?;
+            let columns = if self.take("(") {
+                let v = self.list(Self::ident)?;
+                self.need(")")?;
+                Some(v)
+            } else {
+                None
+            };
+            self.need("values")?;
+            let rows = self.list(|p| {
+                p.need("(")?;
+                let v = p.list(|p| p.expr(0))?;
+                p.need(")")?;
+                Ok(v)
+            })?;
+            Statement::Insert(name, columns, rows)
+        } else if self.take("select") {
+            let distinct = self.take("distinct");
+            if !distinct {
+                self.take("all");
+            }
+            let columns = if self.take("*") {
+                None
+            } else {
+                Some(self.list(|p| {
+                    let expr = p.expr(0)?;
+                    let alias = if p.take("as")
+                        || matches!(p.tokens.get(p.at), Some(Token::Quoted(_)))
+                        || (matches!(p.tokens.get(p.at), Some(Token::Word(_)))
+                            && !matches!(
+                                p.word(),
+                                "from"
+                                    | "where"
+                                    | "group"
+                                    | "having"
+                                    | "union"
+                                    | "order"
+                                    | "limit"
+                                    | "except"
+                                    | "intersect"
+                                    | "collate"
+                                    | "window"
+                                    | "over"
+                                    | "isnull"
+                                    | "notnull"
+                            )) {
+                        Some(p.ident()?)
+                    } else {
+                        None
+                    };
+                    Ok((expr, alias))
+                })?)
+            };
+            let table = if self.take("from") {
+                Some(self.ident()?)
+            } else {
+                None
+            };
+            let filter = if self.take("where") {
+                Some(self.expr(0)?)
+            } else {
+                None
+            };
+            let order = if self.take("order") {
+                self.need("by")?;
+                self.list(|p| {
+                    let v = p.expr(0)?;
+                    let desc = p.take("desc");
+                    if !desc {
+                        p.take("asc");
+                    }
+                    Ok((v, desc))
+                })?
+            } else {
+                vec![]
+            };
+            Statement::Select {
+                distinct,
+                columns,
+                table,
+                filter,
+                order,
+            }
+        } else if self.take("drop") {
+            self.need("table")?;
+            Statement::Drop(self.ident()?)
+        } else {
+            return Err(unsupported("statement type"));
+        };
+        self.take(";");
+        if self.at != self.tokens.len() {
+            return Err(unsupported("trailing SQL clause or expression"));
+        }
+        Ok(stmt)
+    }
+}
+
+pub(crate) fn parse(sql: &str) -> Result<Statement, Error> {
+    Parser {
+        tokens: lex(sql)?,
+        at: 0,
+    }
+    .statement()
+}

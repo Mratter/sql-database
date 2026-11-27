@@ -1,0 +1,23 @@
+use engine::{Database, Error, Value};
+use serde_json::json;
+use std::io::{self, BufRead};
+
+// One SQL string per JSON line. A process owns one in-memory database.
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = Database::default();
+    for line in io::stdin().lock().lines() {
+        let sql: String = serde_json::from_str(&line?)?;
+        let value = match db.execute(&sql) {
+            Ok(None) => json!({"ok":true}),
+            Ok(Some(rows)) => {
+                json!({"rows":rows.into_iter().map(|row|row.into_iter().map(|v|match v {
+                Value::Null=>serde_json::Value::Null,Value::Integer(i)=>json!(i),Value::Text(s)=>json!(s),
+            }).collect::<Vec<_>>()).collect::<Vec<_>>()})
+            }
+            Err(Error::Sql(why)) => json!({"error":why}),
+            Err(Error::Unsupported(why)) => json!({"unsupported":why}),
+        };
+        println!("{value}");
+    }
+    Ok(())
+}

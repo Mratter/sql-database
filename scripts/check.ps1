@@ -16,6 +16,8 @@ try {
     if ($LASTEXITCODE) { throw "Rust tests failed" }
     & ./target/release/slt.exe
     if ($LASTEXITCODE) { throw "Corpus runner failed" }
+    python scripts/differential.py
+    if ($LASTEXITCODE) { throw "SQLite differential check failed" }
 } finally {
     Pop-Location
 }

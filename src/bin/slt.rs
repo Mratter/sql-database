@@ -285,8 +285,8 @@ mod tests {
     use super::*;
     #[test]
     fn counts_every_record_after_missing_setup() {
-        let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nquery I\nselect x from t\n----\n").unwrap();
-        assert_eq!((c.passed, c.skipped, c.failed), (0, 3, 0));
+        let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nstatement ok\ncreate trigger tr after insert on t begin select 1; end\n\nquery I\nselect x from t\n----\n").unwrap();
+        assert_eq!((c.passed, c.skipped, c.failed), (1, 3, 0));
     }
     #[test]
     fn compares_row_order_and_hashes() {
