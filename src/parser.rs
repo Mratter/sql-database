@@ -58,7 +58,7 @@ fn lex(sql: &str) -> Result<Vec<Token>, Error> {
                 }
                 Token::Word(word.to_ascii_lowercase())
             }
-            '(' | ')' | ',' | ';' | '+' | '-' | '*' | '/' | '%' | '=' | '<' | '>' | '!' => {
+            '.' | '(' | ')' | ',' | ';' | '+' | '-' | '*' | '/' | '%' | '=' | '<' | '>' | '!' => {
                 let mut op = String::from(c);
                 if matches!(c, '<' | '>' | '=' | '!') && chars.next_if_eq(&'=').is_some() {
                     op.push('=');
@@ -82,6 +82,8 @@ pub(crate) fn unsupported(feature: &str) -> Error {
 pub(crate) enum Expr {
     Literal(Value),
     Column(String),
+    Qualified(String, String),
+    In(Box<Expr>, Vec<Expr>),
     Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
     Between(Box<Expr>, Box<Expr>, Box<Expr>),
@@ -95,7 +97,7 @@ pub(crate) enum Statement {
     Select {
         distinct: bool,
         columns: Option<Vec<(Expr, Option<String>)>>,
-        table: Option<String>,
+        table: Option<(String, Option<String>)>,
         filter: Option<Expr>,
         order: Vec<(Expr, bool)>,
     },
@@ -137,6 +139,45 @@ impl Parser {
             _ => Err(unsupported("identifier syntax")),
         }
     }
+    fn alias(&mut self) -> Result<Option<String>, Error> {
+        let reserved = matches!(
+            self.word(),
+            "from"
+                | "where"
+                | "group"
+                | "having"
+                | "union"
+                | "order"
+                | "limit"
+                | "except"
+                | "intersect"
+                | "collate"
+                | "window"
+                | "over"
+                | "isnull"
+                | "notnull"
+                | "join"
+                | "inner"
+                | "left"
+                | "right"
+                | "full"
+                | "cross"
+                | "natural"
+                | "indexed"
+                | "not"
+        );
+        if self.take("as")
+            || (!reserved
+                && matches!(
+                    self.tokens.get(self.at),
+                    Some(Token::Word(_) | Token::Quoted(_))
+                ))
+        {
+            Ok(Some(self.ident()?))
+        } else {
+            Ok(None)
+        }
+    }
     fn list<T>(
         &mut self,
         mut item: impl FnMut(&mut Self) -> Result<T, Error>,
@@ -164,13 +205,18 @@ impl Parser {
             self.at += 1;
             Expr::Literal(v.clone())
         } else {
-            Expr::Column(self.ident()?)
+            let name = self.ident()?;
+            if self.take(".") {
+                Expr::Qualified(name, self.ident()?)
+            } else {
+                Expr::Column(name)
+            }
         };
         loop {
             let prec = match self.word() {
                 "or" => 1,
                 "and" => 2,
-                "=" | "==" | "!=" | "<>" | "is" | "between" => 3,
+                "=" | "==" | "!=" | "<>" | "is" | "between" | "in" | "not" => 3,
                 "<" | ">" | "<=" | ">=" => 4,
                 "+" | "-" => 5,
                 "*" | "/" | "%" => 6,
@@ -179,9 +225,26 @@ impl Parser {
             if prec < min {
                 break;
             }
-            let op = self.word().to_string();
+            let negate = self.take("not");
+            let op = self.word().to_owned();
+            if negate && !matches!(op.as_str(), "between" | "in") {
+                return Err(unsupported("infix NOT operator"));
+            }
             self.at += 1;
-            if op == "is" {
+            if op == "in" {
+                self.need("(")?;
+                if self.word() == "select" {
+                    return Err(unsupported("IN subquery"));
+                }
+                let list = if self.take(")") {
+                    vec![]
+                } else {
+                    let list = self.list(|p| p.expr(0))?;
+                    self.need(")")?;
+                    list
+                };
+                left = Expr::In(Box::new(left), list);
+            } else if op == "is" {
                 let negated = self.take("not");
                 self.need("null")?;
                 left = Expr::IsNull(Box::new(left), negated);
@@ -191,6 +254,9 @@ impl Parser {
                 left = Expr::Between(Box::new(left), Box::new(low), Box::new(self.expr(4)?));
             } else {
                 left = Expr::Binary(op, Box::new(left), Box::new(self.expr(prec + 1)?));
+            }
+            if negate {
+                left = Expr::Unary("not".into(), Box::new(left));
             }
         }
         Ok(left)
@@ -248,35 +314,12 @@ impl Parser {
             } else {
                 Some(self.list(|p| {
                     let expr = p.expr(0)?;
-                    let alias = if p.take("as")
-                        || matches!(p.tokens.get(p.at), Some(Token::Quoted(_)))
-                        || (matches!(p.tokens.get(p.at), Some(Token::Word(_)))
-                            && !matches!(
-                                p.word(),
-                                "from"
-                                    | "where"
-                                    | "group"
-                                    | "having"
-                                    | "union"
-                                    | "order"
-                                    | "limit"
-                                    | "except"
-                                    | "intersect"
-                                    | "collate"
-                                    | "window"
-                                    | "over"
-                                    | "isnull"
-                                    | "notnull"
-                            )) {
-                        Some(p.ident()?)
-                    } else {
-                        None
-                    };
+                    let alias = p.alias()?;
                     Ok((expr, alias))
                 })?)
             };
             let table = if self.take("from") {
-                Some(self.ident()?)
+                Some((self.ident()?, self.alias()?))
             } else {
                 None
             };

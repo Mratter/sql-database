@@ -25,6 +25,7 @@ impl Table {
 enum Bound {
     Value(Value),
     Slot(usize),
+    In(Box<Bound>, Vec<Bound>),
     Unary(String, Box<Bound>),
     Binary(String, Box<Bound>, Box<Bound>),
     Between(Box<Bound>, Box<Bound>, Box<Bound>),
@@ -32,18 +33,34 @@ enum Bound {
 }
 
 impl Expr {
-    fn bind(self, t: &Table) -> Result<Bound, Error> {
+    fn bind(self, t: &Table, qualifier: Option<&str>) -> Result<Bound, Error> {
         Ok(match self {
             Expr::Literal(v) => Bound::Value(v),
-            Expr::Column(c) => Bound::Slot(t.slot(&c)?),
-            Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(t)?)),
-            Expr::Binary(op, l, r) => Bound::Binary(op, Box::new(l.bind(t)?), Box::new(r.bind(t)?)),
-            Expr::Between(v, l, r) => Bound::Between(
-                Box::new(v.bind(t)?),
-                Box::new(l.bind(t)?),
-                Box::new(r.bind(t)?),
+            Expr::Qualified(name, col) => {
+                if Some(name.as_str()) != qualifier {
+                    return Err(sql("unknown table qualifier"));
+                }
+                Bound::Slot(t.slot(&col)?)
+            }
+            Expr::In(v, list) => Bound::In(
+                Box::new(v.bind(t, qualifier)?),
+                list.into_iter()
+                    .map(|e| e.bind(t, qualifier))
+                    .collect::<Result<_, _>>()?,
             ),
-            Expr::IsNull(v, neg) => Bound::IsNull(Box::new(v.bind(t)?), neg),
+            Expr::Column(c) => Bound::Slot(t.slot(&c)?),
+            Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(t, qualifier)?)),
+            Expr::Binary(op, l, r) => Bound::Binary(
+                op,
+                Box::new(l.bind(t, qualifier)?),
+                Box::new(r.bind(t, qualifier)?),
+            ),
+            Expr::Between(v, l, r) => Bound::Between(
+                Box::new(v.bind(t, qualifier)?),
+                Box::new(l.bind(t, qualifier)?),
+                Box::new(r.bind(t, qualifier)?),
+            ),
+            Expr::IsNull(v, neg) => Bound::IsNull(Box::new(v.bind(t, qualifier)?), neg),
         })
     }
 }
@@ -113,6 +130,18 @@ impl Bound {
     fn eval(&self, row: &[Value]) -> Result<Value, Error> {
         match self {
             Self::Value(v) => Ok(v.clone()),
+            Self::In(v, list) => {
+                let needle = v.eval(row)?;
+                let mut result = Value::Integer(0);
+                for item in list {
+                    match binary("=", needle.clone(), item.eval(row)?)? {
+                        Value::Integer(1) => return Ok(Value::Integer(1)),
+                        Value::Null => result = Value::Null,
+                        _ => {}
+                    }
+                }
+                Ok(result)
+            }
             Self::Slot(i) => Ok(row[*i].clone()),
             Self::Binary(op, l, r) => binary(op, l.eval(row)?, r.eval(row)?),
             Self::Unary(op, v) => {
@@ -213,7 +242,8 @@ impl Database {
                     }
                     let mut row = vec![Value::Null; t.columns.len()];
                     for (expr, slot) in values.into_iter().zip(&slots) {
-                        row[*slot] = store(&t.columns[*slot].1, expr.bind(&constant)?.eval(&[])?)?;
+                        row[*slot] =
+                            store(&t.columns[*slot].1, expr.bind(&constant, None)?.eval(&[])?)?;
                     }
                     rows.push(row);
                 }
@@ -226,8 +256,11 @@ impl Database {
                 filter,
                 order,
             } => {
+                let qualifier = table
+                    .as_ref()
+                    .map(|(name, alias)| alias.as_ref().unwrap_or(name).as_str());
                 let t = match &table {
-                    Some(name) => self.tables.get(name).ok_or_else(|| sql("unknown table"))?,
+                    Some((name, _)) => self.tables.get(name).ok_or_else(|| sql("unknown table"))?,
                     None => &constant,
                 };
                 let aliases: Vec<_> = columns
@@ -238,12 +271,12 @@ impl Database {
                 let projection = match columns {
                     Some(exprs) => exprs
                         .into_iter()
-                        .map(|(e, _)| e.bind(t))
+                        .map(|(e, _)| e.bind(t, qualifier))
                         .collect::<Result<Vec<_>, _>>()?,
                     None if table.is_some() => (0..t.columns.len()).map(Bound::Slot).collect(),
                     None => return Err(sql("star requires a table")),
                 };
-                let filter = filter.map(|e| e.bind(t)).transpose()?;
+                let filter = filter.map(|e| e.bind(t, qualifier)).transpose()?;
                 let mut keys = vec![];
                 for (expr, desc) in order {
                     let key = match expr {
@@ -263,7 +296,7 @@ impl Database {
                                 .position(|a| a.as_ref() == Some(name))
                                 .unwrap())
                         }
-                        expr => Err(expr.bind(t)?),
+                        expr => Err(expr.bind(t, qualifier)?),
                     };
                     keys.push((key, desc));
                 }
