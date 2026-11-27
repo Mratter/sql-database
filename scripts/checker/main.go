@@ -9,7 +9,12 @@ import (
 	"os"
 )
 
+type micro struct {
+	Key         int
+	Read, Write *int64
+}
 type operation struct {
+	Transaction   []micro
 	Client        int
 	Call, Ret     int64
 	Write, Output *int64
@@ -23,6 +28,26 @@ var register = porcupine.Model{
 			return read == nil, *write
 		}
 		return read != nil && *read == s.(int64), s
+	},
+}
+
+// Each operation is an entire SQL transaction. A single unpartitioned
+// state enforces atomic visibility across keys and read-your-writes.
+var transactional = porcupine.Model{
+	Init: func() interface{} { return [8]int64{} },
+	Step: func(s, in, out interface{}) (bool, interface{}) {
+		state := s.([8]int64)
+		for _, op := range in.([]micro) {
+			if op.Key < 0 || op.Key >= len(state) {
+				return false, s
+			}
+			if op.Write != nil {
+				state[op.Key] = *op.Write
+			} else if op.Read == nil || *op.Read != state[op.Key] {
+				return false, s
+			}
+		}
+		return true, state
 	},
 }
 
@@ -43,11 +68,17 @@ func main() {
 		if err := json.Unmarshal(scan.Bytes(), &run); err != nil {
 			panic(err)
 		}
+		model := register
 		var history []porcupine.Operation
 		for _, op := range run.Operations {
-			history = append(history, porcupine.Operation{ClientId: op.Client, Input: op.Write, Output: op.Output, Call: 2*op.Call + 1, Return: 2 * op.Ret})
+			var input interface{} = op.Write
+			if len(op.Transaction) > 0 {
+				model = transactional
+				input = op.Transaction
+			}
+			history = append(history, porcupine.Operation{ClientId: op.Client, Input: input, Output: op.Output, Call: 2*op.Call + 1, Return: 2 * op.Ret})
 		}
-		fmt.Println(porcupine.CheckOperations(register, history))
+		fmt.Println(porcupine.CheckOperations(model, history))
 	}
 	if err := scan.Err(); err != nil {
 		panic(err)

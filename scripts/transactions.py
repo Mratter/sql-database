@@ -6,13 +6,14 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from campaign import go_env
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 VENDOR = ROOT / "vendor"
 JAVA = VENDOR / "jdk-21.0.13.1+2/bin/java.exe"
 JAR = VENDOR / "target/elle-cli-0.1.11-standalone.jar"
-SHORT_SEEDS = 2048
+SHORT_SEEDS = 8192
 LONG_SEEDS = 8
 
 
@@ -44,8 +45,15 @@ def main():
                "-cp", JAR, "clojure.main", ROOT / "scripts/checker/transactions.clj"]
     archive = RESULTS / "transactions.jsonl.gz"
     verdicts = RESULTS / "transactions.json"
-    with subprocess.Popen(checker, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as elle:
+    executable = VENDOR/"checker.exe"
+    subprocess.run([VENDOR/"go/bin/go.exe","build","-mod=readonly","-o",executable,"."],
+                   cwd=ROOT/"scripts/checker", env=go_env(), check=True)
+    with subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=go_env()) as porcupine, subprocess.Popen(checker, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as elle:
         def check(line, seed):
+            porcupine.stdin.write(line + b"\n")
+            porcupine.stdin.flush()
+            verdict = porcupine.stdout.readline().strip()
+            if verdict not in (b"true", b"false"): raise RuntimeError(f"missing Porcupine verdict for {seed}")
             elle.stdin.write(line + b"\n")
             elle.stdin.flush()
             answer = elle.stdout.readline()
@@ -54,10 +62,11 @@ def main():
             result = json.loads(answer)
             if result["seed"] != seed:
                 raise RuntimeError(f"Elle replied out of sequence: {result}")
+            result["porcupine"] = verdict == b"true"
             return result
 
         negative = check(json.dumps(control()).encode(), -1)
-        if negative["valid"] is not False:
+        if negative["valid"] is not False or negative["porcupine"]:
             elle.kill()
             raise RuntimeError(f"Elle did not reject the fractured read: {negative}")
         try:
@@ -68,26 +77,38 @@ def main():
                         seeds = range(start, min(start + 16, SHORT_SEEDS + LONG_SEEDS))
                         for seed, line in zip(seeds, pool.map(simulate, seeds)):
                             run = json.loads(line)
+                            if run["nodes"] == 5 and run["committed_configurations"] < 4:
+                                raise RuntimeError(f"seed {seed} did not finish both voter changes")
+                            if seed in (0, 515, SHORT_SEEDS) and simulate(seed) != line:
+                                raise RuntimeError(f"non-deterministic transaction history for seed {seed}")
                             histories.write(line + b"\n")
                             result = check(line, seed)
                             faults.update(run["faults"])
                             ops = run["operations"]
                             result.update(nodes=run["nodes"], transactions=len(ops),
+                                          compactions=run["compactions"], snapshot_installs=run["installations"],
+                                          committed_configurations=run["committed_configurations"],
                                           micro_operations=sum(len(op["transaction"]) for op in ops))
                             records.append(result)
                         if start % 128 == 0:
                             print(f"Elle checked {len(records)} seeds", flush=True)
         finally:
             elle.stdin.close()
-        if elle.wait() != 0:
+            porcupine.stdin.close()
+        if elle.wait() != 0 or porcupine.wait() != 0:
             raise RuntimeError("Elle failed")
     archive.with_suffix(".tmp").replace(archive)
-    failures = [r["seed"] for r in records if r["valid"] is False]
+    failures = [r["seed"] for r in records if r["valid"] is False or not r["porcupine"]]
     unknown = [r["seed"] for r in records if r["valid"] is not True and r["valid"] is not False]
-    report = {"tool": "Elle rw-register in elle-cli 0.1.11", "model": "strict-serializable",
-              "negative_control": negative, "seeds": len(records), "transactions": sum(r["transactions"] for r in records),
+    report = {"tool": "Elle rw-register in elle-cli 0.1.11", "second_checker":"Porcupine v1.3.1, atomic multi-key SQL model", "model": "strict-serializable",
+              "negative_control": negative, "byte_replayed_seeds": [0, 515, SHORT_SEEDS], "regression_seeds": [
+                  {"seed":515, "nodes":5, "transactions":256, "bug":"follower rejected an append before its compacted prefix; retry kept moving backwards",
+                   "fix":"send snapshot boundary index and term, then resume at the verified boundary"}], "seeds": len(records), "transactions": sum(r["transactions"] for r in records),
               "micro_operations": sum(r["micro_operations"] for r in records), "faults": dict(sorted(faults.items())),
               "fault_events": faults.total(), "violations": failures, "inconclusive": unknown, "runs": records}
+    for key in ("compactions", "snapshot_installs", "committed_configurations"):
+        report[key] = sum(r[key] for r in records)
+        if not report[key]: raise RuntimeError(f"campaign never exercised {key}")
     verdicts.write_text(json.dumps(report, indent=2)+"\n")
     print(f"Elle: {len(records)} seeds, {report['transactions']} transactions, {len(failures)} violations, {len(unknown)} inconclusive")
     return bool(failures or unknown)
