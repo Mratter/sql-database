@@ -1,12 +1,13 @@
 $ErrorActionPreference = "Stop"
 $savedEnvironment = @{}
-foreach ($key in "CARGO_HOME", "RUSTUP_HOME", "PATH", "RUST_TEST_THREADS") {
+foreach ($key in "CARGO_HOME", "RUSTUP_HOME", "PATH", "RUST_TEST_THREADS", "UV_CACHE_DIR") {
     $savedEnvironment[$key] = [Environment]::GetEnvironmentVariable($key)
 }
 Push-Location (Join-Path $PSScriptRoot "..")
 try {
     # Keep the crate registry in the workspace on the shared machine.
     $env:CARGO_HOME = Join-Path $PWD "vendor/cargo"
+    $env:UV_CACHE_DIR = "E:\Flagships\_cache\uv"
     if (Test-Path "vendor/rustup/toolchains") {
         $env:RUSTUP_HOME = Join-Path $PWD "vendor/rustup"
         $env:PATH = "$(Join-Path $env:CARGO_HOME bin);$env:PATH"
@@ -20,13 +21,16 @@ try {
     if ($LASTEXITCODE) { throw "Rust tests failed" }
     & ./target/release/slt.exe
     $corpusExit = $LASTEXITCODE
+    python scripts/corpus_oracle.py
+    if ($LASTEXITCODE) { throw "Corpus error replay failed" }
     python scripts/differential.py
     if ($LASTEXITCODE) { throw "SQLite differential check failed" }
-    if ($corpusExit) { throw "Corpus runner failed" }
-    foreach ($suite in "oracles", "wire", "campaign", "transactions", "live_cluster", "workloads", "status") {
+    # Complete the independent judges even when the pinned expectations disagree with SQLite.
+    foreach ($suite in "oracles", "wire", "storage_scale", "campaign", "transactions", "live_cluster", "workloads", "status") {
         python "scripts/$suite.py"
         if ($LASTEXITCODE) { throw "$suite failed" }
     }
+    if ($corpusExit) { throw "Corpus runner failed; see results/sqllogictest.json" }
 } finally {
     foreach ($key in $savedEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($key, $savedEnvironment[$key])

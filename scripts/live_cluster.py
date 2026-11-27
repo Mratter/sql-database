@@ -1,6 +1,8 @@
 """Drive independent database processes through psycopg and kill a leader during order entry."""
 import json
 import math
+import os
+from order_mix import mix
 from pathlib import Path
 import socket
 import subprocess
@@ -21,16 +23,22 @@ def free_ports(n):
 
 
 class Cluster:
-    def __init__(self, root, n):
+    def __init__(self, root, n, log_reads):
         self.root = root
         self.peers = free_ports(n)
         self.procs = {}
         self.ports = {}
+        self.log_reads = log_reads
 
     def start(self, i):
         peer_list = ",".join(map(str,self.peers))
+        env = {**os.environ, "SQLDB_MEASURE_SYNCS":"1"}
+        if self.log_reads:
+            env["SQLDB_LOG_READ_BARRIERS"] = "1"
+        else:
+            env.pop("SQLDB_LOG_READ_BARRIERS", None)
         p = subprocess.Popen([ROOT/"target/release/pg.exe","0",self.root/str(i),"--raft",str(i),peer_list],
-                             stdout=subprocess.PIPE,text=True)
+                             stdout=subprocess.PIPE,text=True,env=env)
         self.procs[i] = p
         self.ports[i] = int(p.stdout.readline())
 
@@ -60,8 +68,8 @@ class Cluster:
         raise RuntimeError("no leader served a quorum read")
 
 
-def exercise(root,n):
-    cluster = Cluster(root,n)
+def exercise(root,n,log_reads=False):
+    cluster = Cluster(root,n,log_reads)
     conn = None
     try:
         for i in range(n):
@@ -113,6 +121,11 @@ def exercise(root,n):
             if i!=leader:
                 cluster.stop(i)
         try:
+            conn.execute("select next_id from district").fetchone()
+            raise AssertionError("isolated leader answered a fresh read")
+        except psycopg.Error as e:
+            assert e.sqlstate in ("57P03","08007"), e
+        try:
             conn.execute("insert into orders values(31,0)")
             raise AssertionError("minority acknowledged an insert")
         except psycopg.Error as e:
@@ -125,11 +138,16 @@ def exercise(root,n):
         rows = conn.execute("select (select count(*) from orders), (select sum(qty) from order_line), "
                             "(select next_id from district), (select sum(quantity) from stock)").fetchone()
         assert rows==(30,90,31,910), rows
-        return {"nodes":n,"transactions":len(timings),"wall_seconds":seconds,"transactions_per_second":len(timings)/seconds,
+        mixed = mix(cluster,n)
+        samples = [list(map(int, line.split())) for file in root.glob("*/journal.samples")
+                   for line in file.read_text().splitlines()]
+        assert samples and all(len(row)==3 for row in samples)
+        return {"journal_columns":["log_entries","bytes","sync_microseconds"],"journal_samples":samples,"nodes":n,"transactions":len(timings),"wall_seconds":seconds,"transactions_per_second":len(timings)/seconds,
                 "latency_ms":timings,"p50_ms":sorted(timings)[math.ceil(.5*len(timings))-1],
                 "p95_ms":sorted(timings)[math.ceil(.95*len(timings))-1],"max_ms":max(timings),
                 "faults":["killed leader with uncommitted insert","restarted old leader","removed quorum","cold restarted every node"],
-                "recovered_totals":list(map(int,rows))}
+                "isolated_read_rejected":True, "log_read_barriers":log_reads,
+                "recovered_totals":list(map(int,rows)), "mix":mixed}
     finally:
         if conn:
             conn.close()
@@ -139,7 +157,13 @@ def exercise(root,n):
 
 def main():
     with tempfile.TemporaryDirectory(dir=VENDOR) as directory:
-        runs = [exercise(Path(directory)/str(n),n) for n in (3,5)]
+        runs = []
+        for n in (3,5):
+            base = exercise(Path(directory)/f"logged-{n}",n,True)
+            current = exercise(Path(directory)/f"quorum-{n}",n)
+            current["logged_barrier_control"] = base
+            runs.append(current)
+            print(f"{n} nodes: logged vs quorum reads, mixed tx/s {base['mix']['transactions_per_second']:.2f} vs {current['mix']['transactions_per_second']:.2f}", flush=True)
     (ROOT/"results/live-cluster.json").write_text(json.dumps(runs,indent=2)+"\n")
     for r in runs:
         print(f"{r['nodes']} processes: {r['transactions']} committed, {r['transactions_per_second']:.2f} tx/s, p95 {r['p95_ms']:.1f} ms")

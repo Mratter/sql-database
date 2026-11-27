@@ -45,8 +45,9 @@ def sqlite_query(query):
 
 def tpch(scale=0.1, compare_plans=False):
     db = duckdb.connect(config={"threads": 2, "extension_directory": str(VENDOR/"extensions")})
-    db.execute("INSTALL tpch FROM core")
     ext=VENDOR/"extensions/v1.4.3/windows_amd64/tpch.duckdb_extension"
+    if not ext.is_file():
+        db.execute("INSTALL tpch FROM core")
     with ext.open("rb") as src:
         if hashlib.file_digest(src,"sha256").hexdigest()!="44b4097c6ca5ef07556ba81c2b2c9c25b997fa69ba272b837ed83590ade17f1f":
             raise RuntimeError("unexpected TPC-H extension digest")
@@ -190,6 +191,23 @@ def main():
                 "| Nodes | Transactions | Transactions/second | p50 ms | p95 ms | Maximum ms |","| ---: | ---: | ---: | ---: | ---: | ---: |"])
     for r in live:
         doc.append("| {nodes} | {transactions} | {transactions_per_second:.2f} | {p50_ms:.2f} | {p95_ms:.2f} | {max_ms:.2f} |".format(**r))
+    doc.extend(["\n## Concurrent order-entry mix\n",
+                "Four terminals submit new orders, payments, delivery, order-status and stock-level transactions. "
+                "Each new order has five lines. Writes are pipelined inside an explicit serializable transaction. "
+                "The leader is killed between two waves. Timing includes election and retries. "
+                "The runner checks order and line counts, stock units, district totals and customer balances. "
+                "This local mix omits TPC-C terminal delays, remote warehouses and the audited benchmark procedures.\n",
+                "| Nodes | Logged-read control tx/s | Quorum-read tx/s | p50 ms | p95 ms | p99 ms | Retries | Host CPU busy | Median journal sync ms | Multi-entry journal writes |",
+                "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
+    for r in live:
+        m = r["mix"]
+        samples = r["journal_samples"]
+        median = percentile([s[2] for s in samples], .5)/1000
+        baseline = r["logged_barrier_control"]["mix"]["transactions_per_second"]
+        doc.append(f"| {r['nodes']} | {baseline:.2f} | {m['transactions_per_second']:.2f} | {m['p50_ms']:.1f} | {m['p95_ms']:.1f} | {m['p99_ms']:.1f} | {m['retries']} | {m['machine_cpu_busy_pct']:.1f}% | {median:.3f} | {sum(s[0]>1 for s in samples)} |")
+    doc.append("\nThe control commits a durable barrier at BEGIN. The default confirms leadership with fresh quorum replies after committing an entry in the current term. Both paths sync writes at COMMIT. "
+               "The raw samples include fsync time from all replicas over both workloads. "
+               "The election pause is included in wall throughput.")
     doc.append("\n[Live samples](results/live-cluster.json) · [Cluster runner](scripts/live_cluster.py)")
     doc.append("\n[Raw measurements](results/workloads.json) · [Runner](scripts/workloads.py)")
     (ROOT/"BENCHMARKS.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
