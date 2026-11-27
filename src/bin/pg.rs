@@ -15,6 +15,11 @@ fn protocol(s: &str) -> Failure {
 }
 fn database(e: Error) -> Failure {
     match e {
+        Error::Unavailable => ("57P03", "this replica cannot serve a leader request".into()),
+        Error::Uncertain => (
+            "08007",
+            "lost quorum or leadership; transaction outcome unknown".into(),
+        ),
         Error::Aborted => ("25P02", "transaction aborted".into()),
         Error::Conflict => ("40001", "serialization failure".into()),
         Error::Storage(s) => ("58030", s),
@@ -326,6 +331,7 @@ fn connection(mut s: TcpStream, engine: Engine) -> Result<()> {
     let mut stmts = HashMap::<String, Prepared>::new();
     let mut portals = HashMap::<String, Portal>::new();
     let mut ignore = false;
+    let mut extended_tx = false;
     loop {
         let mut t = [0];
         if s.read(&mut t).map_err(ioerr)? == 0 {
@@ -500,6 +506,22 @@ fn connection(mut s: TcpStream, engine: Engine) -> Result<()> {
                         .get_mut(&name)
                         .ok_or(("34000", "unknown portal".into()))?;
                     if p.result.is_none() {
+                        let verb = p
+                            .query
+                            .sql
+                            .split_ascii_whitespace()
+                            .next()
+                            .unwrap_or("")
+                            .to_ascii_lowercase();
+                        if db.status() == b'I'
+                            && !matches!(verb.as_str(), "begin" | "start" | "commit" | "rollback")
+                        {
+                            db.execute("begin").map_err(database)?;
+                            extended_tx = true;
+                        }
+                        if matches!(verb.as_str(), "commit" | "rollback") {
+                            extended_tx = false;
+                        }
                         p.result = Some(execute(&mut db, &p.query.sql, &p.params)?);
                     }
                     let (rows, tag) = p.result.as_ref().unwrap();
@@ -535,6 +557,12 @@ fn connection(mut s: TcpStream, engine: Engine) -> Result<()> {
                 }
                 b'S' => {
                     ignore = false;
+                    if extended_tx {
+                        extended_tx = false;
+                        if let Err(e) = db.execute("commit") {
+                            error(&mut s, database(e))?;
+                        }
+                    }
                     if db.status() == b'I' {
                         portals.clear();
                     }
@@ -561,7 +589,24 @@ fn main() -> io::Result<()> {
         .first()
         .map_or(Ok(0), |s| s.parse())
         .map_err(io::Error::other)?;
-    let engine = if let Some(dir) = args.get(1) {
+    let engine = if let [_, dir, flag, id, ports] = args.as_slice() {
+        if flag != "--raft" {
+            return Err(io::Error::other("expected --raft NODE PORT,PORT,PORT"));
+        }
+        Engine::cluster(
+            std::path::Path::new(dir),
+            id.parse().map_err(io::Error::other)?,
+            ports
+                .split(',')
+                .map(str::parse)
+                .collect::<std::result::Result<_, _>>()
+                .map_err(io::Error::other)?,
+        )?
+    } else if args.len() > 2 {
+        return Err(io::Error::other(
+            "usage: pg PORT [DIR [--raft NODE PEER_PORTS]]",
+        ));
+    } else if let Some(dir) = args.get(1) {
         Engine::open(std::path::Path::new(dir))?
     } else {
         Engine::default()

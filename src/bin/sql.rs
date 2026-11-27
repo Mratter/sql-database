@@ -19,6 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }).collect::<Vec<_>>()).collect::<Vec<_>>()})
             }
             Err(Error::Sql(why)) => json!({"error":why}),
+            Err(Error::Unavailable | Error::Uncertain) => json!({"error":"replica unavailable"}),
             Err(Error::Conflict) => json!({"error":"serialization failure"}),
             Err(Error::Aborted) => json!({"error":"transaction aborted"}),
             Err(Error::Storage(msg)) => json!({"error":msg}),

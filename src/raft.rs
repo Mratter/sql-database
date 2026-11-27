@@ -7,19 +7,28 @@ pub struct Request {
     pub sql: Vec<String>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Entry {
+pub struct Entry<T = Request> {
     pub term: u64,
-    pub request: Option<Request>,
+    pub request: Option<T>,
 }
-#[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct HardState {
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HardState<T = Request> {
     pub term: u64,
     pub vote: Option<usize>,
-    pub log: Vec<Entry>,
+    pub log: Vec<Entry<T>>,
 }
 
-#[derive(Clone, Debug)]
-pub enum Rpc {
+impl<T> Default for HardState<T> {
+    fn default() -> Self {
+        Self {
+            term: 0,
+            vote: None,
+            log: vec![],
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Rpc<T = Request> {
     Vote {
         last: usize,
         last_term: u64,
@@ -28,7 +37,7 @@ pub enum Rpc {
     Append {
         prev: usize,
         prev_term: u64,
-        entries: Vec<Entry>,
+        entries: Vec<Entry<T>>,
         commit: usize,
     },
     Ack {
@@ -37,12 +46,12 @@ pub enum Rpc {
         retry: usize,
     },
 }
-#[derive(Clone, Debug)]
-pub struct Message {
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Message<T = Request> {
     pub from: usize,
     pub to: usize,
     pub term: u64,
-    pub rpc: Rpc,
+    pub rpc: Rpc<T>,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Role {
@@ -51,9 +60,9 @@ pub enum Role {
     Leader,
 }
 
-pub struct Node {
+pub struct Node<T = Request> {
     pub id: usize,
-    pub hard: HardState,
+    pub hard: HardState<T>,
     pub dirty: bool,
     pub role: Role,
     pub commit: usize,
@@ -63,8 +72,8 @@ pub struct Node {
     matched: Vec<usize>,
     next: Vec<usize>,
 }
-impl Node {
-    pub fn new(id: usize, peers: usize, hard: HardState) -> Self {
+impl<T: Clone> Node<T> {
+    pub fn new(id: usize, peers: usize, hard: HardState<T>) -> Self {
         assert!(id < peers && peers >= 3);
         Self {
             id,
@@ -82,7 +91,7 @@ impl Node {
     fn term_at(&self, i: usize) -> u64 {
         if i == 0 { 0 } else { self.hard.log[i - 1].term }
     }
-    fn send(&self, to: usize, rpc: Rpc) -> Message {
+    fn send(&self, to: usize, rpc: Rpc<T>) -> Message<T> {
         Message {
             from: self.id,
             to,
@@ -90,7 +99,7 @@ impl Node {
             rpc,
         }
     }
-    pub fn elect(&mut self) -> Vec<Message> {
+    pub fn elect(&mut self) -> Vec<Message<T>> {
         self.hard.term += 1;
         self.hard.vote = Some(self.id);
         self.dirty = true;
@@ -112,7 +121,7 @@ impl Node {
             })
             .collect()
     }
-    fn append(&self, p: usize) -> Message {
+    fn append(&self, p: usize) -> Message<T> {
         let prev = self.next[p] - 1;
         self.send(
             p,
@@ -124,13 +133,13 @@ impl Node {
             },
         )
     }
-    pub fn broadcast(&self) -> Vec<Message> {
+    pub fn broadcast(&self) -> Vec<Message<T>> {
         (0..self.peers)
             .filter(|p| *p != self.id)
             .map(|p| self.append(p))
             .collect()
     }
-    pub fn propose(&mut self, request: Option<Request>) -> Vec<Message> {
+    pub fn propose(&mut self, request: Option<T>) -> Vec<Message<T>> {
         if self.role != Role::Leader {
             return vec![];
         }
@@ -142,8 +151,11 @@ impl Node {
         self.matched[self.id] = self.hard.log.len();
         self.broadcast()
     }
-    pub fn receive(&mut self, m: Message) -> Vec<Message> {
+    pub fn receive(&mut self, m: Message<T>) -> Vec<Message<T>> {
         let p = m.from;
+        if m.to != self.id || p == self.id || p >= self.peers {
+            return vec![];
+        }
         if m.term > self.hard.term {
             self.hard.term = m.term;
             self.hard.vote = None;
@@ -220,6 +232,9 @@ impl Node {
                 retry,
             } if current && self.role == Role::Leader => {
                 if let Some(end) = matched {
+                    if end > self.hard.log.len() || end < prev {
+                        return vec![];
+                    }
                     self.matched[p] = self.matched[p].max(end);
                     self.next[p] = self.matched[p] + 1;
                     let mut matches = self.matched.clone();

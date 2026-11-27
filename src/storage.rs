@@ -17,11 +17,11 @@ fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
-fn pages(start: u64, data: &[u8]) -> Vec<u8> {
+fn pages(start: u64, data: &[u8], replace: bool) -> Vec<u8> {
     let mut out = Vec::new();
     for (i, chunk) in data.chunks(CAPACITY).enumerate() {
         let mut page = [0; PAGE];
-        page[..4].copy_from_slice(b"RUN1");
+        page[..4].copy_from_slice(if replace { b"CHK1" } else { b"RUN1" });
         page[4..12].copy_from_slice(&start.to_le_bytes());
         page[12..16].copy_from_slice(&(i as u32).to_le_bytes());
         page[16..24].copy_from_slice(&(data.len() as u64).to_le_bytes());
@@ -35,7 +35,7 @@ fn pages(start: u64, data: &[u8]) -> Vec<u8> {
 
 fn page_count(page: &[u8]) -> io::Result<usize> {
     if page.len() < PAGE
-        || &page[..4] != b"RUN1"
+        || !matches!(&page[..4], b"RUN1" | b"CHK1")
         || md5::compute(&page[..PAGE - 16]).0 != page[PAGE - 16..PAGE]
     {
         return Err(invalid("damaged run page"));
@@ -48,7 +48,7 @@ fn page_count(page: &[u8]) -> io::Result<usize> {
         .ok_or_else(|| invalid("invalid run length"))
 }
 
-fn decode(input: &[u8], start: u64) -> io::Result<(Run, usize)> {
+fn decode(input: &[u8], start: u64) -> io::Result<(Vec<u8>, usize)> {
     let count = page_count(input)?;
     if count > input.len() / PAGE {
         return Err(invalid("incomplete run"));
@@ -56,7 +56,8 @@ fn decode(input: &[u8], start: u64) -> io::Result<(Run, usize)> {
     let mut data = Vec::new();
     let size = u64::from_le_bytes(input[16..24].try_into().unwrap()) as usize;
     for (i, page) in input[..count * PAGE].chunks_exact(PAGE).enumerate() {
-        if page_count(page)? != count
+        if page[..4] != input[..4]
+            || page_count(page)? != count
             || page[4..12] != start.to_le_bytes()
             || page[12..16] != (i as u32).to_le_bytes()
             || page[16..24] != input[16..24]
@@ -66,14 +67,21 @@ fn decode(input: &[u8], start: u64) -> io::Result<(Run, usize)> {
         let bytes = CAPACITY.min(size - data.len());
         data.extend_from_slice(&page[HEADER..HEADER + bytes]);
     }
-    let run = serde_json::from_slice(&data).map_err(io::Error::other)?;
-    Ok((run, count * PAGE))
+    Ok((data, count * PAGE))
 }
 
 pub(crate) trait Disk {
     fn read(&mut self, wal: bool) -> io::Result<Vec<u8>>;
     fn write(&mut self, wal: bool, offset: u64, bytes: &[u8]) -> io::Result<()>;
     fn sync(&mut self, wal: bool) -> io::Result<()>;
+    fn verify(&mut self, wal: bool, offset: u64, bytes: &[u8]) -> io::Result<()> {
+        let stored = self.read(wal)?;
+        if stored.get(offset as usize..) == Some(bytes) {
+            Ok(())
+        } else {
+            Err(invalid("durable write verification failed"))
+        }
+    }
 }
 
 pub(crate) struct Files {
@@ -118,6 +126,21 @@ impl Disk for Files {
         file.write_all(bytes)?;
         file.set_len(offset + bytes.len() as u64)
     }
+    fn verify(&mut self, wal: bool, offset: u64, bytes: &[u8]) -> io::Result<()> {
+        let file = self.file(wal);
+        file.seek(SeekFrom::Start(offset))?;
+        let mut buf = [0; PAGE];
+        for chunk in bytes.chunks(PAGE) {
+            file.read_exact(&mut buf[..chunk.len()])?;
+            if chunk != &buf[..chunk.len()] {
+                return Err(invalid("durable page verification failed"));
+            }
+        }
+        if file.metadata()?.len() != offset + bytes.len() as u64 {
+            return Err(invalid("unexpected durable file length"));
+        }
+        Ok(())
+    }
     fn sync(&mut self, wal: bool) -> io::Result<()> {
         self.file(wal).sync_all()
     }
@@ -130,7 +153,30 @@ pub(crate) struct Store<D> {
 }
 
 impl<D: Disk> Store<D> {
-    pub fn open(mut disk: D) -> io::Result<(Self, Database)> {
+    pub fn open(disk: D) -> io::Result<(Self, Database)> {
+        let mut db = Database::default();
+        let store = Self::recover(disk, |bytes| {
+            let run: Run = serde_json::from_slice(bytes)?;
+            for (name, t) in run {
+                if let Some(t) = t {
+                    db.tables.insert(name, t);
+                } else {
+                    db.tables.remove(&name);
+                }
+            }
+            Ok(())
+        })?;
+        for table in db.tables.values_mut() {
+            Arc::make_mut(table)
+                .rebuild()
+                .map_err(|e| invalid(&format!("invalid stored table: {e:?}")))?;
+        }
+        Ok((store, db))
+    }
+    pub fn recover(
+        mut disk: D,
+        mut replay: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Self> {
         let mut data = disk.read(false)?;
         let wal = disk.read(true)?;
         if wal.len() >= PAGE {
@@ -140,61 +186,56 @@ impl<D: Disk> Store<D> {
                 let (_, size) = decode(&wal, start)?;
                 if size != wal.len()
                     || start > data.len() as u64
-                    || data.len() as u64 > start + size as u64
+                    || (&wal[..4] == b"CHK1" && start != 0)
+                    || (&wal[..4] != b"CHK1" && data.len() as u64 > start + size as u64)
                 {
                     return Err(invalid("WAL does not cover the data tail"));
                 }
                 disk.write(false, start, &wal)?;
                 disk.sync(false)?;
+                disk.verify(false, start, &wal)?;
                 data.truncate(start as usize);
                 data.extend_from_slice(&wal);
             }
         }
-        let mut db = Database::default();
         let mut at = 0;
         while at < data.len() {
-            let (run, size) = decode(&data[at..], at as u64)?;
-            for (name, table) in run {
-                if let Some(t) = table {
-                    db.tables.insert(name, t);
-                } else {
-                    db.tables.remove(&name);
-                }
-            }
+            let (bytes, size) = decode(&data[at..], at as u64)?;
+            replay(&bytes)?;
             at += size;
-        }
-        for t in db.tables.values_mut() {
-            Arc::make_mut(t)
-                .rebuild()
-                .map_err(|e| invalid(&format!("invalid stored table: {e:?}")))?;
         }
         if !wal.is_empty() {
             disk.write(true, 0, &[])?;
             disk.sync(true)?;
         }
-        Ok((
-            Self {
-                disk,
-                end: at as u64,
-                failed: false,
-            },
-            db,
-        ))
+        Ok(Self {
+            disk,
+            end: at as u64,
+            failed: false,
+        })
     }
-
+    pub fn len(&self) -> u64 {
+        self.end
+    }
     pub fn commit(&mut self, run: &Run) -> io::Result<()> {
+        self.write(&serde_json::to_vec(run)?, false)
+    }
+    pub fn write(&mut self, data: &[u8], replace: bool) -> io::Result<()> {
         if self.failed {
             return Err(io::Error::other("storage needs recovery"));
         }
-        let bytes = pages(self.end, &serde_json::to_vec(run)?);
+        let start = if replace { 0 } else { self.end };
+        let bytes = pages(start, data, replace);
         self.failed = true;
         self.disk.write(true, 0, &bytes)?;
         self.disk.sync(true)?;
-        self.disk.write(false, self.end, &bytes)?;
+        self.disk.verify(true, 0, &bytes)?;
+        self.disk.write(false, start, &bytes)?;
         self.disk.sync(false)?;
+        self.disk.verify(false, start, &bytes)?;
         self.disk.write(true, 0, &[])?;
         self.disk.sync(true)?;
-        self.end += bytes.len() as u64;
+        self.end = start + bytes.len() as u64;
         self.failed = false;
         Ok(())
     }
@@ -210,6 +251,7 @@ mod tests {
         calls: usize,
         fail: usize,
         tear: usize,
+        corrupt: usize,
     }
     impl Disk for CrashDisk {
         fn read(&mut self, wal: bool) -> io::Result<Vec<u8>> {
@@ -220,6 +262,9 @@ mod tests {
             let slot = wal as usize;
             self.cache[slot].truncate(offset as usize);
             self.cache[slot].extend_from_slice(bytes);
+            if self.calls == self.corrupt && !bytes.is_empty() {
+                self.cache[slot][offset as usize] ^= 1;
+            }
             if self.calls == self.fail {
                 self.stable[slot].truncate(offset as usize);
                 self.stable[slot].extend_from_slice(&bytes[..self.tear.min(bytes.len())]);
@@ -235,6 +280,30 @@ mod tests {
             self.stable[wal as usize] = self.cache[wal as usize].clone();
             Ok(())
         }
+    }
+    #[test]
+    fn corrupt_checkpoint_write_replays_durable_wal() {
+        let mut db = Database::default();
+        db.execute("create table t(x)").unwrap();
+        let initial = Run::from([("t".to_string(), Some(db.tables["t"].clone()))]);
+        let (mut store, _) = Store::open(CrashDisk::default()).unwrap();
+        for _ in 0..4 {
+            store.commit(&initial).unwrap();
+        }
+        let checkpoint = serde_json::to_vec(&initial).unwrap();
+        store.disk.corrupt = store.disk.calls + 3;
+        assert!(store.write(&checkpoint, true).is_err());
+        let mut disk = store.disk;
+        disk.cache = disk.stable.clone();
+        let (restored, mut db) = Store::open(disk).unwrap();
+        assert_eq!(restored.len(), PAGE as u64);
+        assert!(
+            db.execute("select * from t")
+                .unwrap()
+                .unwrap()
+                .rows
+                .is_empty()
+        );
     }
     #[test]
     fn crash_at_every_write_and_barrier() {

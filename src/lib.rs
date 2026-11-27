@@ -1,5 +1,7 @@
 #[derive(Debug, PartialEq)]
 pub enum Error {
+    Unavailable,
+    Uncertain,
     Conflict,
     Aborted,
     Storage(String),
@@ -18,6 +20,8 @@ pub struct QueryResult {
     pub rows: Rows,
 }
 
+mod cluster;
+mod cluster_log;
 mod index;
 mod memory;
 mod parser;

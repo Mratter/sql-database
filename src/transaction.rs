@@ -13,10 +13,11 @@ struct Committed {
     epoch: u64,
     store: Option<Store<Files>>,
     unavailable: bool,
+    compact_at: u64,
 }
 
 #[derive(Clone, Default)]
-pub struct Engine(Arc<Mutex<Committed>>);
+pub struct Engine(Arc<Mutex<Committed>>, Option<crate::cluster::Endpoint>);
 
 struct Transaction {
     epoch: u64,
@@ -36,11 +37,20 @@ pub struct Session {
 impl Engine {
     pub fn open(dir: &Path) -> io::Result<Self> {
         let (store, db) = Store::open(Files::open(dir)?)?;
-        Ok(Self(Arc::new(Mutex::new(Committed {
-            db,
-            store: Some(store),
-            ..Default::default()
-        }))))
+        Ok(Self(
+            Arc::new(Mutex::new(Committed {
+                db,
+                store: Some(store),
+                ..Default::default()
+            })),
+            None,
+        ))
+    }
+    pub fn cluster(dir: &Path, node: usize, ports: Vec<u16>) -> io::Result<Self> {
+        Ok(Self(
+            Default::default(),
+            Some(crate::cluster::Endpoint::start(dir, node, ports)?),
+        ))
     }
     pub fn session(&self) -> Session {
         Session {
@@ -50,14 +60,19 @@ impl Engine {
         }
     }
     fn begin(&self, serializable: bool) -> Result<Transaction, Error> {
-        let c = self.0.lock().unwrap();
-        if c.unavailable {
-            return Err(Error::Storage("database needs recovery".into()));
-        }
+        let (epoch, db) = if let Some(cluster) = &self.1 {
+            cluster.snapshot()?
+        } else {
+            let c = self.0.lock().unwrap();
+            if c.unavailable {
+                return Err(Error::Storage("database needs recovery".into()));
+            }
+            (c.epoch, c.db.clone())
+        };
         Ok(Transaction {
-            epoch: c.epoch,
-            base: c.db.clone(),
-            working: c.db.clone(),
+            epoch,
+            base: db.clone(),
+            working: db,
             serializable,
             schema_write: false,
             failed: false,
@@ -87,6 +102,10 @@ impl Engine {
         if run.is_empty() {
             return Ok(());
         }
+        if let Some(cluster) = &self.1 {
+            drop(c);
+            return cluster.publish(tx.epoch, &run);
+        }
         if c.epoch != tx.epoch {
             if tx.serializable || tx.schema_write {
                 return Err(Error::Conflict);
@@ -99,9 +118,32 @@ impl Engine {
                 }
             }
         }
-        if let Some(store) = &mut c.store
-            && let Err(e) = store.commit(&run)
-        {
+        let compact = c
+            .store
+            .as_ref()
+            .is_some_and(|store| store.len() >= 8 * 1024 * 1024 && store.len() > c.compact_at);
+        let snapshot = if compact {
+            let mut all: Run =
+                c.db.tables
+                    .iter()
+                    .map(|(n, t)| (n.clone(), Some(t.clone())))
+                    .collect();
+            all.extend(run.clone());
+            all.retain(|_, t| t.is_some());
+            Some(serde_json::to_vec(&all).map_err(|e| Error::Storage(e.to_string()))?)
+        } else {
+            None
+        };
+        let write = match (&mut c.store, snapshot) {
+            (Some(store), Some(bytes)) => {
+                let res = store.write(&bytes, true);
+                c.compact_at = store.len().saturating_mul(2);
+                res
+            }
+            (Some(store), None) => store.commit(&run),
+            (None, _) => Ok(()),
+        };
+        if let Err(e) = write {
             c.unavailable = true;
             return Err(Error::Storage(e.to_string()));
         }
@@ -140,8 +182,19 @@ impl Session {
         params: &[crate::Value],
     ) -> Result<Vec<(String, u32)>, Error> {
         let stmt = parse_params(sql, params)?;
+        if !matches!(
+            stmt,
+            Statement::Select { .. }
+                | Statement::Compound(..)
+                | Statement::Derived(..)
+                | Statement::Rename(..)
+        ) {
+            return Ok(vec![]);
+        }
         if let Some(tx) = &self.tx {
             tx.working.describe(&stmt)
+        } else if let Some(cluster) = &self.engine.1 {
+            cluster.snapshot()?.1.describe(&stmt)
         } else {
             self.engine.0.lock().unwrap().db.describe(&stmt)
         }
