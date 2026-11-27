@@ -21,6 +21,8 @@ pub struct QueryResult {
 mod index;
 mod memory;
 mod parser;
+pub mod raft;
+pub mod simulation;
 mod storage;
 mod transaction;
 pub use memory::Database;

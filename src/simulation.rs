@@ -1,0 +1,498 @@
+//! Deterministic transport, disks, schedulers and SQL replicas for the Raft campaign.
+use crate::raft::{Entry, HardState, Message, Node, Request, Role};
+use crate::{Engine, Value};
+use serde::Serialize;
+use std::collections::{BTreeMap, HashMap};
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self, n: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % n
+    }
+}
+
+// Two checksummed slots. The active generation stays intact during the next write.
+#[derive(Default)]
+struct Disk {
+    slots: [Vec<u8>; 2],
+}
+impl Disk {
+    fn read(&self) -> (u64, HardState) {
+        self.slots
+            .iter()
+            .filter_map(|slot| {
+                if slot.len() < 24 || md5::compute(&slot[16..]).0 != slot[..16] {
+                    return None;
+                }
+                let generation = u64::from_le_bytes(slot[16..24].try_into().unwrap());
+                Some((
+                    generation,
+                    serde_json::from_slice(&slot[24..]).expect("valid durable hard state"),
+                ))
+            })
+            .max_by_key(|s| s.0)
+            .unwrap_or_default()
+    }
+    fn persist(&mut self, state: &HardState, generation: u64, fault: u64) -> bool {
+        let mut bytes = vec![0; 16];
+        bytes.extend_from_slice(&generation.to_le_bytes());
+        serde_json::to_writer(&mut bytes, state).unwrap();
+        let digest = md5::compute(&bytes[16..]);
+        bytes[..16].copy_from_slice(&digest.0);
+        match fault {
+            1 => return false, // failed fsync, volatile data lost on crash
+            2 => bytes.truncate(bytes.len() / 2),
+            3 => {
+                let last = bytes.len() - 1;
+                bytes[last] ^= 1;
+            }
+            _ => (),
+        }
+        self.slots[(generation % 2) as usize] = bytes;
+        fault == 0
+    }
+}
+
+struct Replica {
+    node: Node,
+    disk: Disk,
+    generation: u64,
+    clock: u64,
+    deadline: u64,
+    speed: u64,
+    restart: Option<u64>,
+    applied: usize,
+    db: Engine,
+    replies: HashMap<u64, Option<i64>>,
+}
+impl Replica {
+    fn apply(&mut self, request: &Request) -> Option<i64> {
+        if let Some(reply) = self.replies.get(&request.id) {
+            return *reply;
+        }
+        let mut s = self.db.session();
+        s.execute("begin").unwrap();
+        let mut response = None;
+        for sql in &request.sql {
+            if let Some(result) = s.execute(sql).unwrap_or_else(|e| panic!("{sql}: {e:?}")) {
+                match result.rows.as_slice() {
+                    [row] if row.len() == 1 => match row[0] {
+                        Value::Integer(n) => response = Some(n),
+                        _ => panic!("expected integer"),
+                    },
+                    _ => panic!("expected one register value"),
+                }
+            }
+        }
+        s.execute("commit").unwrap();
+        self.replies.insert(request.id, response);
+        response
+    }
+}
+
+#[derive(Serialize, Clone)]
+pub struct Operation {
+    pub client: usize,
+    pub id: u64,
+    pub call: u64,
+    pub ret: u64,
+    pub write: Option<i64>,
+    pub output: Option<i64>,
+}
+struct Pending {
+    op: Operation,
+    request: Request,
+    last_sent: u64,
+}
+#[derive(Serialize)]
+pub struct Report {
+    pub seed: u64,
+    pub nodes: usize,
+    pub ticks: u64,
+    pub faults: BTreeMap<String, u64>,
+    pub operations: Vec<Operation>,
+}
+
+struct Cluster {
+    replicas: Vec<Replica>,
+    network: BTreeMap<(u64, u64), Message>,
+    sequence: u64,
+    rng: Rng,
+    time: u64,
+    partition: Option<usize>,
+    faults: BTreeMap<String, u64>,
+    injecting: bool,
+    leaders: BTreeMap<u64, usize>,
+    committed: Vec<Entry>,
+    pending: BTreeMap<u64, Pending>,
+    done: Vec<Operation>,
+}
+impl Cluster {
+    fn fault(&mut self, name: &str) {
+        *self.faults.entry(name.into()).or_default() += 1;
+    }
+    fn enqueue(&mut self, m: Message) {
+        if self.injecting && self.rng.next(12) == 0 {
+            self.fault("message_loss");
+            return;
+        }
+        let copies = if self.injecting && self.rng.next(19) == 0 {
+            self.fault("duplication");
+            2
+        } else {
+            1
+        };
+        for _ in 0..copies {
+            let delay = if self.injecting {
+                1 + self.rng.next(7)
+            } else {
+                1
+            };
+            if delay > 1 {
+                self.fault("delay");
+            }
+            let at = self.time + delay;
+            if self
+                .network
+                .last_key_value()
+                .is_some_and(|((t, _), _)| *t > at)
+            {
+                self.fault("reordering");
+            }
+            self.sequence += 1;
+            self.network.insert((at, self.sequence), m.clone());
+        }
+    }
+    fn crash(&mut self, i: usize) {
+        self.replicas[i].restart = Some(self.time + 2 + self.rng.next(12));
+        self.fault("crash");
+    }
+    fn finish(&mut self, i: usize, msgs: Vec<Message>) {
+        let r = &mut self.replicas[i];
+        if r.node.dirty {
+            let fault = if self.injecting && self.rng.next(100) == 0 {
+                1 + self.rng.next(3)
+            } else {
+                0
+            };
+            if !r.disk.persist(&r.node.hard, r.generation + 1, fault) {
+                self.fault(["", "failed_fsync", "torn_write", "corrupt_write"][fault as usize]);
+                self.crash(i);
+                return;
+            }
+            r.generation += 1;
+            r.node.dirty = false;
+        }
+        if r.node.reset_timer {
+            r.deadline = r.clock + 22 + self.rng.next(30);
+            r.node.reset_timer = false;
+        }
+        if r.node.role == Role::Leader
+            && let std::collections::btree_map::Entry::Vacant(e) =
+                self.leaders.entry(r.node.hard.term)
+        {
+            for (index, entry) in self.committed.iter().enumerate() {
+                assert_eq!(
+                    r.node.hard.log.get(index),
+                    Some(entry),
+                    "leader completeness"
+                );
+            }
+            e.insert(i);
+        }
+        if r.node.role == Role::Leader {
+            assert_eq!(self.leaders[&r.node.hard.term], i, "election safety");
+        }
+        while r.applied < r.node.commit {
+            let index = r.applied;
+            let entry = r.node.hard.log[index].clone();
+            if let Some(prior) = self.committed.get(index) {
+                assert_eq!(prior, &entry, "state machine safety");
+            } else {
+                assert_eq!(index, self.committed.len());
+                self.committed.push(entry.clone());
+            }
+            r.applied += 1;
+            if let Some(request) = entry.request {
+                let reply = r.apply(&request);
+                if r.node.role == Role::Leader
+                    && let Some(mut pending) = self.pending.remove(&request.id)
+                {
+                    pending.op.ret = self.time;
+                    pending.op.output = reply;
+                    self.done.push(pending.op);
+                }
+            }
+        }
+        // Equal term and index imply equal entries all the way back to the start.
+        let log = &self.replicas[i].node.hard.log;
+        for peer in &self.replicas {
+            if peer.restart.is_some() || peer.node.id == i {
+                continue;
+            }
+            let mut prefix = true;
+            for (a, b) in log.iter().zip(&peer.node.hard.log) {
+                prefix &= a == b;
+                if a.term == b.term {
+                    assert!(prefix, "log matching");
+                }
+            }
+        }
+        for m in msgs {
+            self.enqueue(m);
+        }
+    }
+    fn tick(&mut self) {
+        self.time += 1;
+        let now = self.time;
+        let n = self.replicas.len();
+        if self.injecting && now % 45 == 0 {
+            self.partition = if self.partition.is_some() {
+                None
+            } else {
+                self.fault("partition");
+                Some(self.rng.next(n as u64) as usize)
+            };
+        }
+        if self.injecting && now % 63 == 0 {
+            let i = self.rng.next(n as u64) as usize;
+            if self.replicas[i].restart.is_none() {
+                self.crash(i);
+            }
+        }
+        if self.injecting && now % 31 == 0 {
+            let i = self.rng.next(n as u64) as usize;
+            self.replicas[i].speed = 1 + self.rng.next(3);
+            self.fault("clock_skew");
+        }
+        for i in 0..n {
+            let r = &mut self.replicas[i];
+            if let Some(restart) = r.restart {
+                if now < restart {
+                    continue;
+                }
+                let (generation, hard) = r.disk.read();
+                r.node = Node::new(i, n, hard);
+                r.generation = generation;
+                r.applied = 0;
+                r.db = Engine::default();
+                r.replies.clear();
+                r.restart = None;
+                r.deadline = r.clock + 22 + self.rng.next(30);
+                self.fault("restart");
+            }
+            let r = &mut self.replicas[i];
+            r.clock += r.speed;
+            let msgs = if r.node.role == Role::Leader {
+                if now % 4 == 0 {
+                    r.node.broadcast()
+                } else {
+                    continue;
+                }
+            } else if r.clock >= r.deadline {
+                r.node.elect()
+            } else {
+                continue;
+            };
+            self.finish(i, msgs);
+        }
+        while self
+            .network
+            .first_key_value()
+            .is_some_and(|((t, _), _)| *t <= now)
+        {
+            let (_, m) = self.network.pop_first().unwrap();
+            if self.replicas[m.to].restart.is_some()
+                || self.partition.is_some_and(|p| p == m.to || p == m.from)
+            {
+                continue;
+            }
+            let i = m.to;
+            let msgs = self.replicas[i].node.receive(m);
+            self.finish(i, msgs);
+        }
+        let leaders: Vec<_> = self
+            .replicas
+            .iter()
+            .filter(|r| r.restart.is_none() && r.node.role == Role::Leader)
+            .map(|r| r.node.id)
+            .collect();
+        if !leaders.is_empty() {
+            let ids: Vec<_> = self
+                .pending
+                .iter()
+                .filter(|(_, p)| p.last_sent == 0 || now - p.last_sent >= 20)
+                .map(|(id, _)| *id)
+                .collect();
+            for id in ids {
+                let i = leaders[self.rng.next(leaders.len() as u64) as usize];
+                if self.replicas[i].restart.is_some() {
+                    continue;
+                }
+                let p = self.pending.get_mut(&id).unwrap();
+                p.last_sent = now;
+                let msgs = self.replicas[i].node.propose(Some(p.request.clone()));
+                self.finish(i, msgs);
+            }
+        }
+    }
+    fn submit(&mut self, id: u64, client: usize, write: Option<i64>, sql: Vec<String>) {
+        self.pending.insert(
+            id,
+            Pending {
+                op: Operation {
+                    client,
+                    id,
+                    call: self.time,
+                    ret: 0,
+                    write,
+                    output: None,
+                },
+                request: Request { id, sql },
+                last_sent: 0,
+            },
+        );
+    }
+}
+
+pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
+    let mut rng = Rng(seed.wrapping_add(1).wrapping_mul(0x9e3779b97f4a7c15));
+    let replicas = (0..n)
+        .map(|i| Replica {
+            node: Node::new(i, n, HardState::default()),
+            disk: Disk::default(),
+            generation: 0,
+            clock: 0,
+            deadline: 20 + rng.next(30),
+            speed: 1,
+            restart: None,
+            applied: 0,
+            db: Engine::default(),
+            replies: HashMap::new(),
+        })
+        .collect();
+    let mut c = Cluster {
+        replicas,
+        rng,
+        network: BTreeMap::new(),
+        sequence: 0,
+        time: 1,
+        partition: None,
+        faults: BTreeMap::new(),
+        injecting: false,
+        leaders: BTreeMap::new(),
+        committed: vec![],
+        pending: BTreeMap::new(),
+        done: vec![],
+    };
+    let setup = if orders {
+        vec![
+            "create table stock(q integer)",
+            "insert into stock values(100000)",
+            "create table orders(id integer primary key, quantity integer)",
+            "create table district(next_id integer)",
+            "insert into district values(1)",
+        ]
+    } else {
+        vec!["create table reg(v integer)", "insert into reg values(0)"]
+    };
+    c.submit(0, 0, None, setup.into_iter().map(str::to_owned).collect());
+    while !c.pending.is_empty() {
+        c.tick();
+        assert!(c.time < 2000, "bootstrap liveness");
+    }
+    c.done.clear();
+    c.injecting = true;
+    let mut id = 1;
+    while id <= target || !c.pending.is_empty() {
+        if id <= target && c.pending.len() < 3 && c.time % 8 == 0 {
+            let client = (0..3)
+                .find(|i| c.pending.values().all(|p| p.op.client != *i))
+                .unwrap();
+            let write = if orders || c.rng.next(2) == 0 {
+                Some(id as i64)
+            } else {
+                None
+            };
+            let sql = if orders {
+                vec![
+                    format!("insert into orders values({id},1)"),
+                    "update stock set q=q-1".into(),
+                    "update district set next_id=next_id+1".into(),
+                ]
+            } else if let Some(v) = write {
+                vec![format!("update reg set v={v}")]
+            } else {
+                vec!["select v from reg".into()]
+            };
+            c.submit(id, client, write, sql);
+            id += 1;
+        }
+        if id > target || c.time > target * 80 {
+            c.injecting = false;
+            c.partition = None;
+        }
+        c.tick();
+        assert!(
+            c.time < target * 100 + 2000,
+            "seed {seed} failed to make progress"
+        );
+    }
+    c.injecting = false;
+    c.partition = None;
+    for _ in 0..200 {
+        c.tick();
+    }
+    for r in &c.replicas {
+        assert_eq!(
+            r.applied,
+            c.committed.len(),
+            "healed replica did not catch up"
+        );
+        let query = if orders {
+            "select (select count(*) from orders), (select q from stock), (select next_id from district)"
+        } else {
+            "select v from reg"
+        };
+        let rows = r.db.session().execute(query).unwrap().unwrap().rows;
+        if orders {
+            assert_eq!(
+                rows[0],
+                vec![
+                    Value::Integer(target as i64),
+                    Value::Integer(100000 - target as i64),
+                    Value::Integer(1 + target as i64)
+                ]
+            );
+        } else {
+            assert_eq!(
+                rows,
+                c.replicas[0]
+                    .db
+                    .session()
+                    .execute(query)
+                    .unwrap()
+                    .unwrap()
+                    .rows
+            );
+        }
+    }
+    Report {
+        seed,
+        nodes: n,
+        ticks: c.time,
+        faults: c.faults,
+        operations: c.done,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn short_follower_catches_up_after_healing() {
+        assert_eq!(super::run(0, 3, false, 96).operations.len(), 96);
+    }
+}

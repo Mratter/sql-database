@@ -1,0 +1,24 @@
+{
+  "checker": "Porcupine v1.3.1",
+  "model": "single SQL register, reads and writes through the log",
+  "seeds": 128,
+  "seed_start": 0,
+  "operations": 12288,
+  "faults": {
+    "clock_skew": 4347,
+    "corrupt_write": 214,
+    "crash": 2756,
+    "delay": 208765,
+    "duplication": 12053,
+    "failed_fsync": 220,
+    "message_loss": 21016,
+    "partition": 1541,
+    "reordering": 147949,
+    "restart": 2756,
+    "torn_write": 206
+  },
+  "fault_events": 401823,
+  "violations": 0,
+  "failing_seeds": [],
+  "negative_control": "impossible read rejected"
+}
