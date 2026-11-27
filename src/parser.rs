@@ -279,7 +279,7 @@ impl Parser {
             "sum" => AggregateFn::Sum,
             "min" => AggregateFn::Min,
             "max" => AggregateFn::Max,
-            _ => return Err(unsupported("function")),
+            _ => return Err(unsupported(&format!("function {name}"))),
         };
         let (distinct, arg) = if self.take("*") {
             if !matches!(function, AggregateFn::Count) {
@@ -299,6 +299,9 @@ impl Parser {
     fn expr(&mut self, min: u8) -> Result<Expr, Error> {
         let op = self.word().to_string();
         let mut left = if self.take("(") {
+            if self.word() == "select" {
+                return Err(unsupported("scalar subquery"));
+            }
             let v = self.expr(0)?;
             self.need(")")?;
             v
@@ -561,7 +564,13 @@ impl Parser {
         };
         self.take(";");
         if self.at != self.tokens.len() {
-            return Err(unsupported("trailing SQL clause or expression"));
+            return Err(unsupported(match self.word() {
+                "cross" | "join" | "inner" | "left" | "right" | "full" | "natural" => "join",
+                "group" => "GROUP BY",
+                "having" => "HAVING",
+                "union" | "intersect" | "except" => "compound query",
+                _ => "trailing SQL clause or expression",
+            }));
         }
         Ok(stmt)
     }
