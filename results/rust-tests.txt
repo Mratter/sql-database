@@ -1,19 +1,28 @@
 
-running 12 tests
+running 21 tests
+test raft::tests::rejection_before_checkpoint_reports_a_verifiable_boundary ... ok
+test storage::tests::corrupt_checkpoint_write_replays_durable_wal ... ok
+test storage::tests::row_runs_preserve_allocation_gaps_after_recovery ... ok
 test tests::aggregate_filters_precede_accumulation ... ok
 test tests::delete_preserves_indexes_and_aborts_on_predicate_error ... ok
-test storage::tests::corrupt_checkpoint_write_replays_durable_wal ... ok
 test tests::duplicate_key_rolls_back_the_whole_insert ... ok
 test tests::failed_insert_preserves_the_table ... ok
+test tests::grouped_join_preserves_qualifiers_and_duplicate_numeric_matches ... ok
 test tests::unique_indexes_check_existing_and_staged_rows ... ok
 test transaction::tests::aborted_transaction_discards_earlier_writes ... ok
 test transaction::tests::dirty_reads_phantoms_nonrepeatable_reads_and_lost_updates ... ok
+test transaction::tests::row_trigger_failure_discards_every_insert_in_the_statement ... ok
+test transaction::tests::serializable_certifies_disjoint_writes_and_rejects_predicate_phantoms ... ok
 test transaction::tests::serializable_prevents_cross_table_write_skew ... ok
+test transaction::tests::snapshot_writers_merge_disjoint_rows_and_detect_aba ... ok
+test transaction::tests::temporary_views_belong_to_one_session_and_rollback ... ok
 test storage::tests::crash_at_every_write_and_barrier ... ok
 test simulation::tests::short_follower_catches_up_after_healing ... ok
+test simulation::tests::compacted_follower_seed_515 ... ok
+test cluster_log::tests::checkpoint_replaces_the_prefix_and_subsequent_entries_survive_restart ... ok
 test cluster_log::tests::recovery_keeps_acknowledged_vote_and_truncates_only_incomplete_tail ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
 
 
 running 0 tests
