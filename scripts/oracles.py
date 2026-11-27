@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import zipfile
 
@@ -78,6 +79,28 @@ def toolchain():
             "go/bin/go.exe", lambda name: name.startswith("golang.org/toolchain@v0.0.1-go1.25.3.windows-amd64/"))
 
 
+def elle():
+    runtime = "jdk-21.0.13.1+2"
+    if not (VENDOR/runtime/"bin/java.exe").is_file():
+        url = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip"
+        with tempfile.TemporaryDirectory(dir=VENDOR) as staging:
+            package = Path(staging)/"temurin.zip"
+            urllib.request.urlretrieve(url, package)
+            with package.open("rb") as source:
+                if hashlib.file_digest(source, "sha256").hexdigest() != "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2":
+                    raise RuntimeError("unexpected Temurin archive digest")
+            with zipfile.ZipFile(package) as z:
+                z.extractall(staging)
+            try:
+                (Path(staging)/runtime).rename(VENDOR/runtime)
+            except FileExistsError:
+                if not (VENDOR/runtime/"bin/java.exe").is_file(): raise
+    archive("elle-cli-bin-0.1.11.zip",
+            "https://github.com/ligurio/elle-cli/releases/download/0.1.11/elle-cli-bin-0.1.11.zip",
+            "9d3c72eaf3ccc4d0c7dc1da710264dee01f03af58c9fa177fec3f78ff5af1779",
+            "target/elle-cli-0.1.11-standalone.jar", lambda name: name.endswith(".jar"))
+
+
 def psql():
     archive("postgres.zip", "https://get.enterprisedb.com/postgresql/postgresql-17.12-2-windows-x64-binaries.zip",
             "520c8c6f19abb3b31fa83ec5e486e2f769eedd7593d94e60a7cda8a5bfb4df91",
@@ -106,6 +129,7 @@ def drivers():
 
 if __name__ == "__main__":
     toolchain()
+    elle()
     drivers()
     psql()
 

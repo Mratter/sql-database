@@ -67,21 +67,21 @@ struct Replica {
     restart: Option<u64>,
     applied: usize,
     db: Engine,
-    replies: HashMap<u64, Option<i64>>,
+    replies: HashMap<u64, Vec<i64>>,
 }
 impl Replica {
-    fn apply(&mut self, request: &Request) -> Option<i64> {
+    fn apply(&mut self, request: &Request) -> Vec<i64> {
         if let Some(reply) = self.replies.get(&request.id) {
-            return *reply;
+            return reply.clone();
         }
         let mut s = self.db.session();
         s.execute("begin").unwrap();
-        let mut response = None;
+        let mut response = Vec::new();
         for sql in &request.sql {
             if let Some(result) = s.execute(sql).unwrap_or_else(|e| panic!("{sql}: {e:?}")) {
                 match result.rows.as_slice() {
                     [row] if row.len() == 1 => match row[0] {
-                        Value::Integer(n) => response = Some(n),
+                        Value::Integer(n) => response.push(n),
                         _ => panic!("expected integer"),
                     },
                     _ => panic!("expected one register value"),
@@ -89,7 +89,7 @@ impl Replica {
             }
         }
         s.execute("commit").unwrap();
-        self.replies.insert(request.id, response);
+        self.replies.insert(request.id, response.clone());
         response
     }
 }
@@ -100,9 +100,25 @@ pub struct Operation {
     pub id: u64,
     pub call: u64,
     pub ret: u64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub transaction: Vec<MicroOp>,
     pub write: Option<i64>,
     pub output: Option<i64>,
 }
+#[derive(Clone, Serialize)]
+pub struct MicroOp {
+    pub key: usize,
+    pub write: Option<i64>,
+    pub read: Option<i64>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Workload {
+    Register,
+    Orders,
+    Transactions,
+}
+
 struct Pending {
     op: Operation,
     request: Request,
@@ -223,7 +239,17 @@ impl Cluster {
                     && let Some(mut pending) = self.pending.remove(&request.id)
                 {
                     pending.op.ret = self.time;
-                    pending.op.output = reply;
+                    if pending.op.transaction.is_empty() {
+                        pending.op.output = reply.first().copied();
+                    } else {
+                        let mut reads = reply.into_iter();
+                        for action in &mut pending.op.transaction {
+                            if action.write.is_none() {
+                                action.read = Some(reads.next().expect("missing SQL read"));
+                            }
+                        }
+                        assert!(reads.next().is_none(), "unexpected SQL read");
+                    }
                     self.done.push(pending.op);
                 }
             }
@@ -351,6 +377,7 @@ impl Cluster {
                     ret: 0,
                     write,
                     output: None,
+                    transaction: Vec::new(),
                 },
                 request: Request { id, sql },
                 last_sent: 0,
@@ -359,7 +386,9 @@ impl Cluster {
     }
 }
 
-pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
+pub fn run(seed: u64, n: usize, workload: Workload, target: u64) -> Report {
+    let orders = workload == Workload::Orders;
+    let transactions = workload == Workload::Transactions;
     let mut rng = Rng(seed.wrapping_add(1).wrapping_mul(0x9e3779b97f4a7c15));
     let replicas = (0..n)
         .map(|i| Replica {
@@ -389,7 +418,12 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
         pending: BTreeMap::new(),
         done: vec![],
     };
-    let setup = if orders {
+    let setup = if transactions {
+        vec![
+            "create table kv(k integer primary key, v integer)",
+            "insert into kv values(0,0),(1,0),(2,0),(3,0),(4,0),(5,0),(6,0),(7,0)",
+        ]
+    } else if orders {
         vec![
             "create table stock(q integer)",
             "insert into stock values(100000)",
@@ -418,7 +452,26 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
             } else {
                 None
             };
-            let sql = if orders {
+            let mut actions = Vec::new();
+            let sql = if transactions {
+                let mut statements = Vec::new();
+                let first = c.rng.next(8) as usize;
+                let second = (first + 1 + c.rng.next(7) as usize) % 8;
+                let keys = [first, second, first, second];
+                for (step, key) in keys.into_iter().enumerate() {
+                    let value = (c.rng.next(3) == 0).then_some((4 * id + step as u64) as i64);
+                    statements.push(match value {
+                        None => format!("select v from kv where k={key}"),
+                        Some(v) => format!("update kv set v={v} where k={key}"),
+                    });
+                    actions.push(MicroOp {
+                        key,
+                        write: value,
+                        read: None,
+                    });
+                }
+                statements
+            } else if orders {
                 vec![
                     format!("insert into orders values({id},1)"),
                     "update stock set q=q-1".into(),
@@ -429,7 +482,8 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
             } else {
                 vec!["select v from reg".into()]
             };
-            c.submit(id, client, write, sql);
+            c.submit(id, client, if transactions { None } else { write }, sql);
+            c.pending.get_mut(&id).unwrap().op.transaction = actions;
             id += 1;
         }
         if id > target || c.time > target * 80 {
@@ -453,7 +507,9 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
             c.committed.len(),
             "healed replica did not catch up"
         );
-        let query = if orders {
+        let query = if transactions {
+            "select k,v from kv order by k"
+        } else if orders {
             "select (select count(*) from orders), (select q from stock), (select next_id from district)"
         } else {
             "select v from reg"
@@ -481,7 +537,7 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
             );
         }
     }
-    if !orders {
+    if workload == Workload::Register {
         // First committed occurrence is the linearization point; retries reuse its result.
         let mut positions = HashMap::new();
         let mut last = 0;
@@ -522,6 +578,11 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
 mod tests {
     #[test]
     fn short_follower_catches_up_after_healing() {
-        assert_eq!(super::run(0, 3, false, 96).operations.len(), 96);
+        assert_eq!(
+            super::run(0, 3, super::Workload::Register, 96)
+                .operations
+                .len(),
+            96
+        );
     }
 }

@@ -1,0 +1,97 @@
+"""Check overlapping multi-key SQL transactions with Elle and retain its evidence."""
+import collections
+import concurrent.futures
+import gzip
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
+VENDOR = ROOT / "vendor"
+JAVA = VENDOR / "jdk-21.0.13.1+2/bin/java.exe"
+JAR = VENDOR / "target/elle-cli-0.1.11-standalone.jar"
+SHORT_SEEDS = 2048
+LONG_SEEDS = 8
+
+
+def simulate(seed):
+    nodes = 3 if seed % 2 == 0 else 5
+    count = 256 if seed < SHORT_SEEDS else 1536
+    proc = subprocess.run([ROOT/"target/release/sim.exe", str(seed), str(nodes), str(count), "transactions"],
+                          capture_output=True, timeout=300)
+    if proc.returncode:
+        raise RuntimeError(f"seed={seed} nodes={nodes} count={count}: {proc.stderr.decode()}")
+    return proc.stdout.strip()
+
+
+def control():
+    # A later read sees the old value of one key and the new value of the other.
+    return {"seed": -1, "operations": [
+        {"client": 0, "call": 1, "ret": 2, "transaction": [
+            {"key": 0, "write": 1}, {"key": 1, "write": 2}]},
+        {"client": 1, "call": 3, "ret": 4, "transaction": [
+            {"key": 0, "read": 1}, {"key": 1, "read": 0}]}]}
+
+
+def main():
+    faults = collections.Counter()
+    records = []
+    directory = VENDOR / "tmp"
+    directory.mkdir(exist_ok=True)
+    checker = [JAVA, "--add-modules=jdk.random", f"-Djava.io.tmpdir={directory}", "-Dclojure.main.report=stderr", "-XX:ActiveProcessorCount=2", "-Xmx1g", "-Djava.awt.headless=true",
+               "-cp", JAR, "clojure.main", ROOT / "scripts/checker/transactions.clj"]
+    archive = RESULTS / "transactions.jsonl.gz"
+    verdicts = RESULTS / "transactions.json"
+    with subprocess.Popen(checker, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as elle:
+        def check(line, seed):
+            elle.stdin.write(line + b"\n")
+            elle.stdin.flush()
+            answer = elle.stdout.readline()
+            if not answer:
+                raise RuntimeError(f"Elle exited at seed {seed}: {elle.poll()}")
+            result = json.loads(answer)
+            if result["seed"] != seed:
+                raise RuntimeError(f"Elle replied out of sequence: {result}")
+            return result
+
+        negative = check(json.dumps(control()).encode(), -1)
+        if negative["valid"] is not False:
+            elle.kill()
+            raise RuntimeError(f"Elle did not reject the fractured read: {negative}")
+        try:
+            with archive.with_suffix(".tmp").open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=3) as histories:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                    # Bound the number of completed histories waiting behind the checker.
+                    for start in range(0, SHORT_SEEDS + LONG_SEEDS, 16):
+                        seeds = range(start, min(start + 16, SHORT_SEEDS + LONG_SEEDS))
+                        for seed, line in zip(seeds, pool.map(simulate, seeds)):
+                            run = json.loads(line)
+                            histories.write(line + b"\n")
+                            result = check(line, seed)
+                            faults.update(run["faults"])
+                            ops = run["operations"]
+                            result.update(nodes=run["nodes"], transactions=len(ops),
+                                          micro_operations=sum(len(op["transaction"]) for op in ops))
+                            records.append(result)
+                        if start % 128 == 0:
+                            print(f"Elle checked {len(records)} seeds", flush=True)
+        finally:
+            elle.stdin.close()
+        if elle.wait() != 0:
+            raise RuntimeError("Elle failed")
+    archive.with_suffix(".tmp").replace(archive)
+    failures = [r["seed"] for r in records if r["valid"] is False]
+    unknown = [r["seed"] for r in records if r["valid"] is not True and r["valid"] is not False]
+    report = {"tool": "Elle rw-register in elle-cli 0.1.11", "model": "strict-serializable",
+              "negative_control": negative, "seeds": len(records), "transactions": sum(r["transactions"] for r in records),
+              "micro_operations": sum(r["micro_operations"] for r in records), "faults": dict(sorted(faults.items())),
+              "fault_events": faults.total(), "violations": failures, "inconclusive": unknown, "runs": records}
+    verdicts.write_text(json.dumps(report, indent=2)+"\n")
+    print(f"Elle: {len(records)} seeds, {report['transactions']} transactions, {len(failures)} violations, {len(unknown)} inconclusive")
+    return bool(failures or unknown)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

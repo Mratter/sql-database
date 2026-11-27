@@ -22,6 +22,8 @@ Porcupine checked 16,384 operations from 132 seeds. The simulator counted 540,73
 
 The SQL parser accepts parentheses around a leading join, inline UNIQUE, table-name IN operands and additional SQLite aggregates. The join executor streams rows through hash probes and uses distinct keys in secondary indexes to estimate fanout. All analytical queries produced nonempty results at the larger scale. The runner records separate SQLite and DuckDB times, the physical plans and smaller-scale measurements with individual planner options disabled. A focused replay is available with `target/release/slt.exe select4.test`. The full check refreshes the measured paragraph above.
 
+The transactional simulator now retains reads and writes for Elle. Its packaged checker needs the full Temurin JDK because the smaller runtime omits the random-generator provider. The fetcher publishes the runtime directory after extraction so concurrent checks can share it.
+
 ## Decisions and dead ends
 
 - Upstream Fossil archive requests once returned a browser-verification page. The pinned fetch script clones the official repository and checks the digest of every test file. A previous shared rustup update hit a Windows rename conflict. The working local toolchain is under vendor.

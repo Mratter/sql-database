@@ -19,12 +19,15 @@ def main():
                                   read("replication"),read("wire"),read("workloads"))
     total = slt["total"]
     assert sum(raft["faults"].values()) == raft["fault_events"]
+    multi = read("transactions")
     text = (f"The corpus passed {total['passed']:,} of {total['total']:,} records overall and "
             f"{sql['passed']:,} of {sql['total']:,} applicable to SQLite. Both had {total['failed']:,} failures. "
             f"SQLite differential testing found {len(fuzz['discrepancies'])} discrepancies across "
             f"{fuzz['queries']:,} queries and {fuzz['seeds']} seeds. The wire and restart suite passed {wire['passed']} checks.\n\n"
             f"Porcupine checked {raft['operations']:,} operations from {raft['seeds']} seeds. The simulator counted "
             f"{raft['fault_events']:,} fault events and the campaign reported {raft['violations']} violations. "
+            f"Elle checked {multi['transactions']:,} multi-key transactions ({multi['micro_operations']:,} reads and writes) "
+            f"across {multi['seeds']:,} seeds, with {len(multi['violations'])} violations and {len(multi['inconclusive'])} inconclusive histories. "
             f"{work['tpch']['passed']} of {len(work['tpch']['queries'])} TPC-H queries matched DuckDB. "
             "The live latency and throughput samples are in [BENCHMARKS.md](BENCHMARKS.md).")
     path = ROOT/"PROGRESS.md"
