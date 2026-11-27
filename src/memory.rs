@@ -1,5 +1,5 @@
 use crate::parser::{Expr, Statement, parse, unsupported};
-use crate::{Error, Rows, Value};
+use crate::{Error, QueryResult, Rows, Value};
 use std::collections::BTreeMap;
 
 fn sql(message: &str) -> Error {
@@ -162,7 +162,7 @@ pub struct Database {
 }
 
 impl Database {
-    pub fn execute(&mut self, query: &str) -> Result<Option<Rows>, Error> {
+    pub fn execute(&mut self, query: &str) -> Result<Option<QueryResult>, Error> {
         let constant = Table::default();
         match parse(query)? {
             Statement::Create(name, columns) => {
@@ -307,7 +307,10 @@ impl Database {
                             .unwrap_or(std::cmp::Ordering::Equal)
                     });
                 }
-                return Ok(Some(result.into_iter().map(|(_, r)| r).collect()));
+                return Ok(Some(QueryResult {
+                    columns: projection.len(),
+                    rows: result.into_iter().map(|(_, r)| r).collect(),
+                }));
             }
         }
         Ok(None)

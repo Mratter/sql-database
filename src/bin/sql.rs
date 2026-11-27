@@ -9,8 +9,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let sql: String = serde_json::from_str(&line?)?;
         let value = match db.execute(&sql) {
             Ok(None) => json!({"ok":true}),
-            Ok(Some(rows)) => {
-                json!({"rows":rows.into_iter().map(|row|row.into_iter().map(|v|match v {
+            Ok(Some(result)) => {
+                json!({"rows":result.rows.into_iter().map(|row|row.into_iter().map(|v|match v {
                 Value::Null=>serde_json::Value::Null,Value::Integer(i)=>json!(i),Value::Text(s)=>json!(s),
             }).collect::<Vec<_>>()).collect::<Vec<_>>()})
             }

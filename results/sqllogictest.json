@@ -2,16 +2,16 @@
   "families": {
     "evidence": {
       "failed": 0,
-      "passed": 4,
+      "passed": 5,
       "reasons": [
         {
-          "count": 335,
-          "first": "evidence/in1.test:22",
+          "count": 75,
+          "first": "evidence/slt_lang_aggfunc.test:28",
           "reason": "after halt"
         },
         {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:3",
+          "count": 11,
+          "first": "evidence/in1.test:113",
           "reason": "expected )"
         },
         {
@@ -20,18 +20,23 @@
           "reason": "onlyif mssql"
         },
         {
+          "count": 2,
+          "first": "evidence/in1.test:402",
+          "reason": "onlyif mysql"
+        },
+        {
           "count": 1,
           "first": "evidence/in2.test:27",
           "reason": "onlyif oracle"
         },
         {
-          "count": 8,
-          "first": "evidence/slt_lang_createview.test:47",
+          "count": 90,
+          "first": "evidence/in1.test:22",
           "reason": "onlyif sqlite"
         },
         {
-          "count": 86,
-          "first": "evidence/slt_lang_aggfunc.test:6",
+          "count": 251,
+          "first": "evidence/in1.test:122",
           "reason": "prior statement left database state unverified"
         },
         {
@@ -40,12 +45,12 @@
           "reason": "real literal"
         },
         {
-          "count": 35,
-          "first": "evidence/in2.test:42",
+          "count": 43,
+          "first": "evidence/in1.test:28",
           "reason": "trailing SQL clause or expression"
         }
       ],
-      "skipped": 490,
+      "skipped": 489,
       "total": 494
     },
     "index": {
@@ -146,15 +151,35 @@
   "files": {
     "evidence/in1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 216,
+          "count": 1,
+          "first": "evidence/in1.test:113",
+          "reason": "expected )"
+        },
+        {
+          "count": 2,
+          "first": "evidence/in1.test:402",
+          "reason": "onlyif mysql"
+        },
+        {
+          "count": 82,
           "first": "evidence/in1.test:22",
-          "reason": "after halt"
+          "reason": "onlyif sqlite"
+        },
+        {
+          "count": 122,
+          "first": "evidence/in1.test:122",
+          "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 8,
+          "first": "evidence/in1.test:28",
+          "reason": "trailing SQL clause or expression"
         }
       ],
-      "skipped": 216,
+      "skipped": 215,
       "total": 216
     },
     "evidence/in2.test": {
@@ -208,17 +233,12 @@
       "passed": 0,
       "reasons": [
         {
-          "count": 21,
-          "first": "evidence/slt_lang_createtrigger.test:24",
-          "reason": "after halt"
-        },
-        {
           "count": 1,
           "first": "evidence/slt_lang_createtrigger.test:3",
           "reason": "expected )"
         },
         {
-          "count": 4,
+          "count": 25,
           "first": "evidence/slt_lang_createtrigger.test:6",
           "reason": "prior statement left database state unverified"
         }
@@ -295,17 +315,12 @@
       "passed": 0,
       "reasons": [
         {
-          "count": 7,
-          "first": "evidence/slt_lang_droptrigger.test:24",
-          "reason": "after halt"
-        },
-        {
           "count": 1,
           "first": "evidence/slt_lang_droptrigger.test:3",
           "reason": "expected )"
         },
         {
-          "count": 4,
+          "count": 11,
           "first": "evidence/slt_lang_droptrigger.test:6",
           "reason": "prior statement left database state unverified"
         }
@@ -336,17 +351,12 @@
       "passed": 0,
       "reasons": [
         {
-          "count": 2,
-          "first": "evidence/slt_lang_reindex.test:37",
-          "reason": "after halt"
-        },
-        {
           "count": 1,
           "first": "evidence/slt_lang_reindex.test:3",
           "reason": "expected )"
         },
         {
-          "count": 4,
+          "count": 6,
           "first": "evidence/slt_lang_reindex.test:6",
           "reason": "prior statement left database state unverified"
         }
@@ -359,9 +369,14 @@
       "passed": 0,
       "reasons": [
         {
-          "count": 14,
+          "count": 1,
           "first": "evidence/slt_lang_replace.test:11",
-          "reason": "after halt"
+          "reason": "expected )"
+        },
+        {
+          "count": 13,
+          "first": "evidence/slt_lang_replace.test:14",
+          "reason": "prior statement left database state unverified"
         }
       ],
       "skipped": 14,
@@ -15415,7 +15430,7 @@
   },
   "total": {
     "failed": 0,
-    "passed": 1076907,
+    "passed": 1076908,
     "reasons": [
       {
         "count": 492396,
@@ -15423,13 +15438,13 @@
         "reason": "SQL token"
       },
       {
-        "count": 335,
-        "first": "evidence/in1.test:22",
+        "count": 75,
+        "first": "evidence/slt_lang_aggfunc.test:28",
         "reason": "after halt"
       },
       {
-        "count": 85991,
-        "first": "evidence/slt_lang_aggfunc.test:3",
+        "count": 85993,
+        "first": "evidence/in1.test:113",
         "reason": "expected )"
       },
       {
@@ -15448,8 +15463,8 @@
         "reason": "onlyif mssql"
       },
       {
-        "count": 1466249,
-        "first": "index/random/10/slt_good_0.test:294",
+        "count": 1466251,
+        "first": "evidence/in1.test:402",
         "reason": "onlyif mysql"
       },
       {
@@ -15458,13 +15473,13 @@
         "reason": "onlyif oracle"
       },
       {
-        "count": 8,
-        "first": "evidence/slt_lang_createview.test:47",
+        "count": 90,
+        "first": "evidence/in1.test:22",
         "reason": "onlyif sqlite"
       },
       {
-        "count": 2063471,
-        "first": "evidence/slt_lang_aggfunc.test:6",
+        "count": 2063636,
+        "first": "evidence/in1.test:122",
         "reason": "prior statement left database state unverified"
       },
       {
@@ -15473,12 +15488,12 @@
         "reason": "real literal"
       },
       {
-        "count": 2218371,
-        "first": "evidence/in2.test:42",
+        "count": 2218379,
+        "first": "evidence/in1.test:28",
         "reason": "trailing SQL clause or expression"
       }
     ],
-    "skipped": 6343806,
+    "skipped": 6343805,
     "total": 7420713
   }
 }

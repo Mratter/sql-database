@@ -13,6 +13,12 @@ pub enum Value {
 
 pub type Rows = Vec<Vec<Value>>;
 
+#[derive(Debug, PartialEq)]
+pub struct QueryResult {
+    pub columns: usize,
+    pub rows: Rows,
+}
+
 mod memory;
 mod parser;
 pub use memory::Database;

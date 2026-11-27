@@ -1,4 +1,4 @@
-use engine::{Database, Error, Rows, Value};
+use engine::{Database, Error, QueryResult, Value};
 use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
 use std::{env, fs, io, path::Path};
@@ -54,25 +54,21 @@ fn render(v: &Value, ty: u8) -> String {
     }
 }
 
-fn digest(values: &[String]) -> String {
+fn digest(values: &[impl AsRef<str>]) -> String {
     let mut md5 = md5::Context::new();
     for v in values {
-        md5.consume(v);
+        md5.consume(v.as_ref());
         md5.consume(b"\n");
     }
     format!("{} values hashing to {:x}", values.len(), md5.finalize())
 }
 
-fn check_rows(
-    rows: Rows,
-    types: &str,
-    sort: &str,
-    expected: &[&str],
-    label: Option<&&str>,
-    labels: &mut BTreeMap<String, String>,
-) -> bool {
-    let mut formatted = Vec::with_capacity(rows.len());
-    for row in rows {
+fn check_rows(result: QueryResult, types: &str, sort: &str, expected: &[&str]) -> bool {
+    if result.columns != types.len() {
+        return false;
+    }
+    let mut formatted = Vec::with_capacity(result.rows.len());
+    for row in result.rows {
         if row.len() != types.len() {
             return false;
         }
@@ -90,19 +86,28 @@ fn check_rows(
     if sort == "valuesort" {
         values.sort_unstable();
     }
-    let hashed = matches!(expected,[line] if line.split_ascii_whitespace().nth(1)==Some("values") && line.contains(" values hashing to "));
-    if hashed || label.is_some() {
-        let hash = digest(&values);
-        if hashed && hash != expected[0] {
-            return false;
-        }
-        if let Some(name) = label {
-            if labels.entry(name.to_string()).or_insert(hash.clone()) != &hash {
-                return false;
-            }
-        }
+    if let Some(hash) = expected_hash(expected) {
+        hash == digest(&values)
+    } else {
+        values == expected
     }
-    hashed || values == expected
+}
+
+fn expected_hash<'a>(expected: &[&'a str]) -> Option<&'a str> {
+    match expected {
+        [line]
+            if line
+                .split_once(" values hashing to ")
+                .is_some_and(|(n, h)| {
+                    n.parse::<usize>().is_ok()
+                        && h.len() == 32
+                        && h.bytes().all(|c| c.is_ascii_hexdigit())
+                }) =>
+        {
+            Some(line)
+        }
+        _ => None,
+    }
 }
 
 fn run_file(path: &str, input: &str) -> Result<Counts, String> {
@@ -133,7 +138,7 @@ fn run_file(path: &str, input: &str) -> Result<Counts, String> {
         };
         let (is_query, expects_error) = match fields.as_slice() {
             ["halt"] => {
-                halted = true;
+                halted |= condition.is_none();
                 continue;
             }
             ["hash-threshold", n] if n.parse::<usize>().is_ok() => continue,
@@ -160,6 +165,21 @@ fn run_file(path: &str, input: &str) -> Result<Counts, String> {
             return Err(format!("{location}: unexpected result section"));
         }
         let end = divider.unwrap_or(body.len());
+        let expected = divider.map_or(&[][..], |i| &body[i + 1..]);
+        if !halted && let Some(label) = fields.get(3) {
+            let signature = expected_hash(expected)
+                .map(str::to_owned)
+                .unwrap_or_else(|| digest(expected));
+            if labels
+                .entry((*label).to_owned())
+                .or_insert_with(|| signature.clone())
+                != &signature
+            {
+                return Err(format!(
+                    "{location}: inconsistent expected values for label {label}"
+                ));
+            }
+        }
         let skipped = if halted {
             Some("after halt".into())
         } else {
@@ -179,14 +199,11 @@ fn run_file(path: &str, input: &str) -> Result<Counts, String> {
                 Err(Error::Sql(_)) if expects_error => None,
                 Ok(None) if !is_query && !expects_error => None,
                 Ok(Some(rows)) if is_query => {
-                    let expected = divider.map_or(&[][..], |i| &body[i + 1..]);
                     if check_rows(
                         rows,
                         fields[1],
                         fields.get(2).copied().unwrap_or("nosort"),
                         expected,
-                        fields.get(3),
-                        &mut labels,
                     ) {
                         None
                     } else {
@@ -289,18 +306,25 @@ mod tests {
         assert_eq!((c.passed, c.skipped, c.failed), (1, 3, 0));
     }
     #[test]
+    fn ignores_foreign_halt_and_checks_width_on_empty_results() {
+        let c=run_file("fixture","onlyif other\nhalt\n\nquery I\nselect 1 where 0\n----\n\nquery II\nselect 1 where 0\n----\n").unwrap();
+        assert_eq!((c.passed, c.failed, c.skipped), (1, 1, 0));
+    }
+
+    #[test]
     fn compares_row_order_and_hashes() {
         assert_eq!(
-            digest(&["1".into()]),
+            digest(&["1"]),
             "1 values hashing to b026324c6904b2a9cb4b88d6d61c81d1"
         );
         assert!(check_rows(
-            vec![vec![Value::Integer(2)], vec![Value::Integer(10)]],
+            QueryResult {
+                columns: 1,
+                rows: vec![vec![Value::Integer(2)], vec![Value::Integer(10)]]
+            },
             "I",
             "rowsort",
             &["10", "2"],
-            None,
-            &mut BTreeMap::new()
         ));
     }
 }
