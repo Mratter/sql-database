@@ -61,6 +61,8 @@ def cases(seed):
     yield "SELECT k,n FROM (SELECT * FROM grouped) q WHERE n>=1 ORDER BY k"
     yield f"SELECT {a} FROM {name} EXCEPT SELECT k FROM grouped WHERE n=1"
     yield "DROP VIEW grouped"
+    yield (f"SELECT x.{a}, (SELECT (SELECT {a}) FROM {name} y WHERE y.{b}=x.{b} "
+           f"ORDER BY y.{a} LIMIT 1) FROM {name} x ORDER BY 1,2")
     text_table = "strings"
     yield f"CREATE TABLE {text_table}(id INTEGER PRIMARY KEY, s VARCHAR(3))"
     for value in rng.choices(["'two'", "'two''s'", "''", "NULL", "-7", "'009'"], k=6):

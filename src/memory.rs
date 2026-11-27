@@ -23,6 +23,14 @@ pub(crate) struct Table {
 
 impl Table {
     pub(crate) fn rebuild(&mut self) -> Result<(), Error> {
+        if self.rows.iter().any(|r| r.len() != self.columns.len())
+            || self
+                .indexes
+                .values()
+                .any(|idx| idx.columns.iter().any(|(i, _)| *i >= self.columns.len()))
+        {
+            return Err(sql("invalid stored row or index width"));
+        }
         self.keys.clear();
         if let Some(slot) = self.columns.iter().position(|c| c.primary_key) {
             for row in &self.rows {
@@ -1159,7 +1167,7 @@ impl Database {
         let Some(columns) = columns else {
             return Ok(fields.into_iter().map(|(_, c, t)| (c.clone(), t)).collect());
         };
-        fn oid(e: &Expr, fields: &[(&String, &String, u32)]) -> u32 {
+        fn oid(db: &Database, e: &Expr, fields: &[(&String, &String, u32)]) -> u32 {
             match e {
                 Expr::Literal(Value::Real(_)) => 701,
                 Expr::Literal(Value::Text(_) | Value::Null) => 25,
@@ -1178,17 +1186,22 @@ impl Database {
                 Expr::Abs(v)
                 | Expr::Unary(_, v)
                 | Expr::Aggregate(_, _, v)
-                | Expr::NullIf(v, _) => oid(v, fields),
+                | Expr::NullIf(v, _) => oid(db, v, fields),
                 Expr::Binary(op, a, b) if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%") => {
-                    if oid(a, fields) == 701 || oid(b, fields) == 701 {
+                    if oid(db, a, fields) == 701 || oid(db, b, fields) == 701 {
                         701
                     } else {
                         20
                     }
                 }
-                Expr::Coalesce(v) => v.first().map_or(25, |e| oid(e, fields)),
-                Expr::Case(_, v, _) => v.first().map_or(25, |(_, e)| oid(e, fields)),
-                Expr::Scalar(_) | Expr::Substr(..) => 25,
+                Expr::Coalesce(v) => v.first().map_or(25, |e| oid(db, e, fields)),
+                Expr::Case(_, v, _) => v.first().map_or(25, |(_, e)| oid(db, e, fields)),
+                Expr::Scalar(stmt) => db
+                    .describe(stmt)
+                    .ok()
+                    .and_then(|f| f.first().map(|f| f.1))
+                    .unwrap_or(25),
+                Expr::Substr(..) => 25,
                 _ => 20,
             }
         }
@@ -1199,7 +1212,7 @@ impl Database {
                     Expr::Column(c) | Expr::Qualified(_, c) => c,
                     _ => "?column?",
                 });
-                (name.to_string(), oid(e, &fields))
+                (name.to_string(), oid(self, e, &fields))
             })
             .collect())
     }
@@ -1238,7 +1251,13 @@ impl Database {
         t: &Table,
         qualifier: Option<&str>,
     ) -> Result<Bound, Error> {
-        match self.select((*q).clone()) {
+        // An intervening scope can shadow a grandparent with the same column name.
+        let eager = if self.outer.is_empty() {
+            self.select((*q).clone())
+        } else {
+            Err(sql("unknown column"))
+        };
+        match eager {
             Ok(result) => kind.bind(result),
             Err(Error::Sql(why)) if why == "unknown column" || why == "unknown table qualifier" => {
                 let names: Vec<_> = t
