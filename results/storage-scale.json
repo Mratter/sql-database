@@ -4,10 +4,17 @@
   "limit_bytes": 67108864,
   "durable_bytes_before_single_row_update": 207622144,
   "durable_bytes_after_single_row_update": 207626240,
-  "load_peak_commit_bytes": 18063360,
-  "recovery_peak_commit_bytes": 7827456,
+  "load_peak_commit_bytes": 22646784,
+  "recovery_peak_commit_bytes": 13389824,
   "page_file_bytes": 207626240,
-  "working_pages_bytes": 207618048,
+  "working_pages_bytes": 415236096,
+  "index_lookup": "select k from t where payload='changed'",
+  "index_plan": [
+    [
+      "Index scan t using payload_idx"
+    ]
+  ],
+  "indexed_text_bytes_at_load": 201326592,
   "query": "select count(*),sum(k),min(payload),max(payload) from t",
   "expected": [
     [

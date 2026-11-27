@@ -1,6 +1,8 @@
 
-running 22 tests
+running 24 tests
 test raft::tests::rejection_before_checkpoint_reports_a_verifiable_boundary ... ok
+test simulation::tests::short_follower_catches_up_after_healing ... ok
+test index::tests::singleton_inserts_share_index_pages_and_keep_the_old_snapshot ... ok
 test storage::tests::corrupt_checkpoint_write_replays_durable_wal ... ok
 test storage::tests::row_runs_preserve_allocation_gaps_after_recovery ... ok
 test tests::aggregate_filters_precede_accumulation ... ok
@@ -18,12 +20,12 @@ test transaction::tests::serializable_prevents_cross_table_write_skew ... ok
 test transaction::tests::snapshot_writers_merge_disjoint_rows_and_detect_aba ... ok
 test transaction::tests::temporary_views_belong_to_one_session_and_rollback ... ok
 test storage::tests::crash_at_every_write_and_barrier ... ok
-test simulation::tests::short_follower_catches_up_after_healing ... ok
+test cluster::tests::snapshot_chunks_are_atomic_across_truncation_and_corruption ... ok
 test simulation::tests::compacted_follower_seed_515 ... ok
 test cluster_log::tests::checkpoint_replaces_the_prefix_and_subsequent_entries_survive_restart ... ok
 test cluster_log::tests::recovery_keeps_acknowledged_vote_and_truncates_only_incomplete_tail ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
 
 
 running 0 tests
