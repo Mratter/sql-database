@@ -1,0 +1,306 @@
+use engine::{Database, Error, Rows, Value};
+use serde_json::{Value as Json, json};
+use std::collections::BTreeMap;
+use std::{env, fs, io, path::Path};
+
+const ENGINE: &str = env!("CARGO_PKG_NAME");
+
+#[derive(Default)]
+struct Counts {
+    passed: usize,
+    failed: usize,
+    skipped: usize,
+    reasons: BTreeMap<String, (usize, String)>,
+}
+
+impl Counts {
+    fn report(&self) -> Json {
+        json!({"total": self.passed+self.failed+self.skipped, "passed": self.passed,
+               "failed": self.failed, "skipped": self.skipped, "reasons": self.reasons.iter()
+               .map(|(reason,(count,first))| json!({"reason":reason,"count":count,"first":first})).collect::<Vec<_>>()})
+    }
+
+    fn add(&mut self, other: &Self) {
+        self.passed += other.passed;
+        self.failed += other.failed;
+        self.skipped += other.skipped;
+        for (why, (n, first)) in &other.reasons {
+            self.reasons
+                .entry(why.clone())
+                .or_insert((0, first.clone()))
+                .0 += n;
+        }
+    }
+}
+
+fn render(v: &Value, ty: u8) -> String {
+    match (v, ty) {
+        (Value::Null, _) => "NULL".into(),
+        (Value::Integer(i), b'R') => format!("{i}.000"),
+        (Value::Integer(i), _) => i.to_string(),
+        (Value::Text(t), b'T') if t.is_empty() => "(empty)".into(),
+        (Value::Text(t), b'T') => t
+            .bytes()
+            .map(|b| {
+                if (32..127).contains(&b) {
+                    b as char
+                } else {
+                    '@'
+                }
+            })
+            .collect(),
+        (Value::Text(_), b'R') => "0.000".into(),
+        (Value::Text(_), _) => "0".into(),
+    }
+}
+
+fn digest(values: &[String]) -> String {
+    let mut md5 = md5::Context::new();
+    for v in values {
+        md5.consume(v);
+        md5.consume(b"\n");
+    }
+    format!("{} values hashing to {:x}", values.len(), md5.finalize())
+}
+
+fn check_rows(
+    rows: Rows,
+    types: &str,
+    sort: &str,
+    expected: &[&str],
+    label: Option<&&str>,
+    labels: &mut BTreeMap<String, String>,
+) -> bool {
+    let mut formatted = Vec::with_capacity(rows.len());
+    for row in rows {
+        if row.len() != types.len() {
+            return false;
+        }
+        formatted.push(
+            row.iter()
+                .zip(types.bytes())
+                .map(|(v, t)| render(v, t))
+                .collect::<Vec<_>>(),
+        );
+    }
+    if sort == "rowsort" {
+        formatted.sort_unstable();
+    }
+    let mut values: Vec<_> = formatted.into_iter().flatten().collect();
+    if sort == "valuesort" {
+        values.sort_unstable();
+    }
+    let hashed = matches!(expected,[line] if line.split_ascii_whitespace().nth(1)==Some("values") && line.contains(" values hashing to "));
+    if hashed || label.is_some() {
+        let hash = digest(&values);
+        if hashed && hash != expected[0] {
+            return false;
+        }
+        if let Some(name) = label {
+            if labels.entry(name.to_string()).or_insert(hash.clone()) != &hash {
+                return false;
+            }
+        }
+    }
+    hashed || values == expected
+}
+
+fn run_file(path: &str, input: &str) -> Result<Counts, String> {
+    let mut db = Database::default();
+    let mut counts = Counts::default();
+    let mut labels = BTreeMap::new();
+    let mut halted = false;
+    let mut invalid_setup = false;
+    let mut lines = input.lines().enumerate().peekable();
+    while let Some((number, mut header)) = lines.next() {
+        if header.trim().is_empty() || header.starts_with('#') {
+            continue;
+        }
+        let location = format!("{path}:{}", number + 1);
+        let mut condition = None;
+        let fields = loop {
+            let command = header.split('#').next().unwrap().trim();
+            let parts: Vec<_> = command.split_ascii_whitespace().collect();
+            match parts.as_slice() {
+                ["onlyif", name] | ["skipif", name] => {
+                    if (*name == ENGINE) == (parts[0] == "skipif") {
+                        condition = Some(command.to_owned());
+                    }
+                    header = lines.next().ok_or_else(|| location.clone())?.1;
+                }
+                _ => break parts,
+            }
+        };
+        let (is_query, expects_error) = match fields.as_slice() {
+            ["halt"] => {
+                halted = true;
+                continue;
+            }
+            ["hash-threshold", n] if n.parse::<usize>().is_ok() => continue,
+            ["statement", outcome] if matches!(*outcome, "ok" | "error") => {
+                (false, *outcome == "error")
+            }
+            ["query", types, rest @ ..]
+                if types.bytes().all(|t| b"IRT".contains(&t))
+                    && rest.len() <= 2
+                    && rest
+                        .first()
+                        .is_none_or(|s| matches!(*s, "rowsort" | "valuesort" | "nosort")) =>
+            {
+                (true, false)
+            }
+            _ => return Err(format!("{location}: unknown record {header}")),
+        };
+        let body: Vec<_> = lines
+            .by_ref()
+            .map_while(|(_, line)| (!line.trim().is_empty()).then_some(line))
+            .collect();
+        let divider = body.iter().position(|s| *s == "----");
+        if !is_query && divider.is_some() {
+            return Err(format!("{location}: unexpected result section"));
+        }
+        let end = divider.unwrap_or(body.len());
+        let skipped = if halted {
+            Some("after halt".into())
+        } else {
+            condition
+        };
+        let mut failed = false;
+        let reason = if let Some(why) = skipped {
+            Some(why)
+        } else if invalid_setup {
+            Some("prior statement left database state unverified".into())
+        } else {
+            match db.execute(&body[..end].join("\n")) {
+                Err(Error::Unsupported(why)) => {
+                    invalid_setup = !is_query && !expects_error;
+                    Some(why)
+                }
+                Err(Error::Sql(_)) if expects_error => None,
+                Ok(None) if !is_query && !expects_error => None,
+                Ok(Some(rows)) if is_query => {
+                    let expected = divider.map_or(&[][..], |i| &body[i + 1..]);
+                    if check_rows(
+                        rows,
+                        fields[1],
+                        fields.get(2).copied().unwrap_or("nosort"),
+                        expected,
+                        fields.get(3),
+                        &mut labels,
+                    ) {
+                        None
+                    } else {
+                        failed = true;
+                        Some("query result mismatch".into())
+                    }
+                }
+                _ => {
+                    failed = true;
+                    invalid_setup = !is_query;
+                    Some("unexpected SQL outcome".into())
+                }
+            }
+        };
+        if let Some(why) = reason {
+            counts.reasons.entry(why).or_insert((0, location)).0 += 1;
+            if failed {
+                counts.failed += 1;
+            } else {
+                counts.skipped += 1;
+            }
+        } else {
+            counts.passed += 1;
+        }
+    }
+    Ok(counts)
+}
+
+fn files(dir: &Path, found: &mut Vec<std::path::PathBuf>) -> io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            files(&entry.path(), found)?;
+        } else if entry.path().extension().is_some_and(|s| s == "test") {
+            found.push(entry.path());
+        }
+    }
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let root = Path::new("vendor/corpus/test");
+    let mut paths = Vec::new();
+    files(root, &mut paths)?;
+    paths.sort();
+    if paths.is_empty() {
+        return Err("empty corpus".into());
+    }
+    let mut families = BTreeMap::<String, Counts>::new();
+    let mut per_file = BTreeMap::new();
+    let mut total = Counts::default();
+    for path in paths {
+        let rel = path
+            .strip_prefix(root)?
+            .to_string_lossy()
+            .replace('\\', "/");
+        let family = if rel.starts_with("select") && !rel.contains('/') {
+            "select"
+        } else {
+            rel.split('/').next().unwrap()
+        };
+        let counts = run_file(&rel, &fs::read_to_string(&path)?)?;
+        families.entry(family.to_string()).or_default().add(&counts);
+        total.add(&counts);
+        per_file.insert(rel, counts.report());
+    }
+    println!(
+        "{:<20} {:>10} {:>10} {:>10} {:>10}",
+        "Family", "Passed", "Failed", "Skipped", "Total"
+    );
+    for (name, c) in families
+        .iter()
+        .map(|(n, c)| (n.as_str(), c))
+        .chain([("ALL", &total)])
+    {
+        println!(
+            "{name:<20} {:>10} {:>10} {:>10} {:>10}",
+            c.passed,
+            c.failed,
+            c.skipped,
+            c.passed + c.failed + c.skipped
+        );
+    }
+    let pin: Json = serde_json::from_str(include_str!("../../scripts/corpus.json"))?;
+    let report = json!({"pin":pin,"total":total.report(),"families":families.iter().map(|(k,v)|(k.clone(),v.report())).collect::<BTreeMap<_,_>>(),"files":per_file});
+    fs::create_dir_all("results")?;
+    fs::write(
+        "results/sqllogictest.json",
+        serde_json::to_string_pretty(&report)? + "\n",
+    )?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn counts_every_record_after_missing_setup() {
+        let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nquery I\nselect x from t\n----\n").unwrap();
+        assert_eq!((c.passed, c.skipped, c.failed), (0, 3, 0));
+    }
+    #[test]
+    fn compares_row_order_and_hashes() {
+        assert_eq!(
+            digest(&["1".into()]),
+            "1 values hashing to b026324c6904b2a9cb4b88d6d61c81d1"
+        );
+        assert!(check_rows(
+            vec![vec![Value::Integer(2)], vec![Value::Integer(10)]],
+            "I",
+            "rowsort",
+            &["10", "2"],
+            None,
+            &mut BTreeMap::new()
+        ));
+    }
+}

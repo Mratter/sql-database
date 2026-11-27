@@ -1,0 +1,12 @@
+[package]
+name = "sqldb"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+md5 = "0.8"
+serde_json = "1"
+
+[lib]
+name = "engine"
