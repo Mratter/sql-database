@@ -1,0 +1,141 @@
+{
+  "revision": "9712933",
+  "mix": [
+    {
+      "nodes": 3,
+      "terminals": 4,
+      "transactions_per_second": 7.610283008312151,
+      "p50_ms": 227.1543,
+      "p95_ms": 605.6219,
+      "p99_ms": 864.2831,
+      "machine_cpu_busy_pct": 27.72218369166749,
+      "median_sync_ms": 55.39,
+      "multi_entry_syncs": 40,
+      "total_syncs": 355
+    },
+    {
+      "nodes": 5,
+      "terminals": 4,
+      "transactions_per_second": 4.877428799806436,
+      "p50_ms": 586.9065,
+      "p95_ms": 1196.6934,
+      "p99_ms": 1964.9909,
+      "machine_cpu_busy_pct": 13.541931385006356,
+      "median_sync_ms": 133.016,
+      "multi_entry_syncs": 47,
+      "total_syncs": 608
+    }
+  ],
+  "queries": [
+    {
+      "query": 1,
+      "ms": 525.932,
+      "sqlite_ms": 713.442
+    },
+    {
+      "query": 2,
+      "ms": 37.609,
+      "sqlite_ms": 15.359
+    },
+    {
+      "query": 3,
+      "ms": 642.103,
+      "sqlite_ms": 53.49
+    },
+    {
+      "query": 4,
+      "ms": 268.382,
+      "sqlite_ms": 14.601
+    },
+    {
+      "query": 5,
+      "ms": 1436.923,
+      "sqlite_ms": 265.131
+    },
+    {
+      "query": 6,
+      "ms": 219.357,
+      "sqlite_ms": 48.924
+    },
+    {
+      "query": 7,
+      "ms": 649.644,
+      "sqlite_ms": 36.608
+    },
+    {
+      "query": 8,
+      "ms": 259.464,
+      "sqlite_ms": 1185.328
+    },
+    {
+      "query": 9,
+      "ms": 1051.967,
+      "sqlite_ms": 575.444
+    },
+    {
+      "query": 10,
+      "ms": 589.382,
+      "sqlite_ms": 122.512
+    },
+    {
+      "query": 11,
+      "ms": 29.351,
+      "sqlite_ms": 5.723
+    },
+    {
+      "query": 12,
+      "ms": 613.637,
+      "sqlite_ms": 60.62
+    },
+    {
+      "query": 13,
+      "ms": 385.609,
+      "sqlite_ms": 107.477
+    },
+    {
+      "query": 14,
+      "ms": 490.816,
+      "sqlite_ms": 429.477
+    },
+    {
+      "query": 15,
+      "ms": 169.978,
+      "sqlite_ms": 399.529
+    },
+    {
+      "query": 16,
+      "ms": 64.249,
+      "sqlite_ms": 17.528
+    },
+    {
+      "query": 17,
+      "ms": 127.855,
+      "sqlite_ms": 3.631
+    },
+    {
+      "query": 18,
+      "ms": 566.119,
+      "sqlite_ms": 84.867
+    },
+    {
+      "query": 19,
+      "ms": 1439.543,
+      "sqlite_ms": 2.167
+    },
+    {
+      "query": 20,
+      "ms": 306.533,
+      "sqlite_ms": 9.208
+    },
+    {
+      "query": 21,
+      "ms": 973.569,
+      "sqlite_ms": 49.574
+    },
+    {
+      "query": 22,
+      "ms": 57.789,
+      "sqlite_ms": 6.841
+    }
+  ]
+}

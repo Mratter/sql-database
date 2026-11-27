@@ -612,7 +612,17 @@ impl Expr {
                     .map(|e| e.bind(db, t, qualifier, binding))
                     .collect::<Result<_, _>>()?,
             ),
-            Expr::Cast(v, ty) => Bound::Cast(Box::new(v.bind(db, t, qualifier, binding)?), ty),
+            Expr::Cast(v, ty) => {
+                let input = v.bind(db, t, qualifier, binding)?;
+                let literal = matches!(input, Bound::Value(_));
+                let cast = Bound::Cast(Box::new(input), ty);
+                // Preserve evaluation-time errors in branches that may never run.
+                if literal && let Ok(value) = cast.eval(&[]) {
+                    Bound::Value(value)
+                } else {
+                    cast
+                }
+            }
             Expr::NullIf(a, b) => Bound::NullIf(
                 Box::new(a.bind(db, t, qualifier, binding)?),
                 Box::new(b.bind(db, t, qualifier, binding)?),

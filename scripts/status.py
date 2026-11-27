@@ -1,4 +1,4 @@
-"""Refresh the measured paragraph in the handoff after every judge has finished."""
+"""Refresh the README headline table and handoff from the completed judges."""
 import json
 import hashlib
 from pathlib import Path
@@ -32,34 +32,49 @@ def main():
             assert hashlib.file_digest(history,"sha256").hexdigest() == multi["histories_sha256"]
     reference = replay["upstream_reference_adapter"]
     matched = sum(q["passed"] and q["sqlite_matches_duckdb"] and bool(q["expected"]) for q in work["tpch"]["queries"])
-    text = (f"The corpus passed {total['passed']:,} of {total['total']:,} records overall and "
-            f"{sql['passed']:,} of {sql['total']:,} applicable to SQLite. The applicable records include "
-            f"{sql['failed']:,} failed and {sql['skipped']:,} skipped. "
-            f"SQLite differential testing found {len(fuzz['discrepancies'])} discrepancies across "
-            f"{fuzz['queries']:,} queries and {fuzz['seeds']} seeds. The wire and restart suite passed {wire['passed']} checks.\n\n"
-            f"Porcupine checked {raft['operations']:,} operations from {raft['seeds']} seeds. The simulator counted "
-            f"{raft['fault_events']:,} fault events and the campaign reported {raft['violations']} violations. "
-            f"Elle and Porcupine checked {multi['transactions']:,} multi-key transactions ({multi['micro_operations']:,} reads and writes) "
-            f"across {multi['seeds']:,} seeds, with {len(multi['violations'])} violations and {len(multi['inconclusive'])} inconclusive histories. "
-            f"These runs recorded {multi['fault_events']:,} fault events, {multi['compactions']:,} compactions, "
-            f"{multi['snapshot_installs']:,} snapshot installations and {multi['committed_configurations']:,} committed voter configurations.\n\n"
-            f"The capped SQL process loaded {storage['initial_text_bytes']//2**20} MiB of text under a {storage['limit_bytes']//2**20} MiB limit and matched SQLite after restart. "
-            f"At scale {work['tpch']['scale_factor']}, {matched} of {len(work['tpch']['queries'])} TPC-H queries returned rows and matched DuckDB and SQLite. "
-            "The live latency and throughput samples are in [BENCHMARKS.md](BENCHMARKS.md).")
-    if reference:
-        text += (f" The unmodified upstream SQLite adapter passed {sum(r['exit_code']==0 for r in reference)} "
-                 f"of {len(reference)} files replayed for strict query errors.")
-    path = ROOT/"PROGRESS.md"
+    live = read("live-cluster")
+    rates = [r for r in read("throughput") if r["terminals"] == 4]
+    baseline = read("performance-baseline")["mix"]
+    snapshot = live[0]["snapshot_recovery"]
+    assert snapshot["recovered_sha256"] == snapshot["expected_sha256"]
+    predicate = [r["predicate_history"] for r in live]
+    ops = [op for h in predicate for op in h["operations"]]
+    unknown = sum(op.get("unknown",False) for op in ops)
+    ranges = sum("range" in m for op in ops for m in op["transaction"])
+    assert unknown == len(live) and all(h["verdict"]["porcupine"] and h["verdict"]["valid"] is True for h in predicate)
+    assert reference and all(r["exit_code"]==0 for r in reference)
+    table = [
+        "| Judge or workload | Measured result |",
+        "| --- | --- |",
+        f"| Pinned sqllogictest | {total['passed']:,}/{total['total']:,} overall. SQLite-applicable {sql['passed']:,}/{sql['total']:,}, {sql['skipped']} skipped. [Families](results/sqllogictest.md) · [SUM replay](results/corpus-discrepancy.md) |",
+        f"| SQLite differential | {fuzz['queries']:,} queries, {fuzz['seeds']} seeds, {len(fuzz['discrepancies'])} discrepancies. [Results](results/differential.json) |",
+        f"| PostgreSQL clients | {wire['passed']} wire and restart checks with psql, psycopg and node-postgres. [Results](results/wire.json) |",
+        f"| Standalone storage | {storage['indexed_text_bytes_at_load']//2**20} MiB of indexed text under a {storage['limit_bytes']//2**20} MiB process limit. Reopened and matched SQLite. [Measurements](results/storage-scale.json) |",
+        f"| Raft register histories | {raft['operations']:,} operations, {raft['seeds']:,} seeds, {raft['fault_events']:,} fault events, {raft['violations']} violations. [Porcupine](results/replication.json) |",
+        f"| Multi-key transactions | {multi['transactions']:,} transactions, {multi['seeds']:,} seeds, {multi['fault_events']:,} fault events, {len(multi['violations'])} violations and {len(multi['inconclusive'])} inconclusive. [Elle and Porcupine](results/transactions.json) |",
+        f"| Live failover | {ranges} bounded range reads and {unknown} unknown COMMIT outcomes checked. A separate follower installed a {snapshot['snapshot_state_bytes']:,}-byte snapshot and recovered the verified payload. [Histories and digest](results/live-cluster.json) |",
+        f"| Order-entry mix | Four terminals, leader election included. " +
+        " · ".join(f"{r['nodes']} nodes {b['transactions_per_second']:.2f} → {r['transactions_per_second']:.2f} tx/s"
+                   for r,b in zip(rates,baseline)) + ". [Load and latency by terminal count](BENCHMARKS.md) |",
+        f"| TPC-H | {matched}/{len(work['tpch']['queries'])} queries matched DuckDB and SQLite at scale {work['tpch']['scale_factor']}. [Query profiles and timings](BENCHMARKS.md) |",
+    ]
+    update("README.md", "\n".join(table))
+    update("PROGRESS.md", f"The full check recorded {sql['passed']:,}/{sql['total']:,} SQLite-applicable passes, "
+           f"{matched}/{len(work['tpch']['queries'])} analytical matches and {len(multi['violations'])} multi-key violations. "
+           "The strict corpus mismatch is documented in [the SQLite replay](results/corpus-discrepancy.md).")
+    print("\n".join(table))
+
+
+def update(filename, text):
+    path = ROOT/filename
     start = "<!-- measured:start -->"
     end = "<!-- measured:end -->"
     before, marker, rest = path.read_text(encoding="utf-8").partition(start)
-    old, close, after = rest.partition(end)
+    _, close, after = rest.partition(end)
     if not marker or not close:
-        raise ValueError("missing measured section in PROGRESS.md")
+        raise ValueError(f"missing measured section in {filename}")
     path.write_text(before+marker+"\n"+text+"\n"+close+after, encoding="utf-8")
-    print(text)
 
 
 if __name__ == "__main__":
     main()
-

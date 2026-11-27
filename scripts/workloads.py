@@ -166,11 +166,65 @@ def orders():
     return reports
 
 
+def archive_baseline():
+    revision = "9712933"
+    def original(name):
+        return json.loads(subprocess.check_output(["git","show",f"{revision}:results/{name}.json"],cwd=ROOT))
+    mix = []
+    for run in original("live-cluster"):
+        row = {k:run["mix"][k] for k in ("nodes","terminals","transactions_per_second","p50_ms",
+                                         "p95_ms","p99_ms","machine_cpu_busy_pct")}
+        samples = run["journal_samples"]
+        row.update(median_sync_ms=percentile([s[2] for s in samples], .5)/1000,
+                   multi_entry_syncs=sum(s[0]>1 for s in samples), total_syncs=len(samples))
+        mix.append(row)
+    queries = [{k:q[k] for k in ("query","ms","sqlite_ms")} for q in original("workloads")["tpch"]["queries"]]
+    (ROOT/"results/performance-baseline.json").write_text(json.dumps({"revision":revision,"mix":mix,"queries":queries},indent=2)+"\n")
+
+
+def performance_tables(h):
+    baseline = json.loads((ROOT/"results/performance-baseline.json").read_text())
+    older = json.loads((ROOT/"results/throughput-before.json").read_text())
+    current = json.loads((ROOT/"results/throughput.json").read_text())
+    doc = ["## Group commit under failover\n",
+           "Each terminal owns a district. Wall throughput includes the leader election between waves. Active throughput removes only that pause. Client latency includes serialization retries. CPU busy covers the whole host during the timed workload. Each row is one run.\n",
+           "| Build | Nodes | Terminals | Wall tx/s | Active tx/s | p50 ms | p95 ms | p99 ms | CPU busy | Median sync ms | Multi-entry / journal syncs |",
+           "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for label, runs in (("Previous report",baseline["mix"]),("Before",older),("Group commit",current)):
+        for r in runs:
+            rate = f"{r['active_transactions_per_second']:.2f}" if "active_transactions_per_second" in r else "—"
+            sync = f"{r['median_sync_ms']:.1f}" if "median_sync_ms" in r else "—"
+            groups = f"{r['multi_entry_syncs']} / {len(r['journal_samples']) if 'journal_samples' in r else r['total_syncs']}"
+            doc.append(f"| {label} | {r['nodes']} | {r['terminals']} | {r['transactions_per_second']:.2f} | {rate} | "
+                       f"{r['p50_ms']:.1f} | {r['p95_ms']:.1f} | {r['p99_ms']:.1f} | {r['machine_cpu_busy_pct']:.1f}% | {sync} | {groups} |")
+    doc.extend(["", "The leader briefly collects concurrent requests into one log suffix. It sends that suffix to followers while flushing its own journal. The event loop finishes the local sync and readback before processing follower acknowledgements. The sync counts include all replicas, election records and setup. The previous report also sampled its single-terminal order workload. "
+                "[Previous report](results/performance-baseline.json) · [Before](results/throughput-before.json) · [Group commit](results/throughput.json) · [Runner](scripts/throughput.py)",
+                "", "## Analytical profiles", "",
+                "The earlier scale-factor run identified the three slowest queries. Q3 is included for its SQLite comparison. The paired profile sums each query's join-block timers by phase. Total time also includes binding, sorting and fetching. Values are milliseconds.",
+                "", "| Query | Previous report | Profile before → current | Candidate scan before → current | Build before → current | Probe and consume before → current | Current SQLite |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"])
+    profiles = json.loads((ROOT/"results/analytical-before.json").read_text())
+    for before in profiles:
+        number = before["query"]
+        now = next(q for q in h["queries"] if q["query"]==number)
+        old = next(q for q in baseline["queries"] if q["query"]==number)
+        phases=[]
+        for phase in ("candidates","build","probe_and_consume"):
+            a,b = (sum(us for key,us in q["join_profile_us"] if key==phase)/1000 for q in (before,now))
+            phases.append(f"{a:.1f} → {b:.1f}")
+        doc.append(f"| Q{number} | {old['ms']:.1f} | {before['ms']:.1f} → {now['ms']:.1f} | " +
+                   " | ".join(phases) + f" | {now['sqlite_ms']:.1f} |")
+    doc.extend(["", "The executor copies only the columns used by each filter, join or output expression. "
+                "For disjunctions it can restrict a source when every branch implies an indexed equality on that source. "
+                "The original predicate still checks the joined rows. [Before profile](results/analytical-before.json) · [Current profiles and oracle rows](results/workloads.json)", ""])
+    return doc
+
+
 def main():
     report = {"tpch":tpch(), "planner":tpch(0.001, compare_plans=True), "order_entry":orders()}
     (ROOT/"results/workloads.json").write_text(json.dumps(report, default=str,indent=2)+"\n")
     h = report["tpch"]
-    doc = [f"# Workloads\n", f"## TPC-H\n",
+    doc = ["# Workloads\n", *performance_tables(h), "## TPC-H\n",
            f"{h['passed']} of {len(h['queries'])} queries matched {h['oracle']} at scale factor {h['scale_factor']}. "
            "The runner loads the same generated rows into both engines and sends each upstream SQL string unchanged. "
            "Dates use ISO text and decimal columns use binary floating point. The comparison checks row order, "
@@ -227,7 +281,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--profile":
+    if sys.argv[1:] == ["--archive-baseline"]:
+        archive_baseline()
+    elif len(sys.argv) == 3 and sys.argv[1] == "--profile":
         r = tpch(profile_only=True)
         assert all(q["passed"] and q["sqlite_matches_duckdb"] for q in r["queries"])
         Path(sys.argv[2]).write_text(json.dumps([{k:q[k] for k in ("query","ms","plan","join_profile_us")} for q in r["queries"]], indent=2)+"\n")
