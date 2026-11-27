@@ -264,7 +264,7 @@ impl Table {
             .max(1)
     }
 
-    fn lookup(&self, filter: &Bound, start: usize) -> Option<&[usize]> {
+    fn lookup(&self, filter: &Bound, start: usize) -> Option<(&str, &[usize])> {
         let Bound::Binary(op, left, right) = filter else {
             return None;
         };
@@ -272,7 +272,7 @@ impl Table {
             return [self.lookup(left, start), self.lookup(right, start)]
                 .into_iter()
                 .flatten()
-                .min_by_key(|ids| ids.len());
+                .min_by_key(|(_, ids)| ids.len());
         }
         if !matches!(op.as_str(), "=" | "==") {
             return None;
@@ -294,8 +294,8 @@ impl Table {
             return None;
         }
         self.indexes
-            .values()
-            .find_map(|index| index.lookup(slot, value))
+            .iter()
+            .find_map(|(name, index)| index.lookup(slot, value).map(|ids| (name.as_str(), ids)))
     }
 
     fn slot(&self, name: &str) -> Result<usize, Error> {
@@ -1049,7 +1049,7 @@ pub struct Database {
 struct JoinStep<'a> {
     source: &'a Table,
     alias: String,
-    indexed: bool,
+    indexed: Option<String>,
     start: usize,
     outer_key: Option<usize>,
     buckets: HashMap<Value, Vec<usize>>,
@@ -1618,7 +1618,7 @@ impl Database {
                 .on
                 .map(|e| e.bind_scalar(self, &schema, None))
                 .transpose()?;
-            sources.push((t, start, on, join.left, Vec::new(), false));
+            sources.push((t, start, on, join.left, Vec::new(), None));
         }
         // Evaluate each conjunct as soon as all its columns have been filled.
         let mut pending = vec![];
@@ -1651,10 +1651,10 @@ impl Database {
                 .iter()
                 .filter(|_| self.planner.index_scan)
                 .filter_map(|(expr, _)| table.lookup(expr, *start))
-                .min_by_key(|ids| ids.len());
-            *used_index = indexed.is_some();
+                .min_by_key(|(_, ids)| ids.len());
+            *used_index = indexed.map(|(name, _)| name.to_owned());
             let ids: Box<dyn Iterator<Item = usize>> = match indexed {
-                Some(ids) => Box::new(ids.iter().copied()),
+                Some((_, ids)) => Box::new(ids.iter().copied()),
                 None => Box::new(0..table.rows.len()),
             };
             for id in ids {
@@ -2159,12 +2159,14 @@ impl Database {
             let mut plan = Vec::new();
             if steps.is_empty() {
                 if let Some((name, _)) = &table {
-                    let indexed =
-                        !not_indexed && filter.as_ref().and_then(|f| t.lookup(f, 0)).is_some();
-                    plan.push(format!(
-                        "{} {name}",
-                        if indexed { "Index scan" } else { "Table scan" }
-                    ));
+                    let index = filter
+                        .as_ref()
+                        .filter(|_| self.planner.index_scan && !not_indexed)
+                        .and_then(|f| t.lookup(f, 0));
+                    plan.push(match index {
+                        Some((index, _)) => format!("Index scan {name} using {index}"),
+                        None => format!("Table scan {name}"),
+                    });
                 } else {
                     plan.push("Constant row".into());
                 }
@@ -2177,7 +2179,10 @@ impl Database {
                 } else {
                     "Nested loop"
                 };
-                let access = if step.indexed { "index" } else { "table" };
+                let access = step
+                    .indexed
+                    .as_ref()
+                    .map_or_else(|| "table".to_owned(), |name| format!("index {name}"));
                 plan.push(format!(
                     "{method} {} ({access}, {} candidate rows)",
                     step.alias,
@@ -2258,7 +2263,7 @@ impl Database {
                 .as_ref()
                 .filter(|_| self.planner.index_scan && !not_indexed)
                 .and_then(|p| t.lookup(p, 0));
-            if let Some(ids) = candidates {
+            if let Some((_, ids)) = candidates {
                 for id in ids {
                     visit(&t.rows.row(*id)?)?;
                 }

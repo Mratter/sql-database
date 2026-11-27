@@ -173,7 +173,7 @@ def main():
     doc.extend(["\n## Planner comparisons\n",
                 f"Each column times the same upstream query at scale {report['planner']['scale_factor']}. "
                 "The smaller data set lets the nested-loop control finish. Each control disables one option. "
-                "The runner checks every variant against DuckDB. Each cell is one measurement in milliseconds.\n",
+                "The runner checks every variant against DuckDB and records its EXPLAIN output. Each cell is one measurement in milliseconds.\n",
                 "| Query | All enabled | Hash join off | Join reordering off | Index scan off |",
                 "| --- | ---: | ---: | ---: | ---: |"])
     for q in report["planner"]["queries"]:

@@ -501,6 +501,28 @@ mod tests {
         }
     }
     #[test]
+    fn explain_reports_the_chosen_index_and_honours_session_controls() {
+        let mut s = Engine::default().session();
+        for sql in [
+            "create table sales(region text, code integer)",
+            "insert into sales values('east',1),('east',2),('east',3)",
+            "create index by_region on sales(region)",
+            "create index by_code on sales(code)",
+        ] {
+            s.execute(sql).unwrap();
+        }
+        let query = "explain select code from sales where region='east' and code=2";
+        assert_eq!(
+            s.execute(query).unwrap().unwrap().rows[0],
+            vec![Value::Text("Index scan sales using by_code".into())]
+        );
+        s.execute("set enable_indexscan=off").unwrap();
+        assert_eq!(
+            s.execute(query).unwrap().unwrap().rows[0],
+            vec![Value::Text("Table scan sales".into())]
+        );
+    }
+    #[test]
     fn row_trigger_failure_discards_every_insert_in_the_statement() {
         let mut s = Engine::default().session();
         s.execute("create table t(v integer)").unwrap();
