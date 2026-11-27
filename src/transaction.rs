@@ -508,7 +508,10 @@ mod tests {
             .unwrap();
         s.execute("insert into t values(4)").unwrap();
         assert!(s.execute("insert into t values(5),(1 << 63)").is_err());
-        assert_eq!(count(&mut s, "t"), 1);
+        assert_eq!(
+            s.execute("select v from t").unwrap().unwrap().rows,
+            vec![vec![Value::Integer(4)]]
+        );
     }
     #[test]
     fn aborted_transaction_discards_earlier_writes() {
