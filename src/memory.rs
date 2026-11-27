@@ -1,4 +1,4 @@
-use crate::parser::{Expr, Statement, parse, unsupported};
+use crate::parser::{AggregateFn, Expr, Statement, parse, unsupported};
 use crate::{Error, QueryResult, Rows, Value};
 use std::collections::BTreeMap;
 
@@ -32,35 +32,114 @@ enum Bound {
     IsNull(Box<Bound>, bool),
 }
 
+#[derive(Default)]
+struct Binding {
+    aggregates: Vec<Aggregate>,
+    bare_column: bool,
+}
+
+struct Aggregate {
+    function: AggregateFn,
+    input: Bound,
+    seen: Option<std::collections::BTreeSet<Value>>,
+    value: Value,
+}
+
+impl Aggregate {
+    fn step(&mut self, row: &[Value]) -> Result<(), Error> {
+        let next = self.input.eval(row)?;
+        if next == Value::Null
+            || self
+                .seen
+                .as_mut()
+                .is_some_and(|seen| !seen.insert(next.clone()))
+        {
+            return Ok(());
+        }
+        self.value = match (&self.function, &self.value) {
+            (AggregateFn::Count, Value::Integer(n)) => Value::Integer(n + 1),
+            (AggregateFn::Sum, previous) => {
+                let Value::Integer(n) = next else {
+                    return Err(unsupported("SUM of non-integer input"));
+                };
+                let base = match previous {
+                    Value::Integer(v) => *v,
+                    _ => 0,
+                };
+                Value::Integer(
+                    base.checked_add(n)
+                        .ok_or_else(|| sql("integer overflow in SUM"))?,
+                )
+            }
+            (AggregateFn::Min, v) if *v != Value::Null && v < &next => v.clone(),
+            (AggregateFn::Max, v) if v > &next => v.clone(),
+            _ => next,
+        };
+        Ok(())
+    }
+}
+
 impl Expr {
-    fn bind(self, t: &Table, qualifier: Option<&str>) -> Result<Bound, Error> {
+    fn bind_scalar(self, t: &Table, qualifier: Option<&str>) -> Result<Bound, Error> {
+        let mut binding = Binding::default();
+        let bound = self.bind(t, qualifier, &mut binding)?;
+        if !binding.aggregates.is_empty() {
+            return Err(sql("aggregate in scalar expression"));
+        }
+        Ok(bound)
+    }
+    fn bind(
+        self,
+        t: &Table,
+        qualifier: Option<&str>,
+        binding: &mut Binding,
+    ) -> Result<Bound, Error> {
         Ok(match self {
+            Expr::Aggregate(function, distinct, arg) => {
+                let input = arg.bind_scalar(t, qualifier)?;
+                let slot = t.columns.len() + binding.aggregates.len();
+                binding.aggregates.push(Aggregate {
+                    function,
+                    input,
+                    seen: distinct.then(std::collections::BTreeSet::new),
+                    value: if matches!(function, AggregateFn::Count) {
+                        Value::Integer(0)
+                    } else {
+                        Value::Null
+                    },
+                });
+                Bound::Slot(slot)
+            }
             Expr::Literal(v) => Bound::Value(v),
             Expr::Qualified(name, col) => {
                 if Some(name.as_str()) != qualifier {
                     return Err(sql("unknown table qualifier"));
                 }
+                binding.bare_column = true;
                 Bound::Slot(t.slot(&col)?)
             }
             Expr::In(v, list) => Bound::In(
-                Box::new(v.bind(t, qualifier)?),
+                Box::new(v.bind(t, qualifier, binding)?),
                 list.into_iter()
-                    .map(|e| e.bind(t, qualifier))
+                    .map(|e| e.bind(t, qualifier, binding))
                     .collect::<Result<_, _>>()?,
             ),
-            Expr::Column(c) => Bound::Slot(t.slot(&c)?),
-            Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(t, qualifier)?)),
+            Expr::Column(c) => {
+                binding.bare_column = true;
+                Bound::Slot(t.slot(&c)?)
+            }
+            Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(t, qualifier, binding)?)),
             Expr::Binary(op, l, r) => Bound::Binary(
                 op,
-                Box::new(l.bind(t, qualifier)?),
-                Box::new(r.bind(t, qualifier)?),
+                Box::new(l.bind(t, qualifier, binding)?),
+                Box::new(r.bind(t, qualifier, binding)?),
             ),
             Expr::Between(v, l, r) => Bound::Between(
-                Box::new(v.bind(t, qualifier)?),
-                Box::new(l.bind(t, qualifier)?),
-                Box::new(r.bind(t, qualifier)?),
+                Box::new(v.bind(t, qualifier, binding)?),
+                Box::new(l.bind(t, qualifier, binding)?),
+                Box::new(r.bind(t, qualifier, binding)?),
             ),
-            Expr::IsNull(v, neg) => Bound::IsNull(Box::new(v.bind(t, qualifier)?), neg),
+            Expr::IsNull(v, neg) => Bound::IsNull(Box::new(v.bind(t, qualifier, binding)?), neg),
         })
     }
 }
@@ -242,8 +321,10 @@ impl Database {
                     }
                     let mut row = vec![Value::Null; t.columns.len()];
                     for (expr, slot) in values.into_iter().zip(&slots) {
-                        row[*slot] =
-                            store(&t.columns[*slot].1, expr.bind(&constant, None)?.eval(&[])?)?;
+                        row[*slot] = store(
+                            &t.columns[*slot].1,
+                            expr.bind_scalar(&constant, None)?.eval(&[])?,
+                        )?;
                     }
                     rows.push(row);
                 }
@@ -268,16 +349,18 @@ impl Database {
                     .flatten()
                     .map(|(_, alias)| alias.clone())
                     .collect();
+                let mut binding = Binding::default();
                 let projection = match columns {
                     Some(exprs) => exprs
                         .into_iter()
-                        .map(|(e, _)| e.bind(t, qualifier))
+                        .map(|(e, _)| e.bind(t, qualifier, &mut binding))
                         .collect::<Result<Vec<_>, _>>()?,
                     None if table.is_some() => (0..t.columns.len()).map(Bound::Slot).collect(),
                     None => return Err(sql("star requires a table")),
                 };
-                let filter = filter.map(|e| e.bind(t, qualifier)).transpose()?;
+                let filter = filter.map(|e| e.bind_scalar(t, qualifier)).transpose()?;
                 let mut keys = vec![];
+                let aggregate_query = !binding.aggregates.is_empty();
                 for (expr, desc) in order {
                     let key = match expr {
                         Expr::Literal(Value::Integer(n))
@@ -296,9 +379,15 @@ impl Database {
                                 .position(|a| a.as_ref() == Some(name))
                                 .unwrap())
                         }
-                        expr => Err(expr.bind(t, qualifier)?),
+                        expr => Err(expr.bind(t, qualifier, &mut binding)?),
                     };
                     keys.push((key, desc));
+                }
+                if !aggregate_query && !binding.aggregates.is_empty() {
+                    return Err(unsupported("aggregate in ORDER BY only"));
+                }
+                if aggregate_query && binding.bare_column {
+                    return Err(unsupported("bare column in aggregate query"));
                 }
                 let one = [vec![]];
                 let input = if table.is_some() {
@@ -306,14 +395,31 @@ impl Database {
                 } else {
                     &one
                 };
+                let mut matches = Vec::new();
+                for row in input {
+                    if let Some(pred) = &filter
+                        && truth(&pred.eval(row)?)? != Some(true)
+                    {
+                        continue;
+                    }
+                    if aggregate_query {
+                        for agg in &mut binding.aggregates {
+                            agg.step(row)?;
+                        }
+                    } else {
+                        matches.push(row);
+                    }
+                }
+                let aggregate_row;
+                if aggregate_query {
+                    let mut values = vec![Value::Null; t.columns.len()];
+                    values.extend(binding.aggregates.into_iter().map(|agg| agg.value));
+                    aggregate_row = values;
+                    matches.push(&aggregate_row);
+                }
                 let mut result = vec![];
                 let mut seen = std::collections::BTreeSet::new();
-                for row in input {
-                    if let Some(pred) = &filter {
-                        if truth(&pred.eval(row)?)? != Some(true) {
-                            continue;
-                        }
-                    }
+                for row in matches {
                     let values = projection
                         .iter()
                         .map(|e| e.eval(row))

@@ -78,9 +78,18 @@ pub(crate) fn unsupported(feature: &str) -> Error {
     Error::Unsupported(feature.into())
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum AggregateFn {
+    Count,
+    Sum,
+    Min,
+    Max,
+}
+
 #[derive(Debug)]
 pub(crate) enum Expr {
     Literal(Value),
+    Aggregate(AggregateFn, bool, Box<Expr>),
     Column(String),
     Qualified(String, String),
     In(Box<Expr>, Vec<Expr>),
@@ -206,7 +215,29 @@ impl Parser {
             Expr::Literal(v.clone())
         } else {
             let name = self.ident()?;
-            if self.take(".") {
+            if self.take("(") {
+                let function = match name.as_str() {
+                    "count" => AggregateFn::Count,
+                    "sum" => AggregateFn::Sum,
+                    "min" => AggregateFn::Min,
+                    "max" => AggregateFn::Max,
+                    _ => return Err(unsupported("function or cast")),
+                };
+                let (distinct, arg) = if self.take("*") {
+                    if !matches!(function, AggregateFn::Count) {
+                        return Err(Error::Sql("only COUNT accepts *".into()));
+                    }
+                    (false, Expr::Literal(Value::Integer(1)))
+                } else {
+                    let distinct = self.take("distinct");
+                    if !distinct {
+                        self.take("all");
+                    }
+                    (distinct, self.expr(0)?)
+                };
+                self.need(")")?;
+                Expr::Aggregate(function, distinct, Box::new(arg))
+            } else if self.take(".") {
                 Expr::Qualified(name, self.ident()?)
             } else {
                 Expr::Column(name)

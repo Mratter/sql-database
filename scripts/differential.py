@@ -38,6 +38,22 @@ def cases(seed):
         yield f"SELECT {quantifier}{', '.join(expressions)} FROM {name} WHERE {expr(2)} ORDER BY {order}"
 
 
+    for predicate in ("1", "0", expr(2)):
+        a, b = rng.sample(cols, 2)
+        yield (f"SELECT COUNT(*), COUNT(DISTINCT q.{a}), SUM(q.{b}), "
+               f"MIN(ALL q.{a}), MAX(q.{b}) + COUNT(q.{b}) "
+               f"FROM {name} AS q WHERE {predicate}")
+        yield (f"SELECT q.{a} NOT IN (NULL, q.{b}, 0), q.{b} IN (), "
+               f"q.{a} NOT BETWEEN -2 AND 7 FROM {name} q ORDER BY 1, 2, 3")
+
+    text_table = "strings"
+    yield f"CREATE TABLE {text_table}(s TEXT)"
+    for value in rng.choices(["'two'", "'two''s'", "''", "NULL", "-7", "'009'"], k=6):
+        yield f"INSERT INTO {text_table} VALUES ({value})"
+    yield f"SELECT DISTINCT s FROM {text_table} ORDER BY s"
+    yield f"SELECT COUNT(DISTINCT s),MIN(s),MAX(s) FROM {text_table}"
+
+
 def compare(statements):
     with sqlite3.connect(":memory:") as oracle:
         expected = []
