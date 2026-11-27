@@ -1,7 +1,7 @@
 use crate::Error;
 use std::cmp::Ordering;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug)]
 pub struct Real(f64);
 
 impl Real {
@@ -38,7 +38,7 @@ impl Real {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub enum Value {
     Null,
     Integer(i64),

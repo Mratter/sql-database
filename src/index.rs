@@ -20,10 +20,11 @@ impl KeyPart {
 
 pub(super) type Entries = BTreeMap<Vec<KeyPart>, Vec<usize>>;
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub(super) struct Index {
     pub columns: Vec<(usize, bool)>,
     pub unique: bool,
+    #[serde(skip)]
     pub entries: Entries,
 }
 

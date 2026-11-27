@@ -128,7 +128,7 @@ pub(crate) enum Expr {
     IsNull(Box<Expr>, bool),
 }
 
-#[derive(Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub(crate) struct Column {
     pub name: String,
     pub ty: String,
@@ -156,6 +156,10 @@ pub(crate) enum Statement {
         filter: Option<Expr>,
         order: Vec<(Expr, bool)>,
     },
+    Update(String, Vec<(String, Expr)>, Option<Expr>),
+    Begin(bool),
+    Commit,
+    Rollback,
     Delete(String, Option<Expr>),
     Drop(String, bool),
     CreateIndex {
@@ -582,7 +586,44 @@ impl Parser {
         Ok(Statement::Create(name, columns))
     }
     fn statement(&mut self) -> Result<Statement, Error> {
-        let stmt = if self.take("create") {
+        let stmt = if self.take("begin") || self.take("start") {
+            self.take("transaction");
+            let serializable = if self.take("isolation") {
+                self.need("level")?;
+                if self.take("repeatable") {
+                    self.need("read")?;
+                    false
+                } else if self.take("snapshot") {
+                    false
+                } else {
+                    self.need("serializable")?;
+                    true
+                }
+            } else {
+                true
+            };
+            Statement::Begin(serializable)
+        } else if self.take("commit") {
+            self.take("transaction");
+            Statement::Commit
+        } else if self.take("rollback") {
+            self.take("transaction");
+            Statement::Rollback
+        } else if self.take("update") {
+            let name = self.ident()?;
+            self.need("set")?;
+            let changes = self.list(|p| {
+                let col = p.ident()?;
+                p.need("=")?;
+                Ok((col, p.expr(0)?))
+            })?;
+            let filter = if self.take("where") {
+                Some(self.expr(0)?)
+            } else {
+                None
+            };
+            Statement::Update(name, changes, filter)
+        } else if self.take("create") {
             if self.word() == "table" {
                 self.create_table()?
             } else {

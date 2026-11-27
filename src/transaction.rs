@@ -1,0 +1,250 @@
+use crate::parser::{Statement, parse};
+use crate::storage::{Files, Run, Store};
+use crate::{Database, Error, QueryResult};
+use std::{
+    io,
+    path::Path,
+    sync::{Arc, Mutex},
+};
+
+#[derive(Default)]
+struct Committed {
+    db: Database,
+    epoch: u64,
+    store: Option<Store<Files>>,
+    unavailable: bool,
+}
+
+#[derive(Clone, Default)]
+pub struct Engine(Arc<Mutex<Committed>>);
+
+struct Transaction {
+    epoch: u64,
+    base: Database,
+    working: Database,
+    serializable: bool,
+    schema_write: bool,
+    failed: bool,
+}
+
+pub struct Session {
+    engine: Engine,
+    tx: Option<Transaction>,
+}
+
+impl Engine {
+    pub fn open(dir: &Path) -> io::Result<Self> {
+        let (store, db) = Store::open(Files::open(dir)?)?;
+        Ok(Self(Arc::new(Mutex::new(Committed {
+            db,
+            store: Some(store),
+            ..Default::default()
+        }))))
+    }
+    pub fn session(&self) -> Session {
+        Session {
+            engine: self.clone(),
+            tx: None,
+        }
+    }
+    fn begin(&self, serializable: bool) -> Result<Transaction, Error> {
+        let c = self.0.lock().unwrap();
+        if c.unavailable {
+            return Err(Error::Storage("database needs recovery".into()));
+        }
+        Ok(Transaction {
+            epoch: c.epoch,
+            base: c.db.clone(),
+            working: c.db.clone(),
+            serializable,
+            schema_write: false,
+            failed: false,
+        })
+    }
+    fn publish(&self, tx: Transaction) -> Result<(), Error> {
+        let mut c = self.0.lock().unwrap();
+        if c.unavailable {
+            return Err(Error::Storage("database needs recovery".into()));
+        }
+        let mut run = Run::new();
+        for (name, t) in &tx.working.tables {
+            if tx
+                .base
+                .tables
+                .get(name)
+                .is_none_or(|old| !Arc::ptr_eq(old, t))
+            {
+                run.insert(name.clone(), Some(t.clone()));
+            }
+        }
+        for name in tx.base.tables.keys() {
+            if !tx.working.tables.contains_key(name) {
+                run.insert(name.clone(), None);
+            }
+        }
+        if run.is_empty() {
+            return Ok(());
+        }
+        if c.epoch != tx.epoch {
+            if tx.serializable || tx.schema_write {
+                return Err(Error::Conflict);
+            }
+            for name in run.keys() {
+                match (tx.base.tables.get(name), c.db.tables.get(name)) {
+                    (Some(base), Some(now)) if Arc::ptr_eq(base, now) => (),
+                    (None, None) => (),
+                    _ => return Err(Error::Conflict),
+                }
+            }
+        }
+        if let Some(store) = &mut c.store
+            && let Err(e) = store.commit(&run)
+        {
+            c.unavailable = true;
+            return Err(Error::Storage(e.to_string()));
+        }
+        for (name, t) in run {
+            if let Some(t) = t {
+                c.db.tables.insert(name, t);
+            } else {
+                c.db.tables.remove(&name);
+            }
+        }
+        c.epoch += 1;
+        Ok(())
+    }
+}
+
+impl Session {
+    pub fn status(&self) -> u8 {
+        match &self.tx {
+            None => b'I',
+            Some(t) if t.failed => b'E',
+            Some(_) => b'T',
+        }
+    }
+    pub fn mark_failed(&mut self) {
+        if let Some(t) = &mut self.tx {
+            t.failed = true;
+        }
+    }
+
+    pub fn execute(&mut self, sql: &str) -> Result<Option<QueryResult>, Error> {
+        let result = parse(sql).and_then(|stmt| self.run(stmt));
+        if result.is_err() {
+            self.mark_failed();
+        }
+        result
+    }
+    fn run(&mut self, stmt: Statement) -> Result<Option<QueryResult>, Error> {
+        match stmt {
+            Statement::Rollback => {
+                self.tx = None;
+                Ok(None)
+            }
+            Statement::Commit => {
+                if let Some(tx) = self.tx.take()
+                    && !tx.failed
+                {
+                    self.engine.publish(tx)?;
+                }
+                Ok(None)
+            }
+            _ if self.tx.as_ref().is_some_and(|t| t.failed) => Err(Error::Aborted),
+            Statement::Begin(serializable) => {
+                if self.tx.is_some() {
+                    return Err(Error::Sql("transaction already active".into()));
+                }
+                self.tx = Some(self.engine.begin(serializable)?);
+                Ok(None)
+            }
+            stmt => {
+                let auto = self.tx.is_none();
+                if auto {
+                    self.tx = Some(self.engine.begin(true)?);
+                }
+                let tx = self.tx.as_mut().unwrap();
+                tx.schema_write |= matches!(
+                    stmt,
+                    Statement::Create(..)
+                        | Statement::Drop(..)
+                        | Statement::CreateIndex { .. }
+                        | Statement::DropIndex(..)
+                );
+                let result = tx.working.execute_statement(stmt);
+                if auto {
+                    let tx = self.tx.take().unwrap();
+                    if result.is_ok() {
+                        self.engine.publish(tx)?;
+                    }
+                }
+                result
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Value;
+    fn count(s: &mut Session, table: &str) -> i64 {
+        let rows = s
+            .execute(&format!("select count(*) from {table} where x>0"))
+            .unwrap()
+            .unwrap()
+            .rows;
+        let Value::Integer(n) = rows[0][0] else {
+            panic!()
+        };
+        n
+    }
+    #[test]
+    fn dirty_reads_phantoms_nonrepeatable_reads_and_lost_updates() {
+        let engine = Engine::default();
+        let (mut a, mut b) = (engine.session(), engine.session());
+        a.execute("create table t(x)").unwrap();
+        a.execute("begin isolation level repeatable read").unwrap();
+        b.execute("begin").unwrap();
+        b.execute("insert into t values(1)").unwrap();
+        assert_eq!(count(&mut a, "t"), 0);
+        b.execute("commit").unwrap();
+        assert_eq!(count(&mut a, "t"), 0);
+        a.execute("insert into t values(2)").unwrap();
+        assert_eq!(a.execute("commit"), Err(Error::Conflict));
+        a.execute("begin").unwrap();
+        b.execute("update t set x=0").unwrap();
+        assert_eq!(count(&mut a, "t"), 1);
+        a.execute("rollback").unwrap();
+        assert_eq!(count(&mut a, "t"), 0);
+    }
+    #[test]
+    fn serializable_prevents_cross_table_write_skew() {
+        for (begin, conflict) in [("begin", true), ("begin isolation level snapshot", false)] {
+            let engine = Engine::default();
+            let (mut a, mut b) = (engine.session(), engine.session());
+            for t in ["a", "b"] {
+                a.execute(&format!("create table {t}(x)")).unwrap();
+                a.execute(&format!("insert into {t} values(1)")).unwrap();
+            }
+            a.execute(begin).unwrap();
+            b.execute(begin).unwrap();
+            assert_eq!(count(&mut a, "b"), 1);
+            assert_eq!(count(&mut b, "a"), 1);
+            a.execute("delete from a").unwrap();
+            b.execute("delete from b").unwrap();
+            a.execute("commit").unwrap();
+            assert_eq!(b.execute("commit") == Err(Error::Conflict), conflict);
+        }
+    }
+    #[test]
+    fn aborted_transaction_discards_earlier_writes() {
+        let mut s = Engine::default().session();
+        s.execute("begin").unwrap();
+        s.execute("create table t(id integer primary key)").unwrap();
+        assert!(s.execute("insert into t values(1),(1)").is_err());
+        assert_eq!(s.execute("select 1"), Err(Error::Aborted));
+        s.execute("commit").unwrap();
+        assert!(s.execute("select * from t").is_err());
+    }
+}

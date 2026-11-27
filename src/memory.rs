@@ -2,21 +2,43 @@ use crate::index::Index;
 use crate::parser::{AggregateFn, Column, Expr, InsertSource, Join, Statement, parse, unsupported};
 use crate::{Error, QueryResult, Rows, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 fn sql(message: &str) -> Error {
     Error::Sql(message.into())
 }
 
-#[derive(Clone, Default)]
-struct Table {
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+pub(crate) struct Table {
     columns: Vec<Column>,
+    #[serde(skip)]
     qualifiers: Vec<String>,
+    #[serde(skip)]
     keys: BTreeSet<i64>,
     indexes: BTreeMap<String, Index>,
     rows: Rows,
 }
 
 impl Table {
+    pub(crate) fn rebuild(&mut self) -> Result<(), Error> {
+        self.keys.clear();
+        if let Some(slot) = self.columns.iter().position(|c| c.primary_key) {
+            for row in &self.rows {
+                let Some(Value::Integer(id)) = row.get(slot) else {
+                    return Err(sql("invalid stored primary key"));
+                };
+                if !self.keys.insert(*id) {
+                    return Err(sql("duplicate stored primary key"));
+                }
+            }
+        }
+        for index in self.indexes.values_mut() {
+            index.entries.clear();
+            index.entries = index.stage(&self.rows, 0)?;
+        }
+        Ok(())
+    }
+
     fn lookup(&self, filter: &Bound) -> Option<&[usize]> {
         let Bound::Binary(op, left, right) = filter else {
             return None;
@@ -523,7 +545,7 @@ fn store(ty: &str, v: Value) -> Result<Value, Error> {
 
 #[derive(Clone, Default)]
 pub struct Database {
-    tables: BTreeMap<String, Table>,
+    pub(crate) tables: BTreeMap<String, Arc<Table>>,
 }
 
 impl Database {
@@ -535,7 +557,10 @@ impl Database {
         self.execute_statement(parse(query)?)
     }
 
-    fn execute_statement(&mut self, stmt: Statement) -> Result<Option<QueryResult>, Error> {
+    pub(crate) fn execute_statement(
+        &mut self,
+        stmt: Statement,
+    ) -> Result<Option<QueryResult>, Error> {
         let constant = Table::default();
         match stmt {
             Statement::Create(name, columns) => {
@@ -552,18 +577,48 @@ impl Database {
                 }
                 self.tables.insert(
                     name,
-                    Table {
+                    Arc::new(Table {
                         columns,
                         ..Table::default()
-                    },
+                    }),
                 );
+            }
+            Statement::Begin(_) | Statement::Commit | Statement::Rollback => {
+                return Err(unsupported("transaction requires a session"));
+            }
+            Statement::Update(name, changes, filter) => {
+                let table = self.tables.get(&name).ok_or_else(|| sql("unknown table"))?;
+                let filter = filter
+                    .map(|e| e.bind_scalar(self, table, Some(&name)))
+                    .transpose()?;
+                let changes = changes
+                    .into_iter()
+                    .map(|(c, e)| Ok((table.slot(&c)?, e.bind_scalar(self, table, Some(&name))?)))
+                    .collect::<Result<Vec<_>, Error>>()?;
+                let mut next = (**table).clone();
+                for row in &mut next.rows {
+                    if let Some(p) = &filter
+                        && truth(&p.eval(row)?)? != Some(true)
+                    {
+                        continue;
+                    }
+                    let values = changes
+                        .iter()
+                        .map(|(slot, e)| store(&next.columns[*slot].ty, e.eval(row)?))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    for ((slot, _), v) in changes.iter().zip(values) {
+                        row[*slot] = v;
+                    }
+                }
+                next.rebuild()?;
+                self.tables.insert(name, Arc::new(next));
             }
             Statement::Delete(name, filter) => {
                 let table = self.tables.get(&name).ok_or_else(|| sql("unknown table"))?;
                 let predicate = filter
                     .map(|e| e.bind_scalar(self, table, Some(&name)))
                     .transpose()?;
-                let table = self.tables.get_mut(&name).unwrap();
+                let table = Arc::make_mut(self.tables.get_mut(&name).unwrap());
                 let mut positions = Vec::with_capacity(table.rows.len());
                 let mut next = 0;
                 for row in &table.rows {
@@ -614,6 +669,7 @@ impl Database {
                 let t = self
                     .tables
                     .get_mut(&table)
+                    .map(Arc::make_mut)
                     .ok_or_else(|| sql("unknown table"))?;
                 let specs = columns
                     .into_iter()
@@ -628,11 +684,10 @@ impl Database {
                 t.indexes.insert(name, index);
             }
             Statement::DropIndex(name, if_exists) => {
-                if !self
-                    .tables
-                    .values_mut()
-                    .any(|t| t.indexes.remove(&name).is_some())
-                    && !if_exists
+                if !self.tables.values_mut().any(|t| {
+                    t.indexes.contains_key(&name)
+                        && Arc::make_mut(t).indexes.remove(&name).is_some()
+                }) && !if_exists
                 {
                     return Err(sql("unknown index"));
                 }
@@ -660,6 +715,7 @@ impl Database {
                 let t = self
                     .tables
                     .get_mut(&name)
+                    .map(Arc::make_mut)
                     .ok_or_else(|| sql("unknown table"))?;
                 let slots = match columns {
                     Some(cols) => cols

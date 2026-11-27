@@ -1,5 +1,8 @@
 #[derive(Debug, PartialEq)]
 pub enum Error {
+    Conflict,
+    Aborted,
+    Storage(String),
     Unsupported(String),
     Sql(String),
 }
@@ -18,7 +21,10 @@ pub struct QueryResult {
 mod index;
 mod memory;
 mod parser;
+mod storage;
+mod transaction;
 pub use memory::Database;
+pub use transaction::{Engine, Session};
 
 #[cfg(test)]
 mod tests {

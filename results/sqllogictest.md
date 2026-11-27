@@ -1,7 +1,10 @@
-| Family | Passed | Failed | Skipped | Total |
+| Records | Passed | Failed | Skipped | Total |
 | --- | ---: | ---: | ---: | ---: |
-| evidence | 115 | 0 | 379 | 494 |
-| index | 1870221 | 0 | 244041 | 2114262 |
-| random | 3535894 | 0 | 1759357 | 5295251 |
-| select | 3475 | 0 | 7231 | 10706 |
-| ALL | 5409705 | 0 | 2011008 | 7420713 |
+| evidence | 175 | 0 | 319 | 494 |
+| index | 1961102 | 0 | 153160 | 2114262 |
+| random | 3867150 | 0 | 1428101 | 5295251 |
+| select | 7349 | 0 | 3357 | 10706 |
+| SQLite-applicable | 5835776 | 0 | 104103 | 5939879 |
+| MySQL-only | 0 | 0 | 1466251 | 1466251 |
+| Other dialect guards | 0 | 0 | 14583 | 14583 |
+| ALL | 5835776 | 0 | 1584937 | 7420713 |
