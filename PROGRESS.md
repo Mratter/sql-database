@@ -28,6 +28,8 @@ Raft compacts applied prefixes and transfers snapshots containing application st
 
 Each simulated five-node transactional history must complete both voter changes. The long runs go through repeated elections and compactions. Elle and Porcupine check the same archived transactions. On live clusters both tools also check SQL values and intervals recorded at concurrent client connections. Its packaged checker needs the full Temurin JDK because the smaller runtime omits the random-generator provider. The fetcher publishes the runtime directory after extraction so concurrent checks can share it.
 
+The final full check completed every judge and returned the strict corpus failure. Two complete simulator campaigns produced identical compressed histories. The verdict report includes their SHA-256. The live benchmark reran each cluster with logged reads as a control and recorded host load alongside journal sync times. The named indexes and individual planner controls are in the raw workload report. [Benchmark tables](BENCHMARKS.md) and [transaction verdicts](results/transactions.json)
+
 ## Downloads this session
 
 Before the bandwidth amendment, the Elle CLI release archive used 35,244,818 bytes. A Temurin runtime archive used 49,108,427 bytes but lacked `jdk.random`. The full JDK archive is 205,447,663 bytes. Two bootstrap processes fetched that JDK concurrently before installation was serialized. These sizes are archive lengths, not network traffic measurements. All three archives are in the ignored vendor directory. The checker now reuses the installed JDK or its verified local archive.

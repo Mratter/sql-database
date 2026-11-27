@@ -44,12 +44,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_returnflag,\n    l_linestatus,\n    sum(l_quantity) AS sum_qty,\n    sum(l_extendedprice) AS sum_base_price,\n    sum(l_extendedprice * (1 - l_discount)) AS sum_disc_price,\n    sum(l_extendedprice * (1 - l_discount) * (1 + l_tax)) AS sum_charge,\n    avg(l_quantity) AS avg_qty,\n    avg(l_extendedprice) AS avg_price,\n    avg(l_discount) AS avg_disc,\n    count(*) AS count_order\nFROM\n    lineitem\nWHERE\n    l_shipdate <= date('1998-09-02')\nGROUP BY\n    l_returnflag,\n    l_linestatus\nORDER BY\n    l_returnflag,\n    l_linestatus;\n",
-        "sqlite_ms": 686.359,
-        "duckdb_ms": 37.756,
+        "sqlite_ms": 713.442,
+        "duckdb_ms": 51.171,
         "sqlite_matches_duckdb": true,
         "query": 1,
         "sql_sha256": "8aefe77a1c97459bc69acbbcdaf3b8637d8ea22dfc3ac7be732d4446da83b69b",
-        "ms": 502.291,
+        "ms": 525.932,
         "passed": true,
         "expected": [
           [
@@ -165,12 +165,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_acctbal,\n    s_name,\n    n_name,\n    p_partkey,\n    p_mfgr,\n    s_address,\n    s_phone,\n    s_comment\nFROM\n    part,\n    supplier,\n    partsupp,\n    nation,\n    region\nWHERE\n    p_partkey = ps_partkey\n    AND s_suppkey = ps_suppkey\n    AND p_size = 15\n    AND p_type LIKE '%BRASS'\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'EUROPE'\n    AND ps_supplycost = (\n        SELECT\n            min(ps_supplycost)\n        FROM\n            partsupp,\n            supplier,\n            nation,\n            region\n        WHERE\n            p_partkey = ps_partkey\n            AND s_suppkey = ps_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_regionkey = r_regionkey\n            AND r_name = 'EUROPE')\nORDER BY\n    s_acctbal DESC,\n    n_name,\n    s_name,\n    p_partkey\nLIMIT 100;\n",
-        "sqlite_ms": 20.373,
-        "duckdb_ms": 73.341,
+        "sqlite_ms": 15.359,
+        "duckdb_ms": 16.022,
         "sqlite_matches_duckdb": true,
         "query": 2,
         "sql_sha256": "a2219893f952dd2a2586ab297d909ec2d440faabb5e692f24880158aa6877344",
-        "ms": 34.812,
+        "ms": 37.609,
         "passed": true,
         "expected": [
           [
@@ -1069,12 +1069,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    l_orderkey,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    o_orderdate,\n    o_shippriority\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    c_mktsegment = 'BUILDING'\n    AND c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate < date('1995-03-15')\n    AND l_shipdate > date('1995-03-15')\nGROUP BY\n    l_orderkey,\n    o_orderdate,\n    o_shippriority\nORDER BY\n    revenue DESC,\n    o_orderdate\nLIMIT 10;\n",
-        "sqlite_ms": 54.229,
-        "duckdb_ms": 47.732,
+        "sqlite_ms": 53.49,
+        "duckdb_ms": 10.178,
         "sqlite_matches_duckdb": true,
         "query": 3,
         "sql_sha256": "1f120d790d4914652cbf3fbc0fa28ed6573e4adee61ae7164a8c3d99b7c6b7fe",
-        "ms": 603.307,
+        "ms": 642.103,
         "passed": true,
         "expected": [
           [
@@ -1210,12 +1210,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_orderpriority,\n    count(*) AS order_count\nFROM\n    orders\nWHERE\n    o_orderdate >= date('1993-07-01')\n    AND o_orderdate < date('1993-10-01')\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem\n        WHERE\n            l_orderkey = o_orderkey\n            AND l_commitdate < l_receiptdate)\nGROUP BY\n    o_orderpriority\nORDER BY\n    o_orderpriority;\n",
-        "sqlite_ms": 14.756,
-        "duckdb_ms": 34.21,
+        "sqlite_ms": 14.601,
+        "duckdb_ms": 20.191,
         "sqlite_matches_duckdb": true,
         "query": 4,
         "sql_sha256": "2a2be89752fc917bc71e1a59168ead9d00d40c40ea0bbe646206e414b372f888",
-        "ms": 254.117,
+        "ms": 268.382,
         "passed": true,
         "expected": [
           [
@@ -1276,12 +1276,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    n_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    customer,\n    orders,\n    lineitem,\n    supplier,\n    nation,\n    region\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND l_suppkey = s_suppkey\n    AND c_nationkey = s_nationkey\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'ASIA'\n    AND o_orderdate >= date('1994-01-01')\n    AND o_orderdate < date('1995-01-01')\nGROUP BY\n    n_name\nORDER BY\n    revenue DESC;\n",
-        "sqlite_ms": 232.496,
-        "duckdb_ms": 9.235,
+        "sqlite_ms": 265.131,
+        "duckdb_ms": 13.4,
         "sqlite_matches_duckdb": true,
         "query": 5,
         "sql_sha256": "495def7debb02ab1def31da07fbc88b4796813b754832ce15d54a35dcb104577",
-        "ms": 1205.14,
+        "ms": 1436.923,
         "passed": true,
         "expected": [
           [
@@ -1336,12 +1336,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * l_discount) AS revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date('1994-01-01')\n    AND l_shipdate < date('1995-01-01')\n    AND l_discount BETWEEN 0.05\n    AND 0.07\n    AND l_quantity < 24;\n",
-        "sqlite_ms": 46.68,
-        "duckdb_ms": 2.677,
+        "sqlite_ms": 48.924,
+        "duckdb_ms": 3.075,
         "sqlite_matches_duckdb": true,
         "query": 6,
         "sql_sha256": "3638535fb92a6026b3359a2ad9e6ed7da9ad9080152513e6fd3818d1a853c29f",
-        "ms": 214.058,
+        "ms": 219.357,
         "passed": true,
         "expected": [
           [
@@ -1363,12 +1363,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    supp_nation,\n    cust_nation,\n    l_year,\n    sum(volume) AS revenue\nFROM (\n    SELECT\n        n1.n_name AS supp_nation,\n        n2.n_name AS cust_nation,\n        CAST(strftime('%Y',l_shipdate) AS integer) AS l_year,\n        l_extendedprice * (1 - l_discount) AS volume\n    FROM\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2\n    WHERE\n        s_suppkey = l_suppkey\n        AND o_orderkey = l_orderkey\n        AND c_custkey = o_custkey\n        AND s_nationkey = n1.n_nationkey\n        AND c_nationkey = n2.n_nationkey\n        AND ((n1.n_name = 'FRANCE'\n                AND n2.n_name = 'GERMANY')\n            OR (n1.n_name = 'GERMANY'\n                AND n2.n_name = 'FRANCE'))\n        AND l_shipdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')) AS shipping\nGROUP BY\n    supp_nation,\n    cust_nation,\n    l_year\nORDER BY\n    supp_nation,\n    cust_nation,\n    l_year;\n",
-        "sqlite_ms": 34.914,
-        "duckdb_ms": 30.999,
+        "sqlite_ms": 36.608,
+        "duckdb_ms": 11.129,
         "sqlite_matches_duckdb": true,
         "query": 7,
         "sql_sha256": "5e8077121a42ca8ebf5ff54e5842a614e839da945b0331e3b63d9ccad2361201",
-        "ms": 627.233,
+        "ms": 649.644,
         "passed": true,
         "expected": [
           [
@@ -1432,12 +1432,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_year,\n    sum(\n        CASE WHEN nation = 'BRAZIL' THEN\n            volume\n        ELSE\n            0\n        END) / sum(volume) AS mkt_share\nFROM (\n    SELECT\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) AS volume,\n        n2.n_name AS nation\n    FROM\n        part,\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2,\n        region\n    WHERE\n        p_partkey = l_partkey\n        AND s_suppkey = l_suppkey\n        AND l_orderkey = o_orderkey\n        AND o_custkey = c_custkey\n        AND c_nationkey = n1.n_nationkey\n        AND n1.n_regionkey = r_regionkey\n        AND r_name = 'AMERICA'\n        AND s_nationkey = n2.n_nationkey\n        AND o_orderdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')\n        AND p_type = 'ECONOMY ANODIZED STEEL') AS all_nations\nGROUP BY\n    o_year\nORDER BY\n    o_year;\n",
-        "sqlite_ms": 999.15,
-        "duckdb_ms": 8.781,
+        "sqlite_ms": 1185.328,
+        "duckdb_ms": 14.444,
         "sqlite_matches_duckdb": true,
         "query": 8,
         "sql_sha256": "948338f54b97a2c49aea15f8c4d609ecf244d00ad7754edcea60b4748504a1ce",
-        "ms": 239.359,
+        "ms": 259.464,
         "passed": true,
         "expected": [
           [
@@ -1469,12 +1469,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    nation,\n    o_year,\n    sum(amount) AS sum_profit\nFROM (\n    SELECT\n        n_name AS nation,\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) - ps_supplycost * l_quantity AS amount\n    FROM\n        part,\n        supplier,\n        lineitem,\n        partsupp,\n        orders,\n        nation\n    WHERE\n        s_suppkey = l_suppkey\n        AND ps_suppkey = l_suppkey\n        AND ps_partkey = l_partkey\n        AND p_partkey = l_partkey\n        AND o_orderkey = l_orderkey\n        AND s_nationkey = n_nationkey\n        AND p_name LIKE '%green%') AS profit\nGROUP BY\n    nation,\n    o_year\nORDER BY\n    nation,\n    o_year DESC;\n",
-        "sqlite_ms": 509.503,
-        "duckdb_ms": 30.901,
+        "sqlite_ms": 575.444,
+        "duckdb_ms": 18.814,
         "sqlite_matches_duckdb": true,
         "query": 9,
         "sql_sha256": "af90ccbe30ece396209e6627c10c0086ed54208100357922ee404de8bb867e56",
-        "ms": 1015.699,
+        "ms": 1051.967,
         "passed": true,
         "expected": [
           [
@@ -3244,12 +3244,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_custkey,\n    c_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    c_acctbal,\n    n_name,\n    c_address,\n    c_phone,\n    c_comment\nFROM\n    customer,\n    orders,\n    lineitem,\n    nation\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate >= date('1993-10-01')\n    AND o_orderdate < date('1994-01-01')\n    AND l_returnflag = 'R'\n    AND c_nationkey = n_nationkey\nGROUP BY\n    c_custkey,\n    c_name,\n    c_acctbal,\n    c_phone,\n    n_name,\n    c_address,\n    c_comment\nORDER BY\n    revenue DESC\nLIMIT 20;\n",
-        "sqlite_ms": 122.6,
-        "duckdb_ms": 41.122,
+        "sqlite_ms": 122.512,
+        "duckdb_ms": 25.455,
         "sqlite_matches_duckdb": true,
         "query": 10,
         "sql_sha256": "0b48b00cffa3776b32e67e9041191dea25095e2a952ee5251990b9c8585031ed",
-        "ms": 583.749,
+        "ms": 589.382,
         "passed": true,
         "expected": [
           [
@@ -3667,12 +3667,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    ps_partkey,\n    sum(ps_supplycost * ps_availqty) AS value\nFROM\n    partsupp,\n    supplier,\n    nation\nWHERE\n    ps_suppkey = s_suppkey\n    AND s_nationkey = n_nationkey\n    AND n_name = 'GERMANY'\nGROUP BY\n    ps_partkey\nHAVING\n    sum(ps_supplycost * ps_availqty) > (\n        SELECT\n            sum(ps_supplycost * ps_availqty) * 0.0001000000\n        FROM\n            partsupp,\n            supplier,\n            nation\n        WHERE\n            ps_suppkey = s_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_name = 'GERMANY')\nORDER BY\n    value DESC;\n",
-        "sqlite_ms": 5.648,
-        "duckdb_ms": 9.445,
+        "sqlite_ms": 5.723,
+        "duckdb_ms": 9.898,
         "sqlite_matches_duckdb": true,
         "query": 11,
         "sql_sha256": "f313c766fac507c1204fb6f2bacd35719a61a11c0f69601302555150dddeda78",
-        "ms": 27.03,
+        "ms": 29.351,
         "passed": true,
         "expected": [
           [
@@ -24017,12 +24017,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_shipmode,\n    sum(\n        CASE WHEN o_orderpriority = '1-URGENT'\n            OR o_orderpriority = '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS high_line_count,\n    sum(\n        CASE WHEN o_orderpriority <> '1-URGENT'\n            AND o_orderpriority <> '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS low_line_count\nFROM\n    orders,\n    lineitem\nWHERE\n    o_orderkey = l_orderkey\n    AND l_shipmode IN ('MAIL', 'SHIP')\n    AND l_commitdate < l_receiptdate\n    AND l_shipdate < l_commitdate\n    AND l_receiptdate >= date('1994-01-01')\n    AND l_receiptdate < date('1995-01-01')\nGROUP BY\n    l_shipmode\nORDER BY\n    l_shipmode;\n",
-        "sqlite_ms": 58.205,
-        "duckdb_ms": 9.579,
+        "sqlite_ms": 60.62,
+        "duckdb_ms": 10.047,
         "sqlite_matches_duckdb": true,
         "query": 12,
         "sql_sha256": "3814c9f4b7a476ee894c477d43cedb299603b1ed0f5315790d52839c8da355bf",
-        "ms": 521.519,
+        "ms": 613.637,
         "passed": true,
         "expected": [
           [
@@ -24058,12 +24058,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    c_count,\n    count(*) AS custdist\nFROM (\n    SELECT\n        c_custkey,\n        count(o_orderkey) AS c_count\n    FROM\n        customer\n    LEFT OUTER JOIN orders ON c_custkey = o_custkey\n    AND o_comment NOT LIKE '%special%requests%'\nGROUP BY\n    c_custkey) AS c_orders\nGROUP BY\n    c_count\nORDER BY\n    custdist DESC,\n    c_count DESC;\n",
-        "sqlite_ms": 107.065,
-        "duckdb_ms": 15.223,
+        "sqlite_ms": 107.477,
+        "duckdb_ms": 15.943,
         "sqlite_matches_duckdb": true,
         "query": 13,
         "sql_sha256": "4a4a0b2c5646b2cad8f220a8f4b73ccb9f0acd45542353d63c18a69227bc20a3",
-        "ms": 393.753,
+        "ms": 385.609,
         "passed": true,
         "expected": [
           [
@@ -24375,12 +24375,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    100.00 * sum(\n        CASE WHEN p_type LIKE 'PROMO%' THEN\n            l_extendedprice * (1 - l_discount)\n        ELSE\n            0\n        END) / sum(l_extendedprice * (1 - l_discount)) AS promo_revenue\nFROM\n    lineitem,\n    part\nWHERE\n    l_partkey = p_partkey\n    AND l_shipdate >= date('1995-09-01')\n    AND l_shipdate < date('1995-10-01');\n",
-        "sqlite_ms": 424.975,
-        "duckdb_ms": 3.675,
+        "sqlite_ms": 429.477,
+        "duckdb_ms": 4.001,
         "sqlite_matches_duckdb": true,
         "query": 14,
         "sql_sha256": "e7ec7960a4c49219fc76dc03495a1530aeb30c796413dd1dc9d501b86934f222",
-        "ms": 469.221,
+        "ms": 490.816,
         "passed": true,
         "expected": [
           [
@@ -24402,12 +24402,12 @@
           "Sort"
         ],
         "sqlite_sql": "WITH revenue AS (\n    SELECT\n        l_suppkey AS supplier_no,\n        sum(l_extendedprice * (1 - l_discount)) AS total_revenue\n    FROM\n        lineitem\n    WHERE\n        l_shipdate >= date('1996-01-01')\n      AND l_shipdate < date('1996-04-01')\n    GROUP BY\n        supplier_no\n)\nSELECT\n    s_suppkey,\n    s_name,\n    s_address,\n    s_phone,\n    total_revenue\nFROM\n    supplier,\n    revenue\nWHERE\n    s_suppkey = supplier_no\n    AND total_revenue = (\n        SELECT\n            max(total_revenue)\n        FROM revenue)\nORDER BY\n    s_suppkey;\n",
-        "sqlite_ms": 359.437,
-        "duckdb_ms": 3.716,
+        "sqlite_ms": 399.529,
+        "duckdb_ms": 3.602,
         "sqlite_matches_duckdb": true,
         "query": 15,
         "sql_sha256": "1cb57383eeff60261a1b4b2a141c71d8672729d743a7dfa74d9a4bcaf69c44d4",
-        "ms": 166.216,
+        "ms": 169.978,
         "passed": true,
         "expected": [
           [
@@ -24438,12 +24438,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    p_brand,\n    p_type,\n    p_size,\n    count(DISTINCT ps_suppkey) AS supplier_cnt\nFROM\n    partsupp,\n    part\nWHERE\n    p_partkey = ps_partkey\n    AND p_brand <> 'Brand#45'\n    AND p_type NOT LIKE 'MEDIUM POLISHED%'\n    AND p_size IN (49, 14, 23, 45, 19, 3, 36, 9)\n    AND ps_suppkey NOT IN (\n        SELECT\n            s_suppkey\n        FROM\n            supplier\n        WHERE\n            s_comment LIKE '%Customer%Complaints%')\nGROUP BY\n    p_brand,\n    p_type,\n    p_size\nORDER BY\n    supplier_cnt DESC,\n    p_brand,\n    p_type,\n    p_size;\n",
-        "sqlite_ms": 16.556,
-        "duckdb_ms": 8.063,
+        "sqlite_ms": 17.528,
+        "duckdb_ms": 8.281,
         "sqlite_matches_duckdb": true,
         "query": 16,
         "sql_sha256": "45085e7672cb1500e625e048156fc55369e7a9bc91fd3647c3f7735a870c3ef8",
-        "ms": 39.998,
+        "ms": 64.249,
         "passed": true,
         "expected": [
           [
@@ -57603,12 +57603,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice) / 7.0 AS avg_yearly\nFROM\n    lineitem,\n    part\nWHERE\n    p_partkey = l_partkey\n    AND p_brand = 'Brand#23'\n    AND p_container = 'MED BOX'\n    AND l_quantity < (\n        SELECT\n            0.2 * avg(l_quantity)\n        FROM\n            lineitem\n        WHERE\n            l_partkey = p_partkey);\n",
-        "sqlite_ms": 5.684,
-        "duckdb_ms": 26.896,
+        "sqlite_ms": 3.631,
+        "duckdb_ms": 7.554,
         "sqlite_matches_duckdb": true,
         "query": 17,
         "sql_sha256": "dfc7f00ac8a500c2ac2735b05b41b462bbe4af9ce7cd6c37e42d1bb9df4a02e1",
-        "ms": 103.151,
+        "ms": 127.855,
         "passed": true,
         "expected": [
           [
@@ -57633,12 +57633,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice,\n    sum(l_quantity)\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    o_orderkey IN (\n        SELECT\n            l_orderkey\n        FROM\n            lineitem\n        GROUP BY\n            l_orderkey\n        HAVING\n            sum(l_quantity) > 300)\n    AND c_custkey = o_custkey\n    AND o_orderkey = l_orderkey\nGROUP BY\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice\nORDER BY\n    o_totalprice DESC,\n    o_orderdate\nLIMIT 100;\n",
-        "sqlite_ms": 82.59,
-        "duckdb_ms": 12.438,
+        "sqlite_ms": 84.867,
+        "duckdb_ms": 13.179,
         "sqlite_matches_duckdb": true,
         "query": 18,
         "sql_sha256": "8c5076061727d974f96708f0da930fc58843eac297a80c7ad658d64d152a19bb",
-        "ms": 560.39,
+        "ms": 566.119,
         "passed": true,
         "expected": [
           [
@@ -57734,12 +57734,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    lineitem,\n    part\nWHERE (p_partkey = l_partkey\n    AND p_brand = 'Brand#12'\n    AND p_container IN ('SM CASE', 'SM BOX', 'SM PACK', 'SM PKG')\n    AND l_quantity >= 1\n    AND l_quantity <= 1 + 10\n    AND p_size BETWEEN 1 AND 5\n    AND l_shipmode IN ('AIR', 'AIR REG')\n    AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#23'\n        AND p_container IN ('MED BAG', 'MED BOX', 'MED PKG', 'MED PACK')\n        AND l_quantity >= 10\n        AND l_quantity <= 10 + 10\n        AND p_size BETWEEN 1 AND 10\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#34'\n        AND p_container IN ('LG CASE', 'LG BOX', 'LG PACK', 'LG PKG')\n        AND l_quantity >= 20\n        AND l_quantity <= 20 + 10\n        AND p_size BETWEEN 1 AND 15\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON');\n",
-        "sqlite_ms": 2.12,
-        "duckdb_ms": 13.344,
+        "sqlite_ms": 2.167,
+        "duckdb_ms": 14.347,
         "sqlite_matches_duckdb": true,
         "query": 19,
         "sql_sha256": "341f97d1f74deb30aca2a8b0ee849772a3b0e098a06cf12266c63573cb985478",
-        "ms": 1432.255,
+        "ms": 1439.543,
         "passed": true,
         "expected": [
           [
@@ -57761,12 +57761,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    s_address\nFROM\n    supplier,\n    nation\nWHERE\n    s_suppkey IN (\n        SELECT\n            ps_suppkey\n        FROM\n            partsupp\n        WHERE\n            ps_partkey IN (\n                SELECT\n                    p_partkey\n                FROM\n                    part\n                WHERE\n                    p_name LIKE 'forest%')\n                AND ps_availqty > (\n                    SELECT\n                        0.5 * sum(l_quantity)\n                    FROM\n                        lineitem\n                    WHERE\n                        l_partkey = ps_partkey\n                        AND l_suppkey = ps_suppkey\n                        AND l_shipdate >= date('1994-01-01')\n                        AND l_shipdate < date('1995-01-01')))\n            AND s_nationkey = n_nationkey\n            AND n_name = 'CANADA'\n        ORDER BY\n            s_name;\n",
-        "sqlite_ms": 9.492,
-        "duckdb_ms": 8.264,
+        "sqlite_ms": 9.208,
+        "duckdb_ms": 8.134,
         "sqlite_matches_duckdb": true,
         "query": 20,
         "sql_sha256": "fa96ad5cb897bf31ec9b96a6b2a0d1f7132e71e2f481321e6db16628bc3e5fd5",
-        "ms": 301.859,
+        "ms": 306.533,
         "passed": true,
         "expected": [
           [
@@ -57858,12 +57858,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    count(*) AS numwait\nFROM\n    supplier,\n    lineitem l1,\n    orders,\n    nation\nWHERE\n    s_suppkey = l1.l_suppkey\n    AND o_orderkey = l1.l_orderkey\n    AND o_orderstatus = 'F'\n    AND l1.l_receiptdate > l1.l_commitdate\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l2\n        WHERE\n            l2.l_orderkey = l1.l_orderkey\n            AND l2.l_suppkey <> l1.l_suppkey)\n    AND NOT EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l3\n        WHERE\n            l3.l_orderkey = l1.l_orderkey\n            AND l3.l_suppkey <> l1.l_suppkey\n            AND l3.l_receiptdate > l3.l_commitdate)\n    AND s_nationkey = n_nationkey\n    AND n_name = 'SAUDI ARABIA'\nGROUP BY\n    s_name\nORDER BY\n    numwait DESC,\n    s_name\nLIMIT 100;\n",
-        "sqlite_ms": 43.715,
-        "duckdb_ms": 21.307,
+        "sqlite_ms": 49.574,
+        "duckdb_ms": 22.97,
         "sqlite_matches_duckdb": true,
         "query": 21,
         "sql_sha256": "b29463f30a64e45a795047ee6e557e6c3c1f01fc612acc997873594048e74b59",
-        "ms": 939.98,
+        "ms": 973.569,
         "passed": true,
         "expected": [
           [
@@ -58255,12 +58255,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    cntrycode,\n    count(*) AS numcust,\n    sum(c_acctbal) AS totacctbal\nFROM (\n    SELECT\n        substr(c_phone,1,2) AS cntrycode,\n        c_acctbal\n    FROM\n        customer\n    WHERE\n        substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17')\n        AND c_acctbal > (\n            SELECT\n                avg(c_acctbal)\n            FROM\n                customer\n            WHERE\n                c_acctbal > 0.00\n                AND substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17'))\n            AND NOT EXISTS (\n                SELECT\n                    *\n                FROM\n                    orders\n                WHERE\n                    o_custkey = c_custkey)) AS custsale\nGROUP BY\n    cntrycode\nORDER BY\n    cntrycode;\n",
-        "sqlite_ms": 4.062,
-        "duckdb_ms": 6.73,
+        "sqlite_ms": 6.841,
+        "duckdb_ms": 979.08,
         "sqlite_matches_duckdb": true,
         "query": 22,
         "sql_sha256": "d8ed6332e75f9193391000ba071e17adcf735a2d99c5a4da0f7c13d695ccbd42",
-        "ms": 76.334,
+        "ms": 57.789,
         "passed": true,
         "expected": [
           [
@@ -58387,12 +58387,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_returnflag,\n    l_linestatus,\n    sum(l_quantity) AS sum_qty,\n    sum(l_extendedprice) AS sum_base_price,\n    sum(l_extendedprice * (1 - l_discount)) AS sum_disc_price,\n    sum(l_extendedprice * (1 - l_discount) * (1 + l_tax)) AS sum_charge,\n    avg(l_quantity) AS avg_qty,\n    avg(l_extendedprice) AS avg_price,\n    avg(l_discount) AS avg_disc,\n    count(*) AS count_order\nFROM\n    lineitem\nWHERE\n    l_shipdate <= date('1998-09-02')\nGROUP BY\n    l_returnflag,\n    l_linestatus\nORDER BY\n    l_returnflag,\n    l_linestatus;\n",
-        "sqlite_ms": 4.286,
-        "duckdb_ms": 1.685,
+        "sqlite_ms": 4.691,
+        "duckdb_ms": 1.633,
         "sqlite_matches_duckdb": true,
         "query": 1,
         "sql_sha256": "8aefe77a1c97459bc69acbbcdaf3b8637d8ea22dfc3ac7be732d4446da83b69b",
-        "ms": 3.204,
+        "ms": 3.219,
         "passed": true,
         "expected": [
           [
@@ -58497,9 +58497,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.949,
-          "enable_join_reordering": 2.77,
-          "enable_indexscan": 2.766
+          "enable_hashjoin": 3.054,
+          "enable_join_reordering": 2.888,
+          "enable_indexscan": 2.858
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58530,21 +58530,21 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_acctbal,\n    s_name,\n    n_name,\n    p_partkey,\n    p_mfgr,\n    s_address,\n    s_phone,\n    s_comment\nFROM\n    part,\n    supplier,\n    partsupp,\n    nation,\n    region\nWHERE\n    p_partkey = ps_partkey\n    AND s_suppkey = ps_suppkey\n    AND p_size = 15\n    AND p_type LIKE '%BRASS'\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'EUROPE'\n    AND ps_supplycost = (\n        SELECT\n            min(ps_supplycost)\n        FROM\n            partsupp,\n            supplier,\n            nation,\n            region\n        WHERE\n            p_partkey = ps_partkey\n            AND s_suppkey = ps_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_regionkey = r_regionkey\n            AND r_name = 'EUROPE')\nORDER BY\n    s_acctbal DESC,\n    n_name,\n    s_name,\n    p_partkey\nLIMIT 100;\n",
-        "sqlite_ms": 0.19,
-        "duckdb_ms": 3.961,
+        "sqlite_ms": 0.224,
+        "duckdb_ms": 4.525,
         "sqlite_matches_duckdb": true,
         "query": 2,
         "sql_sha256": "a2219893f952dd2a2586ab297d909ec2d440faabb5e692f24880158aa6877344",
-        "ms": 0.44,
+        "ms": 0.462,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.25,
-          "enable_join_reordering": 0.278,
-          "enable_indexscan": 0.273
+          "enable_hashjoin": 0.253,
+          "enable_join_reordering": 0.294,
+          "enable_indexscan": 0.284
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58586,12 +58586,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    l_orderkey,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    o_orderdate,\n    o_shippriority\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    c_mktsegment = 'BUILDING'\n    AND c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate < date('1995-03-15')\n    AND l_shipdate > date('1995-03-15')\nGROUP BY\n    l_orderkey,\n    o_orderdate,\n    o_shippriority\nORDER BY\n    revenue DESC,\n    o_orderdate\nLIMIT 10;\n",
-        "sqlite_ms": 0.366,
-        "duckdb_ms": 2.601,
+        "sqlite_ms": 0.391,
+        "duckdb_ms": 2.834,
         "sqlite_matches_duckdb": true,
         "query": 3,
         "sql_sha256": "1f120d790d4914652cbf3fbc0fa28ed6573e4adee61ae7164a8c3d99b7c6b7fe",
-        "ms": 3.125,
+        "ms": 3.386,
         "passed": true,
         "expected": [
           [
@@ -58696,9 +58696,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 104.555,
-          "enable_join_reordering": 2.896,
-          "enable_indexscan": 3.012
+          "enable_hashjoin": 116.311,
+          "enable_join_reordering": 3.008,
+          "enable_indexscan": 3.058
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58734,12 +58734,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_orderpriority,\n    count(*) AS order_count\nFROM\n    orders\nWHERE\n    o_orderdate >= date('1993-07-01')\n    AND o_orderdate < date('1993-10-01')\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem\n        WHERE\n            l_orderkey = o_orderkey\n            AND l_commitdate < l_receiptdate)\nGROUP BY\n    o_orderpriority\nORDER BY\n    o_orderpriority;\n",
-        "sqlite_ms": 0.218,
-        "duckdb_ms": 3.076,
+        "sqlite_ms": 0.219,
+        "duckdb_ms": 3.255,
         "sqlite_matches_duckdb": true,
         "query": 4,
         "sql_sha256": "2a2be89752fc917bc71e1a59168ead9d00d40c40ea0bbe646206e414b372f888",
-        "ms": 1.486,
+        "ms": 1.612,
         "passed": true,
         "expected": [
           [
@@ -58788,9 +58788,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.265,
-          "enable_join_reordering": 1.237,
-          "enable_indexscan": 10.14
+          "enable_hashjoin": 1.951,
+          "enable_join_reordering": 1.361,
+          "enable_indexscan": 10.621
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58822,21 +58822,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    n_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    customer,\n    orders,\n    lineitem,\n    supplier,\n    nation,\n    region\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND l_suppkey = s_suppkey\n    AND c_nationkey = s_nationkey\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'ASIA'\n    AND o_orderdate >= date('1994-01-01')\n    AND o_orderdate < date('1995-01-01')\nGROUP BY\n    n_name\nORDER BY\n    revenue DESC;\n",
-        "sqlite_ms": 0.286,
-        "duckdb_ms": 2.241,
+        "sqlite_ms": 0.3,
+        "duckdb_ms": 2.35,
         "sqlite_matches_duckdb": true,
         "query": 5,
         "sql_sha256": "495def7debb02ab1def31da07fbc88b4796813b754832ce15d54a35dcb104577",
-        "ms": 0.962,
+        "ms": 1.139,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.539,
-          "enable_join_reordering": 1.401,
-          "enable_indexscan": 0.828
+          "enable_hashjoin": 0.607,
+          "enable_join_reordering": 1.616,
+          "enable_indexscan": 0.896
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58877,12 +58877,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * l_discount) AS revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date('1994-01-01')\n    AND l_shipdate < date('1995-01-01')\n    AND l_discount BETWEEN 0.05\n    AND 0.07\n    AND l_quantity < 24;\n",
-        "sqlite_ms": 0.436,
-        "duckdb_ms": 0.551,
+        "sqlite_ms": 0.471,
+        "duckdb_ms": 0.771,
         "sqlite_matches_duckdb": true,
         "query": 6,
         "sql_sha256": "3638535fb92a6026b3359a2ad9e6ed7da9ad9080152513e6fd3818d1a853c29f",
-        "ms": 1.233,
+        "ms": 1.48,
         "passed": true,
         "expected": [
           [
@@ -58897,9 +58897,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.186,
-          "enable_join_reordering": 1.169,
-          "enable_indexscan": 1.168
+          "enable_hashjoin": 1.391,
+          "enable_join_reordering": 1.257,
+          "enable_indexscan": 1.252
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58923,21 +58923,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    supp_nation,\n    cust_nation,\n    l_year,\n    sum(volume) AS revenue\nFROM (\n    SELECT\n        n1.n_name AS supp_nation,\n        n2.n_name AS cust_nation,\n        CAST(strftime('%Y',l_shipdate) AS integer) AS l_year,\n        l_extendedprice * (1 - l_discount) AS volume\n    FROM\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2\n    WHERE\n        s_suppkey = l_suppkey\n        AND o_orderkey = l_orderkey\n        AND c_custkey = o_custkey\n        AND s_nationkey = n1.n_nationkey\n        AND c_nationkey = n2.n_nationkey\n        AND ((n1.n_name = 'FRANCE'\n                AND n2.n_name = 'GERMANY')\n            OR (n1.n_name = 'GERMANY'\n                AND n2.n_name = 'FRANCE'))\n        AND l_shipdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')) AS shipping\nGROUP BY\n    supp_nation,\n    cust_nation,\n    l_year\nORDER BY\n    supp_nation,\n    cust_nation,\n    l_year;\n",
-        "sqlite_ms": 0.251,
-        "duckdb_ms": 2.182,
+        "sqlite_ms": 0.389,
+        "duckdb_ms": 2.549,
         "sqlite_matches_duckdb": true,
         "query": 7,
         "sql_sha256": "5e8077121a42ca8ebf5ff54e5842a614e839da945b0331e3b63d9ccad2361201",
-        "ms": 2.99,
+        "ms": 3.65,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.764,
-          "enable_join_reordering": 4.846,
-          "enable_indexscan": 2.896
+          "enable_hashjoin": 2.901,
+          "enable_join_reordering": 5.408,
+          "enable_indexscan": 3.154
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -58964,12 +58964,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_year,\n    sum(\n        CASE WHEN nation = 'BRAZIL' THEN\n            volume\n        ELSE\n            0\n        END) / sum(volume) AS mkt_share\nFROM (\n    SELECT\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) AS volume,\n        n2.n_name AS nation\n    FROM\n        part,\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2,\n        region\n    WHERE\n        p_partkey = l_partkey\n        AND s_suppkey = l_suppkey\n        AND l_orderkey = o_orderkey\n        AND o_custkey = c_custkey\n        AND c_nationkey = n1.n_nationkey\n        AND n1.n_regionkey = r_regionkey\n        AND r_name = 'AMERICA'\n        AND s_nationkey = n2.n_nationkey\n        AND o_orderdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')\n        AND p_type = 'ECONOMY ANODIZED STEEL') AS all_nations\nGROUP BY\n    o_year\nORDER BY\n    o_year;\n",
-        "sqlite_ms": 0.332,
-        "duckdb_ms": 3.489,
+        "sqlite_ms": 0.364,
+        "duckdb_ms": 3.824,
         "sqlite_matches_duckdb": true,
         "query": 8,
         "sql_sha256": "948338f54b97a2c49aea15f8c4d609ecf244d00ad7754edcea60b4748504a1ce",
-        "ms": 1.122,
+        "ms": 1.412,
         "passed": true,
         "expected": [
           [
@@ -58994,9 +58994,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 4.968,
-          "enable_join_reordering": 1.025,
-          "enable_indexscan": 0.961
+          "enable_hashjoin": 5.452,
+          "enable_join_reordering": 1.277,
+          "enable_indexscan": 1.064
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59023,12 +59023,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    nation,\n    o_year,\n    sum(amount) AS sum_profit\nFROM (\n    SELECT\n        n_name AS nation,\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) - ps_supplycost * l_quantity AS amount\n    FROM\n        part,\n        supplier,\n        lineitem,\n        partsupp,\n        orders,\n        nation\n    WHERE\n        s_suppkey = l_suppkey\n        AND ps_suppkey = l_suppkey\n        AND ps_partkey = l_partkey\n        AND p_partkey = l_partkey\n        AND o_orderkey = l_orderkey\n        AND s_nationkey = n_nationkey\n        AND p_name LIKE '%green%') AS profit\nGROUP BY\n    nation,\n    o_year\nORDER BY\n    nation,\n    o_year DESC;\n",
-        "sqlite_ms": 0.787,
-        "duckdb_ms": 3.894,
+        "sqlite_ms": 0.862,
+        "duckdb_ms": 4.282,
         "sqlite_matches_duckdb": true,
         "query": 9,
         "sql_sha256": "af90ccbe30ece396209e6627c10c0086ed54208100357922ee404de8bb867e56",
-        "ms": 1.381,
+        "ms": 1.925,
         "passed": true,
         "expected": [
           [
@@ -59637,9 +59637,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 101.66,
-          "enable_join_reordering": 2.021,
-          "enable_indexscan": 1.21
+          "enable_hashjoin": 105.889,
+          "enable_join_reordering": 2.322,
+          "enable_indexscan": 1.271
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59670,12 +59670,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_custkey,\n    c_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    c_acctbal,\n    n_name,\n    c_address,\n    c_phone,\n    c_comment\nFROM\n    customer,\n    orders,\n    lineitem,\n    nation\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate >= date('1993-10-01')\n    AND o_orderdate < date('1994-01-01')\n    AND l_returnflag = 'R'\n    AND c_nationkey = n_nationkey\nGROUP BY\n    c_custkey,\n    c_name,\n    c_acctbal,\n    c_phone,\n    n_name,\n    c_address,\n    c_comment\nORDER BY\n    revenue DESC\nLIMIT 20;\n",
-        "sqlite_ms": 0.862,
-        "duckdb_ms": 3.983,
+        "sqlite_ms": 0.921,
+        "duckdb_ms": 3.987,
         "sqlite_matches_duckdb": true,
         "query": 10,
         "sql_sha256": "0b48b00cffa3776b32e67e9041191dea25095e2a952ee5251990b9c8585031ed",
-        "ms": 3.207,
+        "ms": 3.575,
         "passed": true,
         "expected": [
           [
@@ -60084,9 +60084,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 30.262,
-          "enable_join_reordering": 3.024,
-          "enable_indexscan": 2.926
+          "enable_hashjoin": 32.605,
+          "enable_join_reordering": 3.224,
+          "enable_indexscan": 3.14
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60127,21 +60127,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    ps_partkey,\n    sum(ps_supplycost * ps_availqty) AS value\nFROM\n    partsupp,\n    supplier,\n    nation\nWHERE\n    ps_suppkey = s_suppkey\n    AND s_nationkey = n_nationkey\n    AND n_name = 'GERMANY'\nGROUP BY\n    ps_partkey\nHAVING\n    sum(ps_supplycost * ps_availqty) > (\n        SELECT\n            sum(ps_supplycost * ps_availqty) * 0.0001000000\n        FROM\n            partsupp,\n            supplier,\n            nation\n        WHERE\n            ps_suppkey = s_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_name = 'GERMANY')\nORDER BY\n    value DESC;\n",
-        "sqlite_ms": 0.09,
-        "duckdb_ms": 1.892,
+        "sqlite_ms": 0.099,
+        "duckdb_ms": 1.675,
         "sqlite_matches_duckdb": true,
         "query": 11,
         "sql_sha256": "f313c766fac507c1204fb6f2bacd35719a61a11c0f69601302555150dddeda78",
-        "ms": 0.287,
+        "ms": 0.17,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.102,
-          "enable_join_reordering": 0.486,
-          "enable_indexscan": 0.158
+          "enable_hashjoin": 0.06,
+          "enable_join_reordering": 0.456,
+          "enable_indexscan": 0.11
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60175,12 +60175,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_shipmode,\n    sum(\n        CASE WHEN o_orderpriority = '1-URGENT'\n            OR o_orderpriority = '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS high_line_count,\n    sum(\n        CASE WHEN o_orderpriority <> '1-URGENT'\n            AND o_orderpriority <> '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS low_line_count\nFROM\n    orders,\n    lineitem\nWHERE\n    o_orderkey = l_orderkey\n    AND l_shipmode IN ('MAIL', 'SHIP')\n    AND l_commitdate < l_receiptdate\n    AND l_shipdate < l_commitdate\n    AND l_receiptdate >= date('1994-01-01')\n    AND l_receiptdate < date('1995-01-01')\nGROUP BY\n    l_shipmode\nORDER BY\n    l_shipmode;\n",
-        "sqlite_ms": 0.465,
-        "duckdb_ms": 1.756,
+        "sqlite_ms": 0.486,
+        "duckdb_ms": 1.896,
         "sqlite_matches_duckdb": true,
         "query": 12,
         "sql_sha256": "3814c9f4b7a476ee894c477d43cedb299603b1ed0f5315790d52839c8da355bf",
-        "ms": 2.921,
+        "ms": 3.03,
         "passed": true,
         "expected": [
           [
@@ -60209,9 +60209,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 9.359,
-          "enable_join_reordering": 2.867,
-          "enable_indexscan": 2.79
+          "enable_hashjoin": 9.289,
+          "enable_join_reordering": 2.962,
+          "enable_indexscan": 2.748
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60241,12 +60241,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    c_count,\n    count(*) AS custdist\nFROM (\n    SELECT\n        c_custkey,\n        count(o_orderkey) AS c_count\n    FROM\n        customer\n    LEFT OUTER JOIN orders ON c_custkey = o_custkey\n    AND o_comment NOT LIKE '%special%requests%'\nGROUP BY\n    c_custkey) AS c_orders\nGROUP BY\n    c_count\nORDER BY\n    custdist DESC,\n    c_count DESC;\n",
-        "sqlite_ms": 0.564,
-        "duckdb_ms": 1.947,
+        "sqlite_ms": 0.57,
+        "duckdb_ms": 1.881,
         "sqlite_matches_duckdb": true,
         "query": 13,
         "sql_sha256": "4a4a0b2c5646b2cad8f220a8f4b73ccb9f0acd45542353d63c18a69227bc20a3",
-        "ms": 1.944,
+        "ms": 2.087,
         "passed": true,
         "expected": [
           [
@@ -60471,9 +60471,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 43.146,
-          "enable_join_reordering": 1.885,
-          "enable_indexscan": 1.894
+          "enable_hashjoin": 43.846,
+          "enable_join_reordering": 1.91,
+          "enable_indexscan": 1.904
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60500,12 +60500,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    100.00 * sum(\n        CASE WHEN p_type LIKE 'PROMO%' THEN\n            l_extendedprice * (1 - l_discount)\n        ELSE\n            0\n        END) / sum(l_extendedprice * (1 - l_discount)) AS promo_revenue\nFROM\n    lineitem,\n    part\nWHERE\n    l_partkey = p_partkey\n    AND l_shipdate >= date('1995-09-01')\n    AND l_shipdate < date('1995-10-01');\n",
-        "sqlite_ms": 1.298,
-        "duckdb_ms": 1.389,
+        "sqlite_ms": 1.345,
+        "duckdb_ms": 1.4,
         "sqlite_matches_duckdb": true,
         "query": 14,
         "sql_sha256": "e7ec7960a4c49219fc76dc03495a1530aeb30c796413dd1dc9d501b86934f222",
-        "ms": 2.827,
+        "ms": 2.941,
         "passed": true,
         "expected": [
           [
@@ -60520,9 +60520,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 5.862,
-          "enable_join_reordering": 2.576,
-          "enable_indexscan": 2.532
+          "enable_hashjoin": 6.189,
+          "enable_join_reordering": 2.81,
+          "enable_indexscan": 2.692
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60549,12 +60549,12 @@
           "Sort"
         ],
         "sqlite_sql": "WITH revenue AS (\n    SELECT\n        l_suppkey AS supplier_no,\n        sum(l_extendedprice * (1 - l_discount)) AS total_revenue\n    FROM\n        lineitem\n    WHERE\n        l_shipdate >= date('1996-01-01')\n      AND l_shipdate < date('1996-04-01')\n    GROUP BY\n        supplier_no\n)\nSELECT\n    s_suppkey,\n    s_name,\n    s_address,\n    s_phone,\n    total_revenue\nFROM\n    supplier,\n    revenue\nWHERE\n    s_suppkey = supplier_no\n    AND total_revenue = (\n        SELECT\n            max(total_revenue)\n        FROM revenue)\nORDER BY\n    s_suppkey;\n",
-        "sqlite_ms": 1.1,
-        "duckdb_ms": 1.774,
+        "sqlite_ms": 1.184,
+        "duckdb_ms": 1.787,
         "sqlite_matches_duckdb": true,
         "query": 15,
         "sql_sha256": "1cb57383eeff60261a1b4b2a141c71d8672729d743a7dfa74d9a4bcaf69c44d4",
-        "ms": 0.971,
+        "ms": 1.196,
         "passed": true,
         "expected": [
           [
@@ -60577,9 +60577,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.014,
-          "enable_join_reordering": 0.915,
-          "enable_indexscan": 0.9
+          "enable_hashjoin": 1.009,
+          "enable_join_reordering": 0.998,
+          "enable_indexscan": 0.99
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60607,12 +60607,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    p_brand,\n    p_type,\n    p_size,\n    count(DISTINCT ps_suppkey) AS supplier_cnt\nFROM\n    partsupp,\n    part\nWHERE\n    p_partkey = ps_partkey\n    AND p_brand <> 'Brand#45'\n    AND p_type NOT LIKE 'MEDIUM POLISHED%'\n    AND p_size IN (49, 14, 23, 45, 19, 3, 36, 9)\n    AND ps_suppkey NOT IN (\n        SELECT\n            s_suppkey\n        FROM\n            supplier\n        WHERE\n            s_comment LIKE '%Customer%Complaints%')\nGROUP BY\n    p_brand,\n    p_type,\n    p_size\nORDER BY\n    supplier_cnt DESC,\n    p_brand,\n    p_type,\n    p_size;\n",
-        "sqlite_ms": 0.282,
-        "duckdb_ms": 3.172,
+        "sqlite_ms": 0.309,
+        "duckdb_ms": 3.765,
         "sqlite_matches_duckdb": true,
         "query": 16,
         "sql_sha256": "45085e7672cb1500e625e048156fc55369e7a9bc91fd3647c3f7735a870c3ef8",
-        "ms": 0.416,
+        "ms": 0.505,
         "passed": true,
         "expected": [
           [
@@ -61029,9 +61029,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.182,
-          "enable_join_reordering": 0.387,
-          "enable_indexscan": 0.34
+          "enable_hashjoin": 2.232,
+          "enable_join_reordering": 0.468,
+          "enable_indexscan": 0.393
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61061,12 +61061,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice) / 7.0 AS avg_yearly\nFROM\n    lineitem,\n    part\nWHERE\n    p_partkey = l_partkey\n    AND p_brand = 'Brand#23'\n    AND p_container = 'MED BOX'\n    AND l_quantity < (\n        SELECT\n            0.2 * avg(l_quantity)\n        FROM\n            lineitem\n        WHERE\n            l_partkey = p_partkey);\n",
-        "sqlite_ms": 0.052,
-        "duckdb_ms": 1.147,
+        "sqlite_ms": 0.077,
+        "duckdb_ms": 1.363,
         "sqlite_matches_duckdb": true,
         "query": 17,
         "sql_sha256": "dfc7f00ac8a500c2ac2735b05b41b462bbe4af9ce7cd6c37e42d1bb9df4a02e1",
-        "ms": 0.471,
+        "ms": 0.627,
         "passed": true,
         "expected": [
           [
@@ -61081,9 +61081,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.191,
-          "enable_join_reordering": 1.664,
-          "enable_indexscan": 0.453
+          "enable_hashjoin": 0.209,
+          "enable_join_reordering": 1.892,
+          "enable_indexscan": 0.473
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61113,21 +61113,21 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice,\n    sum(l_quantity)\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    o_orderkey IN (\n        SELECT\n            l_orderkey\n        FROM\n            lineitem\n        GROUP BY\n            l_orderkey\n        HAVING\n            sum(l_quantity) > 300)\n    AND c_custkey = o_custkey\n    AND o_orderkey = l_orderkey\nGROUP BY\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice\nORDER BY\n    o_totalprice DESC,\n    o_orderdate\nLIMIT 100;\n",
-        "sqlite_ms": 0.73,
-        "duckdb_ms": 2.408,
+        "sqlite_ms": 0.753,
+        "duckdb_ms": 2.685,
         "sqlite_matches_duckdb": true,
         "query": 18,
         "sql_sha256": "8c5076061727d974f96708f0da930fc58843eac297a80c7ad658d64d152a19bb",
-        "ms": 2.897,
+        "ms": 3.324,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.323,
-          "enable_join_reordering": 2.824,
-          "enable_indexscan": 2.594
+          "enable_hashjoin": 2.588,
+          "enable_join_reordering": 2.896,
+          "enable_indexscan": 2.854
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61163,12 +61163,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    lineitem,\n    part\nWHERE (p_partkey = l_partkey\n    AND p_brand = 'Brand#12'\n    AND p_container IN ('SM CASE', 'SM BOX', 'SM PACK', 'SM PKG')\n    AND l_quantity >= 1\n    AND l_quantity <= 1 + 10\n    AND p_size BETWEEN 1 AND 5\n    AND l_shipmode IN ('AIR', 'AIR REG')\n    AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#23'\n        AND p_container IN ('MED BAG', 'MED BOX', 'MED PKG', 'MED PACK')\n        AND l_quantity >= 10\n        AND l_quantity <= 10 + 10\n        AND p_size BETWEEN 1 AND 10\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#34'\n        AND p_container IN ('LG CASE', 'LG BOX', 'LG PACK', 'LG PKG')\n        AND l_quantity >= 20\n        AND l_quantity <= 20 + 10\n        AND p_size BETWEEN 1 AND 15\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON');\n",
-        "sqlite_ms": 0.223,
-        "duckdb_ms": 2.026,
+        "sqlite_ms": 0.241,
+        "duckdb_ms": 2.17,
         "sqlite_matches_duckdb": true,
         "query": 19,
         "sql_sha256": "341f97d1f74deb30aca2a8b0ee849772a3b0e098a06cf12266c63573cb985478",
-        "ms": 5.277,
+        "ms": 5.858,
         "passed": true,
         "expected": [
           [
@@ -61183,9 +61183,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 618.746,
-          "enable_join_reordering": 6.051,
-          "enable_indexscan": 5.095
+          "enable_hashjoin": 686.894,
+          "enable_join_reordering": 6.38,
+          "enable_indexscan": 6.158
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61212,21 +61212,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    s_address\nFROM\n    supplier,\n    nation\nWHERE\n    s_suppkey IN (\n        SELECT\n            ps_suppkey\n        FROM\n            partsupp\n        WHERE\n            ps_partkey IN (\n                SELECT\n                    p_partkey\n                FROM\n                    part\n                WHERE\n                    p_name LIKE 'forest%')\n                AND ps_availqty > (\n                    SELECT\n                        0.5 * sum(l_quantity)\n                    FROM\n                        lineitem\n                    WHERE\n                        l_partkey = ps_partkey\n                        AND l_suppkey = ps_suppkey\n                        AND l_shipdate >= date('1994-01-01')\n                        AND l_shipdate < date('1995-01-01')))\n            AND s_nationkey = n_nationkey\n            AND n_name = 'CANADA'\n        ORDER BY\n            s_name;\n",
-        "sqlite_ms": 0.095,
-        "duckdb_ms": 2.702,
+        "sqlite_ms": 0.1,
+        "duckdb_ms": 2.693,
         "sqlite_matches_duckdb": true,
         "query": 20,
         "sql_sha256": "fa96ad5cb897bf31ec9b96a6b2a0d1f7132e71e2f481321e6db16628bc3e5fd5",
-        "ms": 1.679,
+        "ms": 2.0,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.565,
-          "enable_join_reordering": 1.565,
-          "enable_indexscan": 2.697
+          "enable_hashjoin": 2.642,
+          "enable_join_reordering": 1.756,
+          "enable_indexscan": 2.897
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61257,21 +61257,21 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    count(*) AS numwait\nFROM\n    supplier,\n    lineitem l1,\n    orders,\n    nation\nWHERE\n    s_suppkey = l1.l_suppkey\n    AND o_orderkey = l1.l_orderkey\n    AND o_orderstatus = 'F'\n    AND l1.l_receiptdate > l1.l_commitdate\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l2\n        WHERE\n            l2.l_orderkey = l1.l_orderkey\n            AND l2.l_suppkey <> l1.l_suppkey)\n    AND NOT EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l3\n        WHERE\n            l3.l_orderkey = l1.l_orderkey\n            AND l3.l_suppkey <> l1.l_suppkey\n            AND l3.l_receiptdate > l3.l_commitdate)\n    AND s_nationkey = n_nationkey\n    AND n_name = 'SAUDI ARABIA'\nGROUP BY\n    s_name\nORDER BY\n    numwait DESC,\n    s_name\nLIMIT 100;\n",
-        "sqlite_ms": 0.105,
-        "duckdb_ms": 2.442,
+        "sqlite_ms": 0.113,
+        "duckdb_ms": 2.605,
         "sqlite_matches_duckdb": true,
         "query": 21,
         "sql_sha256": "b29463f30a64e45a795047ee6e557e6c3c1f01fc612acc997873594048e74b59",
-        "ms": 3.95,
+        "ms": 4.519,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 3.606,
-          "enable_join_reordering": 5.294,
-          "enable_indexscan": 3.927
+          "enable_hashjoin": 3.996,
+          "enable_join_reordering": 5.754,
+          "enable_indexscan": 4.126
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61310,12 +61310,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    cntrycode,\n    count(*) AS numcust,\n    sum(c_acctbal) AS totacctbal\nFROM (\n    SELECT\n        substr(c_phone,1,2) AS cntrycode,\n        c_acctbal\n    FROM\n        customer\n    WHERE\n        substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17')\n        AND c_acctbal > (\n            SELECT\n                avg(c_acctbal)\n            FROM\n                customer\n            WHERE\n                c_acctbal > 0.00\n                AND substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17'))\n            AND NOT EXISTS (\n                SELECT\n                    *\n                FROM\n                    orders\n                WHERE\n                    o_custkey = c_custkey)) AS custsale\nGROUP BY\n    cntrycode\nORDER BY\n    cntrycode;\n",
-        "sqlite_ms": 0.182,
-        "duckdb_ms": 3.046,
+        "sqlite_ms": 0.21,
+        "duckdb_ms": 3.353,
         "sqlite_matches_duckdb": true,
         "query": 22,
         "sql_sha256": "d8ed6332e75f9193391000ba071e17adcf735a2d99c5a4da0f7c13d695ccbd42",
-        "ms": 0.493,
+        "ms": 0.502,
         "passed": true,
         "expected": [
           [
@@ -61394,9 +61394,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.403,
-          "enable_join_reordering": 0.333,
-          "enable_indexscan": 0.885
+          "enable_hashjoin": 0.347,
+          "enable_join_reordering": 0.416,
+          "enable_indexscan": 0.945
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61424,8 +61424,8 @@
       "nodes": 3,
       "seed": 42,
       "transactions": 200,
-      "wall_seconds": 0.17147190000105184,
-      "transactions_per_wall_second": 1166.3718661703356,
+      "wall_seconds": 0.19311549999838462,
+      "transactions_per_wall_second": 1035.6496500885376,
       "latency_ticks_p50": 10,
       "latency_ticks_p95": 72,
       "latency_ticks_p99": 212,
@@ -61447,8 +61447,8 @@
       "nodes": 5,
       "seed": 42,
       "transactions": 200,
-      "wall_seconds": 0.17998630000511184,
-      "transactions_per_wall_second": 1111.1956854178331,
+      "wall_seconds": 0.18584080000437098,
+      "transactions_per_wall_second": 1076.1899431949066,
       "latency_ticks_p50": 10,
       "latency_ticks_p95": 49,
       "latency_ticks_p99": 66,
