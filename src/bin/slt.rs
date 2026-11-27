@@ -33,13 +33,36 @@ impl Counts {
     }
 }
 
+// The SQLite harness prints R through sqlite3_snprintf. Its fixed-point
+// formatter keeps at most sixteen significant digits for large magnitudes.
+fn fixed(value: f64) -> String {
+    if value.abs() < 1e13 {
+        return format!("{value:.3}");
+    }
+    let scientific = format!("{value:.15e}");
+    let (mantissa, exp) = scientific.split_once('e').unwrap();
+    let exp: usize = exp.parse().unwrap();
+    let mut digits = mantissa.trim_start_matches('-').replace('.', "");
+    let integer = exp + 1;
+    let sign = if value.is_sign_negative() { "-" } else { "" };
+    digits.extend(std::iter::repeat_n(
+        '0',
+        (integer + 3).saturating_sub(digits.len()),
+    ));
+    format!(
+        "{sign}{}.{}",
+        &digits[..integer],
+        &digits[integer..integer + 3]
+    )
+}
+
 fn render(v: &Value, ty: u8) -> String {
     match (v, ty) {
         (Value::Null, _) => "NULL".into(),
-        (Value::Integer(i), b'R') => format!("{i}.000"),
+        (Value::Integer(i), b'R') => fixed(*i as f64),
         (Value::Integer(i), b'I') => (*i as i32).to_string(),
         (Value::Integer(i), _) => i.to_string(),
-        (Value::Real(r), b'R') => format!("{:.3}", r.get()),
+        (Value::Real(r), b'R') => fixed(r.get()),
         (Value::Real(r), b'I') => (r.get() as i64 as i32).to_string(),
         (Value::Real(r), _) => r.sql_text(),
         (Value::Blob(b), b'T') => {
@@ -59,7 +82,7 @@ fn render(v: &Value, ty: u8) -> String {
                     .collect()
             }
         }
-        (Value::Blob(_), b'R') => format!("{:.3}", v.as_sql_real().unwrap()),
+        (Value::Blob(_), b'R') => fixed(v.as_sql_real().unwrap()),
         (Value::Blob(_), _) => (v.as_sql_integer().unwrap() as i32).to_string(),
         (Value::Text(t), b'T') if t.is_empty() => "(empty)".into(),
         (Value::Text(t), b'T') => t
@@ -72,7 +95,7 @@ fn render(v: &Value, ty: u8) -> String {
                 }
             })
             .collect(),
-        (Value::Text(_), b'R') => format!("{:.3}", v.as_sql_real().unwrap()),
+        (Value::Text(_), b'R') => fixed(v.as_sql_real().unwrap()),
         (Value::Text(_), _) => (v.as_sql_integer().unwrap() as i32).to_string(),
     }
 }
@@ -224,12 +247,25 @@ fn run_file(path: &str, input: &str) -> Result<[Counts; 3], String> {
         } else if invalid_setup {
             Some("prior statement left database state unverified".into())
         } else {
-            match db.execute(&body[..end].join("\n")) {
+            let sql = body[..end].join("\n");
+            let outcome = if !is_query && sql.contains(';') {
+                engine::split_statements(&sql)
+                    .0
+                    .into_iter()
+                    .try_fold(None, |_, stmt| db.execute(stmt))
+            } else {
+                db.execute(&sql)
+            };
+            match outcome {
                 Err(Error::Unsupported(why)) => {
                     invalid_setup = !is_query && !expects_error;
                     Some(why)
                 }
                 Err(Error::Sql(_)) if expects_error => None,
+                Err(Error::Sql(why)) if is_query => {
+                    failed = true;
+                    Some(format!("query error: {why}"))
+                }
                 Ok(None) if !is_query && !expects_error => None,
                 Ok(Some(rows)) if is_query => {
                     if check_rows(
@@ -388,7 +424,7 @@ mod tests {
     }
     #[test]
     fn counts_every_record_after_missing_setup() {
-        let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nstatement ok\ncreate trigger tr after insert on t begin select 1; end\n\nquery I\nselect x from t\n----\n").unwrap();
+        let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nstatement ok\ncreate trigger tr after insert on t begin update t set x=1; end\n\nquery I\nselect x from t\n----\n").unwrap();
         assert_eq!((c[0].passed, c[0].skipped, c[0].failed), (1, 2, 0));
         assert_eq!(c[2].skipped, 1);
     }

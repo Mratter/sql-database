@@ -1,5 +1,6 @@
 use crate::index::Index;
 use crate::parser::{AggregateFn, Column, Expr, InsertSource, Join, Statement, parse, unsupported};
+use crate::row_store::{Pager, RowStore};
 use crate::{Error, QueryResult, Rows, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
@@ -18,7 +19,9 @@ pub(crate) struct Table {
     #[serde(skip)]
     keys: BTreeSet<i64>,
     indexes: BTreeMap<String, Index>,
-    rows: Rows,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    triggers: BTreeMap<String, crate::parser::Trigger>,
+    pub(crate) rows: RowStore,
     #[serde(default)]
     row_ids: Vec<u64>,
     #[serde(default)]
@@ -36,7 +39,7 @@ pub(crate) struct RowDelta {
 }
 
 impl RowDelta {
-    pub(crate) fn between(base: &Table, working: &Table) -> Self {
+    pub(crate) fn between(base: &Table, working: &Table) -> Result<Self, Error> {
         let mut delta = Self {
             allocated: working.next_id - base.next_id,
             ..Default::default()
@@ -48,7 +51,7 @@ impl RowDelta {
                     delta.edits.push((
                         id,
                         base.versions[before],
-                        Some((working.versions[after], working.rows[after].clone())),
+                        Some((working.versions[after], working.rows.row(after)?.clone())),
                     ));
                 }
                 after += 1;
@@ -60,10 +63,10 @@ impl RowDelta {
             delta.inserts.push((
                 working.row_ids[i] - base.next_id,
                 working.versions[i],
-                working.rows[i].clone(),
+                working.rows.row(i)?.clone(),
             ));
         }
-        delta
+        Ok(delta)
     }
 
     pub(crate) fn apply(&self, table: &mut Table) -> Result<(), Error> {
@@ -78,17 +81,13 @@ impl RowDelta {
             }
             if let Some((version, row)) = edit {
                 table.versions[i] = *version;
-                table.rows[i] = row.clone();
+                table.rows.replace(i, row.clone())?;
             } else {
                 deleted.insert(i);
             }
         }
         if !deleted.is_empty() {
-            let mut i = 0;
-            table.rows.retain(|_| {
-                i += 1;
-                !deleted.contains(&(i - 1))
-            });
+            table.rows.retain(|i, _| !deleted.contains(&i))?;
             let mut i = 0;
             table.row_ids.retain(|_| {
                 i += 1;
@@ -104,25 +103,107 @@ impl RowDelta {
         table.next_id = first
             .checked_add(self.allocated)
             .ok_or_else(|| sql("row id exhausted"))?;
-        for (offset, version, row) in &self.inserts {
+        for (offset, version, _) in &self.inserts {
             if *offset >= self.allocated {
                 return Err(sql("invalid row allocation"));
             }
             table.row_ids.push(first + offset);
             table.versions.push(*version);
-            table.rows.push(row.clone());
         }
+        let added: Rows = self.inserts.iter().map(|(_, _, row)| row.clone()).collect();
+        if self.edits.is_empty() {
+            if added.iter().any(|row| row.len() != table.columns.len()) {
+                return Err(sql("invalid row width"));
+            }
+            if let Some(k) = table.columns.iter().position(|c| c.primary_key) {
+                for row in &added {
+                    let Value::Integer(id) = row[k] else {
+                        return Err(sql("invalid primary key"));
+                    };
+                    if !table.keys.insert(id) {
+                        return Err(sql("duplicate primary key"));
+                    }
+                }
+            }
+            for index in table.indexes.values_mut() {
+                for (key, mut ids) in index.stage(&added, table.rows.len())? {
+                    index.entries.entry(key).or_default().append(&mut ids);
+                }
+            }
+            return table.rows.extend(added);
+        }
+        table.rows.extend(added)?;
         table.rebuild()
     }
 }
 
 impl Table {
-    pub(crate) fn rebuild(&mut self) -> Result<(), Error> {
-        if self.rows.iter().any(|r| r.len() != self.columns.len())
-            || self
+    pub(crate) fn checkpoint(
+        &self,
+        name: &str,
+        mut emit: impl FnMut(Vec<u8>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        let schema = Self {
+            columns: self.columns.clone(),
+            view: self.view.clone(),
+            triggers: self.triggers.clone(),
+            indexes: self
                 .indexes
-                .values()
-                .any(|idx| idx.columns.iter().any(|(i, _)| *i >= self.columns.len()))
+                .iter()
+                .map(|(name, index)| {
+                    (
+                        name.clone(),
+                        Index {
+                            columns: index.columns.clone(),
+                            unique: index.unique,
+                            entries: Default::default(),
+                        },
+                    )
+                })
+                .collect(),
+            ..Default::default()
+        };
+        emit(serde_json::to_vec(&BTreeMap::from([(name, Some(schema))]))?)?;
+        let mut first = 0;
+        for start in (0..self.rows.len()).step_by(64) {
+            let end = (start + 64).min(self.rows.len());
+            let next = self.row_ids.get(end).copied().unwrap_or(self.next_id);
+            let mut delta = RowDelta {
+                allocated: next - first,
+                ..Default::default()
+            };
+            for i in start..end {
+                let row = self
+                    .rows
+                    .row(i)
+                    .map_err(|e| std::io::Error::other(format!("{e:?}")))?;
+                delta
+                    .inserts
+                    .push((self.row_ids[i] - first, self.versions[i], row.clone()));
+            }
+            emit(serde_json::to_vec(&(
+                "rows-v1",
+                BTreeMap::from([(name, delta)]),
+            ))?)?;
+            first = next;
+        }
+        if self.rows.is_empty() && self.next_id > 0 {
+            let delta = RowDelta {
+                allocated: self.next_id,
+                ..Default::default()
+            };
+            emit(serde_json::to_vec(&(
+                "rows-v1",
+                BTreeMap::from([(name, delta)]),
+            ))?)?;
+        }
+        Ok(())
+    }
+    pub(crate) fn rebuild(&mut self) -> Result<(), Error> {
+        if self
+            .indexes
+            .values()
+            .any(|idx| idx.columns.iter().any(|(i, _)| *i >= self.columns.len()))
         {
             return Err(sql("invalid stored row or index width"));
         }
@@ -136,20 +217,28 @@ impl Table {
         {
             return Err(sql("invalid stored row identities"));
         }
+        self.rows.visit(|_, row| {
+            if row.len() == self.columns.len() {
+                Ok(())
+            } else {
+                Err(sql("invalid stored row width"))
+            }
+        })?;
         self.keys.clear();
         if let Some(slot) = self.columns.iter().position(|c| c.primary_key) {
-            for row in &self.rows {
+            self.rows.visit(|_, row| {
                 let Some(Value::Integer(id)) = row.get(slot) else {
                     return Err(sql("invalid stored primary key"));
                 };
                 if !self.keys.insert(*id) {
                     return Err(sql("duplicate stored primary key"));
                 }
-            }
+                Ok(())
+            })?;
         }
         for index in self.indexes.values_mut() {
             index.entries.clear();
-            index.entries = index.stage(&self.rows, 0)?;
+            index.entries = index.build(&self.rows)?;
         }
         Ok(())
     }
@@ -604,6 +693,19 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
     if l == Value::Null || r == Value::Null {
         return Ok(Value::Null);
     }
+    if matches!(op, "<<" | ">>") {
+        let value = l.as_sql_integer().unwrap();
+        let count = r.as_sql_integer().unwrap();
+        let left = (op == "<<") != (count < 0);
+        let bits = count.unsigned_abs();
+        return Ok(Value::Integer(if bits >= 64 {
+            if !left && value < 0 { -1 } else { 0 }
+        } else if left {
+            value.wrapping_shl(bits as u32)
+        } else {
+            value >> bits
+        }));
+    }
     if op == "like" {
         if let (Value::Text(text), Value::Text(pattern)) = (&l, &r) {
             return Ok(Value::Integer(like(text, pattern) as i64));
@@ -937,6 +1039,7 @@ impl Default for PlannerOptions {
 #[derive(Clone, Default)]
 pub struct Database {
     pub(crate) planner: PlannerOptions,
+    pub(crate) pager: Option<Arc<Pager>>,
     outer: Vec<Vec<(String, String, Value)>>,
     pub(crate) temps: BTreeMap<String, Arc<Table>>,
     pub(crate) affected: usize,
@@ -949,7 +1052,7 @@ struct JoinStep<'a> {
     indexed: bool,
     start: usize,
     outer_key: Option<usize>,
-    buckets: HashMap<&'a Value, Vec<usize>>,
+    buckets: HashMap<Value, Vec<usize>>,
     candidates: Vec<usize>,
     on: Option<Bound>,
     predicates: Vec<(Bound, Vec<usize>)>,
@@ -971,7 +1074,7 @@ fn visit_join(
     let range = step.start..step.start + step.source.columns.len();
     let mut matched = false;
     for &id in ids {
-        row[range.clone()].clone_from_slice(&step.source.rows[id]);
+        row[range.clone()].clone_from_slice(&step.source.rows.row(id)?);
         if let Some(on) = &step.on
             && truth(&on.eval(row)?)? != Some(true)
         {
@@ -1002,6 +1105,96 @@ impl Database {
         &mut self,
         stmt: Statement,
     ) -> Result<Option<QueryResult>, Error> {
+        let event = match &stmt {
+            Statement::Insert(name, ..) => Some((name, "insert")),
+            Statement::Replace(insert) => match &**insert {
+                Statement::Insert(name, ..) => Some((name, "insert")),
+                _ => None,
+            },
+            Statement::Update(name, ..) => Some((name, "update")),
+            Statement::Delete(name, ..) => Some((name, "delete")),
+            _ => None,
+        };
+        if let Some((name, event)) = event
+            && let Some(base) = self.tables.get(name).cloned()
+            && base.triggers.values().any(|t| t.event == event)
+        {
+            let name = name.clone();
+            let mut trial = self.clone();
+            trial.execute_core(stmt)?;
+            let change = RowDelta::between(&base, &trial.tables[&name])?;
+            let mut staged = self.clone();
+            let mut apply_row = |one: RowDelta,
+                                 old: Option<Vec<Value>>,
+                                 new: Option<Vec<Value>>,
+                                 fired: &str|
+             -> Result<(), Error> {
+                let mut scope = Vec::new();
+                for (qualifier, row) in [("old", old), ("new", new)] {
+                    if let Some(row) = row {
+                        scope.extend(
+                            base.columns
+                                .iter()
+                                .zip(row)
+                                .map(|(c, v)| (qualifier.to_owned(), c.name.clone(), v)),
+                        );
+                    }
+                }
+                staged.outer.push(scope);
+                for before in [true, false] {
+                    if !before {
+                        one.apply(Arc::make_mut(staged.tables.get_mut(&name).unwrap()))?;
+                    }
+                    for trigger in base
+                        .triggers
+                        .values()
+                        .filter(|t| t.event == fired && t.before == before)
+                    {
+                        for query in &trigger.queries {
+                            staged.select(query.clone())?;
+                        }
+                    }
+                }
+                staged.outer.pop();
+                Ok(())
+            };
+            for (id, version, edit) in change.edits {
+                let old = base
+                    .rows
+                    .row(base.row_ids.binary_search(&id).unwrap())?
+                    .clone();
+                let new = edit.as_ref().map(|(_, row)| row.clone());
+                let fired = if new.is_some() { "update" } else { "delete" };
+                apply_row(
+                    RowDelta {
+                        edits: vec![(id, version, edit)],
+                        ..Default::default()
+                    },
+                    Some(old),
+                    new,
+                    fired,
+                )?;
+            }
+            for (_, version, row) in change.inserts {
+                apply_row(
+                    RowDelta {
+                        allocated: 1,
+                        inserts: vec![(0, version, row.clone())],
+                        ..Default::default()
+                    },
+                    None,
+                    Some(row),
+                    "insert",
+                )?;
+            }
+            staged.affected = trial.affected;
+            *self = staged;
+            return Ok(None);
+        }
+        self.execute_core(stmt)
+    }
+
+    fn execute_core(&mut self, stmt: Statement) -> Result<Option<QueryResult>, Error> {
         self.affected = 0;
         let (stmt, replace) = match stmt {
             Statement::Replace(insert) => (*insert, true),
@@ -1026,6 +1219,28 @@ impl Database {
             return Err(sql("cannot modify a view"));
         }
         match stmt {
+            Statement::CreateTrigger(name, table, trigger) => {
+                if self.tables.values().any(|t| t.triggers.contains_key(&name)) {
+                    return Err(sql("trigger already exists"));
+                }
+                let t = self
+                    .tables
+                    .get_mut(&table)
+                    .ok_or_else(|| sql("unknown table"))?;
+                if t.view.is_some() {
+                    return Err(unsupported("trigger on view"));
+                }
+                Arc::make_mut(t).triggers.insert(name, trigger);
+            }
+            Statement::DropTrigger(name, if_exists) => {
+                if !self.tables.values_mut().any(|t| {
+                    t.triggers.contains_key(&name)
+                        && Arc::make_mut(t).triggers.remove(&name).is_some()
+                }) && !if_exists
+                {
+                    return Err(sql("unknown trigger"));
+                }
+            }
             Statement::PlannerSetting(..) => return Err(unsupported("SET requires a session")),
             Statement::Explain(query) => return Ok(Some(self.plan_select(*query, true)?)),
             Statement::TempView(name, query) => {
@@ -1091,9 +1306,14 @@ impl Database {
                         )
                     })
                     .collect();
+                let mut rows = RowStore::default();
+                if let Some(pager) = &self.pager {
+                    rows.attach(pager.clone())?;
+                }
                 self.tables.insert(
                     name,
                     Arc::new(Table {
+                        rows,
                         indexes,
                         columns,
                         ..Table::default()
@@ -1114,7 +1334,9 @@ impl Database {
                     .map(|(c, e)| Ok((table.slot(&c)?, e.bind_scalar(self, table, Some(&name))?)))
                     .collect::<Result<Vec<_>, Error>>()?;
                 let mut next = (**table).clone();
-                for (id, row) in next.rows.iter_mut().enumerate() {
+                for id in 0..next.rows.len() {
+                    let original = next.rows.row(id)?;
+                    let row = &*original;
                     if let Some(p) = &filter
                         && truth(&p.eval(row)?)? != Some(true)
                     {
@@ -1126,9 +1348,11 @@ impl Database {
                         .iter()
                         .map(|(slot, e)| store(&next.columns[*slot].ty, e.eval(row)?))
                         .collect::<Result<Vec<_>, _>>()?;
+                    let mut row = row.clone();
                     for ((slot, _), v) in changes.iter().zip(values) {
                         row[*slot] = v;
                     }
+                    next.rows.replace(id, row)?;
                 }
                 next.rebuild()?;
                 self.tables.insert(name, Arc::new(next));
@@ -1141,7 +1365,7 @@ impl Database {
                 let table = Arc::make_mut(self.tables.get_mut(&name).unwrap());
                 let mut positions = Vec::with_capacity(table.rows.len());
                 let mut next = 0;
-                for row in &table.rows {
+                table.rows.visit(|_, row| {
                     let remove = match &predicate {
                         Some(p) => truth(&p.eval(row)?)? == Some(true),
                         None => true,
@@ -1152,13 +1376,13 @@ impl Database {
                         positions.push(Some(next));
                         next += 1;
                     }
-                }
+                    Ok(())
+                })?;
                 self.affected = table.rows.len() - next;
                 if next < table.rows.len() {
                     let pk = table.columns.iter().position(|c| c.primary_key);
-                    let mut keep = positions.iter();
-                    table.rows.retain(|row| {
-                        if keep.next().unwrap().is_some() {
+                    table.rows.retain(|i, row| {
+                        if positions[i].is_some() {
                             return true;
                         }
                         if let Some(slot) = pk
@@ -1167,7 +1391,7 @@ impl Database {
                             table.keys.remove(&id);
                         }
                         false
-                    });
+                    })?;
                     let mut kept = positions.iter();
                     table.row_ids.retain(|_| kept.next().unwrap().is_some());
                     let mut kept = positions.iter();
@@ -1195,7 +1419,7 @@ impl Database {
                                     entries: Default::default(),
                                     ..index.clone()
                                 };
-                                index.entries = fresh.stage(&t.rows, 0)?;
+                                index.entries = fresh.build(&t.rows)?;
                             }
                         }
                     }
@@ -1227,7 +1451,7 @@ impl Database {
                     unique,
                     entries: BTreeMap::new(),
                 };
-                index.entries = index.stage(&t.rows, 0)?;
+                index.entries = index.build(&t.rows)?;
                 t.indexes.insert(name, index);
             }
             Statement::DropIndex(name, if_exists) => {
@@ -1317,7 +1541,7 @@ impl Database {
                             allocated: 1,
                             ..Default::default()
                         };
-                        for (i, old) in t.rows.iter().enumerate() {
+                        t.rows.visit(|i, old| {
                             let conflict = key_column.is_some_and(|k| row[k] == old[k])
                                 || t.indexes.values().any(|index| {
                                     index.unique
@@ -1328,7 +1552,8 @@ impl Database {
                             if conflict {
                                 delta.edits.push((t.row_ids[i], t.versions[i], None));
                             }
-                        }
+                            Ok(())
+                        })?;
                         delta.inserts.push((0, 0, row));
                         delta.apply(t)?;
                         self.affected += 1;
@@ -1353,7 +1578,7 @@ impl Database {
                 t.allocate_ids(rows.len())?;
                 t.keys.append(&mut new_keys);
                 self.affected = rows.len();
-                t.rows.extend(rows);
+                t.rows.extend(rows)?;
             }
             stmt @ (Statement::Select { .. }
             | Statement::Derived(..)
@@ -1433,8 +1658,8 @@ impl Database {
                 None => Box::new(0..table.rows.len()),
             };
             for id in ids {
-                let row = &table.rows[id];
                 if !local.is_empty() {
+                    let row = &table.rows.row(id)?;
                     scratch[range.clone()].clone_from_slice(row);
                     if !predicates_match(&local, &scratch)? {
                         continue;
@@ -1491,12 +1716,13 @@ impl Database {
                 .filter(|_| self.planner.hash_join)
                 .filter_map(|expr| expr.join_key(start..end, &filled))
                 .max_by_key(|(inner, _)| t.distinct_count(inner - start));
-            let mut buckets = HashMap::<&Value, Vec<usize>>::new();
+            let mut buckets = HashMap::<Value, Vec<usize>>::new();
             if let Some((inner, _)) = key {
                 for &id in &candidates {
-                    let value = &t.rows[id][inner - start];
+                    let row = t.rows.row(id)?;
+                    let value = &row[inner - start];
                     if *value != Value::Null {
-                        buckets.entry(value).or_default().push(id);
+                        buckets.entry(value.clone()).or_default().push(id);
                     }
                 }
             }
@@ -1536,7 +1762,8 @@ impl Database {
 
     fn materialize(&self, stmt: Statement) -> Result<Table, Error> {
         let columns = self.output_columns(&stmt)?;
-        let rows = self.select(stmt)?.rows;
+        let mut rows = RowStore::default();
+        rows.extend(self.select(stmt)?.rows)?;
         Ok(Table {
             columns,
             rows,
@@ -2027,22 +2254,18 @@ impl Database {
             Ok(())
         };
         if steps.is_empty() {
-            let one = [vec![]];
-            let input = if table.is_some() {
-                t.rows.as_slice()
-            } else {
-                &one
-            };
             let candidates = filter
                 .as_ref()
                 .filter(|_| self.planner.index_scan && !not_indexed)
                 .and_then(|p| t.lookup(p, 0));
-            let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
-                Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
-                None => Box::new(input.iter()),
-            };
-            for row in scan {
-                visit(row)?;
+            if let Some(ids) = candidates {
+                for id in ids {
+                    visit(&t.rows.row(*id)?)?;
+                }
+            } else if table.is_some() {
+                t.rows.visit(|_, row| visit(row))?;
+            } else {
+                visit(&[])?;
             }
         } else {
             visit_join(&steps, &mut vec![Value::Null; t.columns.len()], &mut visit)?;

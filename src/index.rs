@@ -32,20 +32,37 @@ impl Index {
     pub fn stage(&self, rows: &Rows, start: usize) -> Result<Entries, Error> {
         let mut added = Entries::new();
         for (offset, row) in rows.iter().enumerate() {
-            let key: Vec<_> = self
-                .columns
-                .iter()
-                .map(|(col, desc)| KeyPart::new(row[*col].clone(), *desc))
-                .collect();
-            if self.unique
-                && self.columns.iter().all(|(col, _)| row[*col] != Value::Null)
-                && (self.entries.contains_key(&key) || added.contains_key(&key))
-            {
-                return Err(Error::Sql("duplicate unique index key".into()));
-            }
-            added.entry(key).or_default().push(start + offset);
+            self.add(&mut added, row, start + offset, true)?;
         }
         Ok(added)
+    }
+
+    pub fn build(&self, rows: &crate::row_store::RowStore) -> Result<Entries, Error> {
+        let mut entries = Entries::new();
+        rows.visit(|id, row| self.add(&mut entries, row, id, false))?;
+        Ok(entries)
+    }
+
+    fn add(
+        &self,
+        entries: &mut Entries,
+        row: &[Value],
+        id: usize,
+        check_existing: bool,
+    ) -> Result<(), Error> {
+        let key: Vec<_> = self
+            .columns
+            .iter()
+            .map(|(col, desc)| KeyPart::new(row[*col].clone(), *desc))
+            .collect();
+        if self.unique
+            && self.columns.iter().all(|(col, _)| row[*col] != Value::Null)
+            && (entries.contains_key(&key) || (check_existing && self.entries.contains_key(&key)))
+        {
+            return Err(Error::Sql("duplicate unique index key".into()));
+        }
+        entries.entry(key).or_default().push(id);
+        Ok(())
     }
 
     pub fn remap(&mut self, positions: &[Option<usize>]) {

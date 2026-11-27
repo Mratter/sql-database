@@ -14,7 +14,7 @@ pub use value::{Real, Value};
 
 pub type Rows = Vec<Vec<Value>>;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct QueryResult {
     pub columns: usize,
     pub rows: Rows,
@@ -25,7 +25,9 @@ mod cluster_log;
 mod index;
 mod memory;
 mod parser;
+pub use parser::split_statements;
 pub mod raft;
+mod row_store;
 pub mod simulation;
 mod storage;
 mod transaction;

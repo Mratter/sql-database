@@ -1,6 +1,6 @@
 //! Append a vote and its log suffix in one durable record before releasing any Raft reply.
 use crate::raft::{Entry, HardState};
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     fs::{File, OpenOptions},
     io::{self, Read, Seek, SeekFrom, Write},
@@ -8,7 +8,16 @@ use std::{
 };
 
 const HEADER: usize = 32;
+#[derive(Serialize, Deserialize)]
+struct Checkpoint<T> {
+    id: usize,
+    ports: Vec<u16>,
+    hard: HardState<T>,
+}
+
 pub(crate) struct Log<T> {
+    directory: std::path::PathBuf,
+    samples: Option<File>,
     file: File,
     stable: HardState<T>,
     end: u64,
@@ -48,6 +57,19 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned> Log<T> {
             if md5::compute(data).0 != bytes[end..end + 16] {
                 return Err(io::Error::other("damaged Raft record"));
             }
+            if data.first() == Some(&b'{') {
+                let saved: Checkpoint<T> = serde_json::from_slice(data)?;
+                if at != 0
+                    || saved.id != id
+                    || saved.ports != ports
+                    || saved.hard.snapshot.is_none()
+                {
+                    return Err(io::Error::other("invalid Raft checkpoint"));
+                }
+                state = saved.hard;
+                at = end + 16;
+                continue;
+            }
             let (member, members, term, vote, keep, suffix): (
                 usize,
                 Vec<u16>,
@@ -72,6 +94,17 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned> Log<T> {
         file.seek(SeekFrom::Start(at as u64))?;
         Ok((
             Self {
+                directory: dir.to_owned(),
+                samples: if std::env::var_os("SQLDB_MEASURE_SYNCS").is_some() {
+                    Some(
+                        OpenOptions::new()
+                            .create(true)
+                            .append(true)
+                            .open(dir.join("journal.samples"))?,
+                    )
+                } else {
+                    None
+                },
                 file,
                 stable: state.clone(),
                 end: at as u64,
@@ -80,6 +113,29 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned> Log<T> {
         ))
     }
     pub fn persist(&mut self, id: usize, ports: &[u16], next: &HardState<T>) -> io::Result<()> {
+        if next.base() != self.stable.base() {
+            let data = serde_json::to_vec(&Checkpoint {
+                id,
+                ports: ports.to_vec(),
+                hard: next.clone(),
+            })?;
+            let path = self.directory.join("raft.next");
+            let mut replacement = OpenOptions::new()
+                .create(true)
+                .truncate(true)
+                .read(true)
+                .write(true)
+                .open(&path)?;
+            replacement.try_lock().map_err(io::Error::other)?;
+            let (size, _) = write_record(&mut replacement, 0, &data)?;
+            std::fs::rename(path, self.directory.join("raft.log"))?;
+            #[cfg(unix)]
+            File::open(&self.directory)?.sync_all()?;
+            self.file = replacement;
+            self.stable = next.clone();
+            self.end = size;
+            return Ok(());
+        }
         let keep = self
             .stable
             .log
@@ -88,20 +144,11 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned> Log<T> {
             .take_while(|(a, b)| a == b)
             .count();
         let data = serde_json::to_vec(&(id, ports, next.term, next.vote, keep, &next.log[keep..]))?;
-        let mut record = self.end.to_le_bytes().to_vec();
-        record.extend((data.len() as u64).to_le_bytes());
-        record.extend(md5::compute(&record).0);
-        record.extend_from_slice(&data);
-        record.extend(md5::compute(&data).0);
-        self.file.write_all(&record)?;
-        self.file.sync_all()?;
-        self.file.seek(SeekFrom::Start(self.end))?;
-        let mut actual = vec![0; record.len()];
-        self.file.read_exact(&mut actual)?;
-        if actual != record {
-            return Err(io::Error::other("Raft journal write failed verification"));
+        let (length, sync_us) = write_record(&mut self.file, self.end, &data)?;
+        self.end += length;
+        if let Some(f) = &mut self.samples {
+            writeln!(f, "{} {} {}", next.log.len() - keep, length, sync_us)?;
         }
-        self.end += record.len() as u64;
         self.stable.log.truncate(keep);
         self.stable.log.extend_from_slice(&next.log[keep..]);
         self.stable.term = next.term;
@@ -110,9 +157,60 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned> Log<T> {
     }
 }
 
+fn write_record(file: &mut File, offset: u64, data: &[u8]) -> io::Result<(u64, u128)> {
+    let mut record = offset.to_le_bytes().to_vec();
+    record.extend((data.len() as u64).to_le_bytes());
+    record.extend(md5::compute(&record).0);
+    record.extend_from_slice(data);
+    record.extend(md5::compute(data).0);
+    file.write_all(&record)?;
+    let start = std::time::Instant::now();
+    file.sync_all()?;
+    let sync_us = start.elapsed().as_micros();
+    file.seek(SeekFrom::Start(offset))?;
+    let mut actual = vec![0; record.len()];
+    file.read_exact(&mut actual)?;
+    if actual != record {
+        return Err(io::Error::other("Raft journal write failed verification"));
+    }
+    Ok((record.len() as u64, sync_us))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn checkpoint_replaces_the_prefix_and_subsequent_entries_survive_restart() {
+        let dir = Path::new("target").join(format!("raft-checkpoint-test-{}", std::process::id()));
+        let ports = [101, 102, 103];
+        let (mut disk, mut hard) = Log::<String>::open(&dir, 0, &ports).unwrap();
+        hard.term = 1;
+        hard.log.push(Entry {
+            term: 1,
+            request: Some("large".repeat(8192)),
+            voters: None,
+        });
+        disk.persist(0, &ports, &hard).unwrap();
+        let before = disk.end;
+        let mut node = crate::raft::Node::new(0, 3, hard);
+        node.commit = 1;
+        node.compact(1, "application state".into());
+        disk.persist(0, &ports, &node.hard).unwrap();
+        assert!(disk.end < before);
+        assert!(Log::<String>::open(&dir, 0, &ports).is_err());
+        node.hard.log.push(Entry {
+            term: 1,
+            request: Some("suffix".into()),
+            voters: None,
+        });
+        disk.persist(0, &ports, &node.hard).unwrap();
+        drop(disk);
+        let (disk, recovered) = Log::<String>::open(&dir, 0, &ports).unwrap();
+        assert_eq!(node.hard, recovered);
+        drop(disk);
+        std::fs::remove_file(dir.join("raft.log")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
     #[test]
     fn recovery_keeps_acknowledged_vote_and_truncates_only_incomplete_tail() {
         let root = Path::new("target").join(format!(
@@ -130,6 +228,7 @@ mod tests {
         hard.log.push(Entry {
             term: 2,
             request: Some("original".into()),
+            voters: None,
         });
         log.persist(0, &members, &hard).unwrap();
         let offset = log.end as usize;
@@ -139,6 +238,7 @@ mod tests {
         hard.log[0] = Entry {
             term: 3,
             request: Some("replacement".into()),
+            voters: None,
         };
         log.persist(0, &members, &hard).unwrap();
         drop(log);

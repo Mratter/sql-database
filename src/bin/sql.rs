@@ -4,7 +4,19 @@ use std::io::{self, BufRead};
 
 // One SQL string per JSON line. A process owns one in-memory database.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let engine = match std::env::args_os().nth(1) {
+    let mut args = std::env::args_os().skip(1);
+    let directory = match args.next() {
+        Some(flag) if flag == "--wait-open" => {
+            let mut signal = String::new();
+            io::stdin().read_line(&mut signal)?;
+            if signal.trim() != "open" {
+                return Err("expected open signal".into());
+            }
+            Some(args.next().ok_or("missing database directory")?)
+        }
+        directory => directory,
+    };
+    let engine = match directory {
         Some(dir) => Engine::open(std::path::Path::new(&dir))?,
         None => Engine::default(),
     };

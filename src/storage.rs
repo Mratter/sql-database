@@ -34,7 +34,11 @@ fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
-fn pages(start: u64, data: &[u8], replace: bool) -> Vec<u8> {
+pub(super) fn encoded_size(len: usize) -> usize {
+    len.div_ceil(CAPACITY) * PAGE
+}
+
+pub(super) fn pages(start: u64, data: &[u8], replace: bool) -> Vec<u8> {
     let mut out = Vec::new();
     for (i, chunk) in data.chunks(CAPACITY).enumerate() {
         let mut page = [0; PAGE];
@@ -65,7 +69,7 @@ fn page_count(page: &[u8]) -> io::Result<usize> {
         .ok_or_else(|| invalid("invalid run length"))
 }
 
-fn decode(input: &[u8], start: u64) -> io::Result<(Vec<u8>, usize)> {
+pub(super) fn decode(input: &[u8], start: u64) -> io::Result<(Vec<u8>, usize)> {
     let count = page_count(input)?;
     if count > input.len() / PAGE {
         return Err(invalid("incomplete run"));
@@ -89,6 +93,16 @@ fn decode(input: &[u8], start: u64) -> io::Result<(Vec<u8>, usize)> {
 
 pub(crate) trait Disk {
     fn read(&mut self, wal: bool) -> io::Result<Vec<u8>>;
+    fn len(&mut self, wal: bool) -> io::Result<u64> {
+        Ok(self.read(wal)?.len() as u64)
+    }
+    fn range(&mut self, wal: bool, offset: u64, size: usize) -> io::Result<Vec<u8>> {
+        self.read(wal)?
+            .get(offset as usize..)
+            .and_then(|s| s.get(..size))
+            .map(<[u8]>::to_vec)
+            .ok_or_else(|| invalid("incomplete stored range"))
+    }
     fn write(&mut self, wal: bool, offset: u64, bytes: &[u8]) -> io::Result<()>;
     fn sync(&mut self, wal: bool) -> io::Result<()>;
     fn verify(&mut self, wal: bool, offset: u64, bytes: &[u8]) -> io::Result<()> {
@@ -102,6 +116,7 @@ pub(crate) trait Disk {
 }
 
 pub(crate) struct Files {
+    directory: std::path::PathBuf,
     data: File,
     wal: File,
 }
@@ -122,7 +137,11 @@ impl Files {
         let wal = open("redo.wal")?;
         #[cfg(unix)]
         File::open(dir)?.sync_all()?;
-        Ok(Self { data, wal })
+        Ok(Self {
+            data,
+            wal,
+            directory: dir.to_owned(),
+        })
     }
     fn file(&mut self, wal: bool) -> &mut File {
         if wal { &mut self.wal } else { &mut self.data }
@@ -130,6 +149,17 @@ impl Files {
 }
 
 impl Disk for Files {
+    fn len(&mut self, wal: bool) -> io::Result<u64> {
+        Ok(self.file(wal).metadata()?.len())
+    }
+    fn range(&mut self, wal: bool, offset: u64, size: usize) -> io::Result<Vec<u8>> {
+        let file = self.file(wal);
+        file.seek(SeekFrom::Start(offset))?;
+        let mut data = vec![0; size];
+        file.read_exact(&mut data)?;
+        Ok(data)
+    }
+
     fn read(&mut self, wal: bool) -> io::Result<Vec<u8>> {
         let file = self.file(wal);
         file.rewind()?;
@@ -170,8 +200,16 @@ pub(crate) struct Store<D> {
 }
 
 impl<D: Disk> Store<D> {
+    #[cfg(test)]
     pub fn open(disk: D) -> io::Result<(Self, Database)> {
+        Self::open_paged(disk, None)
+    }
+    pub fn open_paged(
+        disk: D,
+        pager: Option<Arc<crate::row_store::Pager>>,
+    ) -> io::Result<(Self, Database)> {
         let mut db = Database::default();
+        db.pager = pager;
         let store = Self::recover(disk, |bytes| {
             // Legacy table runs are JSON objects. Row runs use a tagged array.
             let run: Run = if bytes.first() == Some(&b'[') {
@@ -179,11 +217,27 @@ impl<D: Disk> Store<D> {
                 if format != "rows-v1" {
                     return Err(invalid("unknown row run"));
                 }
-                merge_rows(&db, &deltas).map_err(|e| invalid(&format!("invalid row run: {e:?}")))?
+                for (name, delta) in deltas {
+                    let table = db
+                        .tables
+                        .get_mut(&name)
+                        .ok_or_else(|| invalid("row run for missing table"))?;
+                    delta
+                        .apply(Arc::make_mut(table))
+                        .map_err(|e| invalid(&format!("invalid row run: {e:?}")))?;
+                }
+                return Ok(());
             } else {
                 let mut run: Run = serde_json::from_slice(bytes)?;
                 for table in run.values_mut().flatten() {
-                    Arc::make_mut(table)
+                    let table = Arc::make_mut(table);
+                    if let Some(pager) = &db.pager {
+                        table
+                            .rows
+                            .attach(pager.clone())
+                            .map_err(|e| invalid(&format!("{e:?}")))?;
+                    }
+                    table
                         .rebuild()
                         .map_err(|e| invalid(&format!("invalid table: {e:?}")))?;
                 }
@@ -204,7 +258,7 @@ impl<D: Disk> Store<D> {
         mut disk: D,
         mut replay: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<Self> {
-        let mut data = disk.read(false)?;
+        let mut len = disk.len(false)?;
         let wal = disk.read(true)?;
         if wal.len() >= PAGE {
             let count = page_count(&wal)?;
@@ -212,24 +266,35 @@ impl<D: Disk> Store<D> {
                 let start = u64::from_le_bytes(wal[4..12].try_into().unwrap());
                 let (_, size) = decode(&wal, start)?;
                 if size != wal.len()
-                    || start > data.len() as u64
+                    || start > len
                     || (&wal[..4] == b"CHK1" && start != 0)
-                    || (&wal[..4] != b"CHK1" && data.len() as u64 > start + size as u64)
+                    || (&wal[..4] != b"CHK1" && len > start + size as u64)
                 {
                     return Err(invalid("WAL does not cover the data tail"));
                 }
                 disk.write(false, start, &wal)?;
                 disk.sync(false)?;
                 disk.verify(false, start, &wal)?;
-                data.truncate(start as usize);
-                data.extend_from_slice(&wal);
+                len = start + size as u64;
             }
         }
         let mut at = 0;
-        while at < data.len() {
-            let (bytes, size) = decode(&data[at..], at as u64)?;
+        while at < len {
+            let page = disk.range(false, at, PAGE)?;
+            let size = page_count(&page)?
+                .checked_mul(PAGE)
+                .ok_or_else(|| invalid("invalid run size"))?;
+            if size as u64 > len - at {
+                return Err(invalid("incomplete run"));
+            }
+            let run = if size == PAGE {
+                page
+            } else {
+                disk.range(false, at, size)?
+            };
+            let (bytes, size) = decode(&run, at)?;
             replay(&bytes)?;
-            at += size;
+            at += size as u64;
         }
         if !wal.is_empty() {
             disk.write(true, 0, &[])?;
@@ -264,6 +329,52 @@ impl<D: Disk> Store<D> {
         self.disk.sync(true)?;
         self.end = start + bytes.len() as u64;
         self.failed = false;
+        Ok(())
+    }
+}
+
+impl Store<Files> {
+    pub fn checkpoint(&mut self, db: &Database) -> io::Result<()> {
+        let path = self.disk.directory.join("checkpoint.next");
+        let mut file = OpenOptions::new()
+            .create(true)
+            .truncate(true)
+            .read(true)
+            .write(true)
+            .open(&path)?;
+        file.try_lock().map_err(io::Error::other)?;
+        let mut end = 0;
+        for (name, t) in &db.tables {
+            t.checkpoint(name, |data| {
+                let encoded = pages(end, &data, false);
+                file.write_all(&encoded)?;
+                end += encoded.len() as u64;
+                Ok(())
+            })?;
+        }
+        file.sync_all()?;
+        file.rewind()?;
+        let mut at = 0;
+        while at < end {
+            let mut head = [0u8; PAGE];
+            file.read_exact(&mut head)?;
+            let len = page_count(&head)?
+                .checked_mul(PAGE)
+                .ok_or_else(|| invalid("checkpoint length"))?;
+            if len as u64 > end - at {
+                return Err(invalid("damaged checkpoint size"));
+            }
+            let mut bytes = head.to_vec();
+            bytes.resize(len, 0);
+            file.read_exact(&mut bytes[PAGE..])?;
+            decode(&bytes, at)?;
+            at += len as u64;
+        }
+        std::fs::rename(path, self.disk.directory.join("tables.pages"))?;
+        #[cfg(unix)]
+        File::open(&self.disk.directory)?.sync_all()?;
+        self.disk.data = file;
+        self.end = end;
         Ok(())
     }
 }
@@ -311,21 +422,37 @@ mod tests {
     #[test]
     fn row_runs_preserve_allocation_gaps_after_recovery() {
         let mut db = Database::default();
-        db.execute("create table t(k integer primary key, v text)").unwrap();
+        db.execute("create table t(k integer primary key, v text)")
+            .unwrap();
         db.execute("insert into t values(1,'a')").unwrap();
         let (mut store, _) = Store::open(CrashDisk::default()).unwrap();
-        store.commit(&Run::from([("t".into(),Some(db.tables["t"].clone()))])).unwrap();
+        store
+            .commit(&Run::from([("t".into(), Some(db.tables["t"].clone()))]))
+            .unwrap();
         for writes in [
-            vec!["insert into t values(2,'b'),(3,'c')", "delete from t where k=2"],
+            vec![
+                "insert into t values(2,'b'),(3,'c')",
+                "delete from t where k=2",
+            ],
             vec!["update t set v='updated' where k=3"],
         ] {
             let before = db.clone();
-            for write in writes {db.execute(write).unwrap();}
-            let delta = RowDelta::between(&before.tables["t"],&db.tables["t"]);
-            store.write(&serde_json::to_vec(&("rows-v1",Deltas::from([("t".into(),delta)]))).unwrap(),false).unwrap();
+            for write in writes {
+                db.execute(write).unwrap();
+            }
+            let delta = RowDelta::between(&before.tables["t"], &db.tables["t"]).unwrap();
+            store
+                .write(
+                    &serde_json::to_vec(&("rows-v1", Deltas::from([("t".into(), delta)]))).unwrap(),
+                    false,
+                )
+                .unwrap();
         }
         let (_, mut restored) = Store::open(store.disk).unwrap();
-        assert_eq!(restored.execute("select * from t order by k"),db.execute("select * from t order by k"));
+        assert_eq!(
+            restored.execute("select * from t order by k"),
+            db.execute("select * from t order by k")
+        );
     }
 
     #[test]

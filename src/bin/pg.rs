@@ -202,57 +202,7 @@ fn data(s: &mut TcpStream, row: &[Value], fields: &Fields, fmt: &[usize]) -> Res
     send(s, b'D', &b)
 }
 
-// Skip quoted strings, quoted identifiers and line comments when finding statement and parameter boundaries.
-fn scan(sql: &str) -> (Vec<&str>, usize) {
-    let b = sql.as_bytes();
-    let (mut i, mut start, mut max) = (0, 0, 0);
-    let mut parts = vec![];
-    while i < b.len() {
-        match b[i] {
-            q @ (b'\'' | b'"') => {
-                i += 1;
-                while i < b.len() {
-                    let c = b[i];
-                    i += 1;
-                    if c == q {
-                        if b.get(i) == Some(&q) {
-                            i += 1;
-                        } else {
-                            break;
-                        }
-                    }
-                }
-            }
-            b'-' if b.get(i + 1) == Some(&b'-') => {
-                while i < b.len() && b[i] != b'\n' {
-                    i += 1;
-                }
-            }
-            b';' => {
-                if !sql[start..i].trim().is_empty() {
-                    parts.push(sql[start..i].trim());
-                }
-                i += 1;
-                start = i;
-            }
-            b'$' => {
-                i += 1;
-                let begin = i;
-                while i < b.len() && b[i].is_ascii_digit() {
-                    i += 1;
-                }
-                if begin < i {
-                    max = max.max(sql[begin..i].parse().unwrap_or(usize::MAX));
-                }
-            }
-            _ => i += 1,
-        }
-    }
-    if !sql[start..].trim().is_empty() {
-        parts.push(sql[start..].trim());
-    }
-    (parts, max)
-}
+use engine::split_statements as scan;
 #[derive(Clone)]
 struct Prepared {
     sql: String,

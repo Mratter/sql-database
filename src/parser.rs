@@ -108,6 +108,8 @@ fn lex(sql: &str, params: &[Value]) -> Result<Vec<Token>, Error> {
                 let mut op = String::from(c);
                 if matches!(c, '<' | '>' | '=' | '!') && chars.next_if_eq(&'=').is_some() {
                     op.push('=');
+                } else if matches!(c, '<' | '>') && chars.next_if_eq(&c).is_some() {
+                    op.push(c);
                 } else if c == '<' && chars.next_if_eq(&'>').is_some() {
                     op.push('>');
                 }
@@ -174,12 +176,21 @@ pub(crate) enum InsertSource {
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub(crate) struct Trigger {
+    pub before: bool,
+    pub event: String,
+    pub queries: Vec<Statement>,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Statement {
     Explain(Box<Statement>),
     PlannerSetting(String, bool),
     Create(String, Vec<Column>),
     View(String, Box<Statement>),
     TempView(String, Box<Statement>),
+    CreateTrigger(String, String, Trigger),
+    DropTrigger(String, bool),
     DropView(String, bool),
     Derived(Vec<(String, Statement)>, Box<Statement>),
     Compound(Box<Statement>, String, Box<Statement>),
@@ -487,8 +498,9 @@ impl Parser {
                 "and" => 2,
                 "=" | "==" | "!=" | "<>" | "is" | "between" | "in" | "not" | "like" => 3,
                 "<" | ">" | "<=" | ">=" => 4,
-                "+" | "-" => 5,
-                "*" | "/" | "%" => 6,
+                "<<" | ">>" => 5,
+                "+" | "-" => 6,
+                "*" | "/" | "%" => 7,
                 _ => break,
             };
             if prec < min {
@@ -857,7 +869,38 @@ impl Parser {
             };
             Statement::Update(name, changes, filter)
         } else if self.take("create") {
-            if self.take("temp") || self.take("temporary") {
+            if self.take("trigger") {
+                let name = self.ident()?;
+                let before = !self.take("after");
+                if before {
+                    self.take("before");
+                }
+                let event = self.ident()?;
+                if !matches!(event.as_str(), "insert" | "delete" | "update") {
+                    return Err(unsupported("trigger event"));
+                }
+                self.need("on")?;
+                let table = self.ident()?;
+                self.need("begin")?;
+                let mut queries = Vec::new();
+                loop {
+                    self.need("select")?;
+                    queries.push(self.select()?);
+                    self.need(";")?;
+                    if self.take("end") {
+                        break;
+                    }
+                }
+                Statement::CreateTrigger(
+                    name,
+                    table,
+                    Trigger {
+                        before,
+                        event,
+                        queries,
+                    },
+                )
+            } else if self.take("temp") || self.take("temporary") {
                 self.need("view")?;
                 let name = self.ident()?;
                 self.need("as")?;
@@ -944,8 +987,9 @@ impl Parser {
             Statement::Delete(name, filter)
         } else if self.take("drop") {
             let index = self.take("index");
-            let view = !index && self.take("view");
-            if !index && !view {
+            let trigger = self.take("trigger");
+            let view = !index && !trigger && self.take("view");
+            if !index && !view && !trigger {
                 self.need("table")?;
             }
             let if_exists = self.take("if");
@@ -953,7 +997,9 @@ impl Parser {
                 self.need("exists")?;
             }
             let name = self.ident()?;
-            if index {
+            if trigger {
+                Statement::DropTrigger(name, if_exists)
+            } else if index {
                 Statement::DropIndex(name, if_exists)
             } else if view {
                 Statement::DropView(name, if_exists)
@@ -987,4 +1033,80 @@ pub(crate) fn parse_params(sql: &str, params: &[Value]) -> Result<Statement, Err
         at: 0,
     }
     .statement()
+}
+
+// Skip quoted strings, quoted identifiers and line comments when finding statement and parameter boundaries.
+pub fn split_statements(sql: &str) -> (Vec<&str>, usize) {
+    let b = sql.as_bytes();
+    let (mut i, mut start, mut max) = (0, 0, 0);
+    let mut parts = vec![];
+    let mut prefix = Vec::new();
+    let mut trigger_depth = 0usize;
+    while i < b.len() {
+        match b[i] {
+            q @ (b'\'' | b'"') => {
+                i += 1;
+                while i < b.len() {
+                    let c = b[i];
+                    i += 1;
+                    if c == q {
+                        if b.get(i) == Some(&q) {
+                            i += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            }
+            b'-' if b.get(i + 1) == Some(&b'-') => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            c if c.is_ascii_alphabetic() || c == b'_' => {
+                let begin = i;
+                while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {
+                    i += 1;
+                }
+                let word = &sql[begin..i];
+                if prefix.len() < 2 {
+                    prefix.push(word);
+                }
+                let trigger = prefix.len() == 2
+                    && prefix[0].eq_ignore_ascii_case("create")
+                    && prefix[1].eq_ignore_ascii_case("trigger");
+                if trigger {
+                    if word.eq_ignore_ascii_case("begin") || word.eq_ignore_ascii_case("case") {
+                        trigger_depth += 1;
+                    }
+                    if word.eq_ignore_ascii_case("end") {
+                        trigger_depth = trigger_depth.saturating_sub(1);
+                    }
+                }
+            }
+            b';' if trigger_depth == 0 => {
+                prefix.clear();
+                if !sql[start..i].trim().is_empty() {
+                    parts.push(sql[start..i].trim());
+                }
+                i += 1;
+                start = i;
+            }
+            b'$' => {
+                i += 1;
+                let begin = i;
+                while i < b.len() && b[i].is_ascii_digit() {
+                    i += 1;
+                }
+                if begin < i {
+                    max = max.max(sql[begin..i].parse().unwrap_or(usize::MAX));
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    if !sql[start..].trim().is_empty() {
+        parts.push(sql[start..].trim());
+    }
+    (parts, max)
 }

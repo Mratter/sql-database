@@ -1,7 +1,7 @@
 //! Loopback multi-process host for the same Raft state transitions used by the simulator.
 //! Only the leader serves requests. Both a fresh snapshot and a commit need a majority.
 use crate::cluster_log::Log;
-use crate::raft::{HardState, Message, Node, Role};
+use crate::raft::{HardState, Message, Node, Role, Rpc, Voters};
 use crate::storage::{Deltas, Run, merge_rows};
 use crate::{Database, Error};
 use serde::{Deserialize, Serialize};
@@ -21,8 +21,18 @@ struct Change {
     run: String,
     #[serde(default)]
     snapshot_isolation: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    observations: Option<String>,
 }
 type Reply = mpsc::SyncSender<Result<(u64, Database), Error>>;
+struct ReadRound {
+    term: u64,
+    voters: Voters,
+    acknowledged: Vec<bool>,
+    deadline: Instant,
+    snapshot: (u64, Database),
+    replies: Vec<Reply>,
+}
 enum Event {
     Network(Message<Change>),
     Client(Option<Change>, Reply),
@@ -43,9 +53,19 @@ impl Endpoint {
     pub fn snapshot(&self) -> Result<(u64, Database), Error> {
         self.request(None)
     }
-    pub fn publish(&self, epoch: u64, run: String, snapshot_isolation: bool) -> Result<(), Error> {
+    pub fn publish(
+        &self,
+        epoch: u64,
+        run: String,
+        snapshot_isolation: bool,
+        trace: Option<crate::transaction::Observations>,
+    ) -> Result<(), Error> {
+        let observations = trace
+            .map(|o| serde_json::to_string(&o))
+            .transpose()
+            .map_err(|e| Error::Storage(e.to_string()))?;
         // Leave room for JSON escaping and a full AppendEntries batch.
-        if run.len() > LIMIT / 64 {
+        if run.len() + observations.as_ref().map_or(0, String::len) > LIMIT / 64 {
             return Err(Error::Unsupported(
                 "replicated transaction exceeds transport limit".into(),
             ));
@@ -54,6 +74,7 @@ impl Endpoint {
             epoch,
             run,
             snapshot_isolation,
+            observations,
         }))
         .map(|_| ())
     }
@@ -168,9 +189,24 @@ fn serve(
     let (mut applied, mut epoch) = (0, 0);
     let mut schema_versions = BTreeMap::<String, u64>::new();
     let mut pending = BTreeMap::<usize, (u64, Reply)>::new();
+    let mut reads = BTreeMap::<u64, ReadRound>::new();
+    let mut context = 0u64;
+    let log_reads = std::env::var_os("SQLDB_LOG_READ_BARRIERS").is_some();
     let mut deferred = None;
     loop {
         let now = Instant::now();
+        reads.retain(|_, round| {
+            let valid = node.role == Role::Leader
+                && node.hard.term == round.term
+                && node.voters == round.voters
+                && now < round.deadline;
+            if !valid {
+                for reply in round.replies.drain(..) {
+                    let _ = reply.send(Err(Error::Uncertain));
+                }
+            }
+            valid
+        });
         let messages = if node.role == Role::Leader && now >= heartbeat {
             heartbeat = now + Duration::from_millis(200);
             node.broadcast()
@@ -182,7 +218,24 @@ fn serve(
                 .map(Ok)
                 .unwrap_or_else(|| events.recv_timeout(Duration::from_millis(10)))
             {
-                Ok(Event::Network(m)) => node.receive(m),
+                Ok(Event::Network(m)) => {
+                    if let Rpc::ReadAck(id) = &m.rpc
+                        && m.to == node.id
+                        && m.from != node.id
+                        && m.from < ports.len()
+                        && let Some(round) = reads.get_mut(id)
+                        && m.term == round.term
+                    {
+                        round.acknowledged[m.from] = true;
+                        if round.voters.quorum(|peer| round.acknowledged[peer]) {
+                            let round = reads.remove(id).unwrap();
+                            for reply in round.replies {
+                                let _ = reply.send(Ok(round.snapshot.clone()));
+                            }
+                        }
+                    }
+                    node.receive(m)
+                }
                 Ok(Event::Client(change, reply)) => {
                     if node.role != Role::Leader {
                         let _ = reply.send(Err(Error::Unavailable));
@@ -199,16 +252,40 @@ fn serve(
                             Err(_) => break,
                         }
                     }
-                    let first = node.hard.log.len() + 1;
-                    let requests = clients
-                        .into_iter()
-                        .enumerate()
-                        .map(|(offset, (change, reply))| {
-                            pending.insert(first + offset, (node.hard.term, reply));
-                            change
-                        })
-                        .collect::<Vec<_>>();
-                    node.propose_batch(requests)
+                    let first = node.hard.last() + 1;
+                    let mut requests = Vec::new();
+                    let mut replies = Vec::new();
+                    for (change, reply) in clients {
+                        if change.is_none() && !log_reads && node.ready_to_read() {
+                            replies.push(reply);
+                        } else {
+                            pending.insert(first + requests.len(), (node.hard.term, reply));
+                            requests.push(change);
+                        }
+                    }
+                    let mut messages = Vec::new();
+                    if !replies.is_empty() {
+                        // Only calls already received may share this quorum confirmation.
+                        context = context.checked_add(1).expect("read context exhausted");
+                        let mut acknowledged = vec![false; ports.len()];
+                        acknowledged[id] = true;
+                        reads.insert(
+                            context,
+                            ReadRound {
+                                term: node.hard.term,
+                                voters: node.voters.clone(),
+                                acknowledged,
+                                deadline: now + Duration::from_secs(15),
+                                snapshot: (epoch, db.clone()),
+                                replies,
+                            },
+                        );
+                        messages.extend(node.read_probes(context));
+                    }
+                    if !requests.is_empty() {
+                        messages.extend(node.propose_batch(requests));
+                    }
+                    messages
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
                 Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
@@ -227,14 +304,26 @@ fn serve(
                 let _ = reply.send(Err(Error::Uncertain));
             }
         }
+        if applied < node.hard.base() {
+            let snapshot = node.hard.snapshot.as_ref().unwrap();
+            (epoch, schema_versions, db.tables) = serde_json::from_str(&snapshot.state)?;
+            for table in db.tables.values_mut() {
+                Arc::make_mut(table)
+                    .rebuild()
+                    .map_err(|e| io::Error::other(format!("invalid snapshot: {e:?}")))?;
+            }
+            applied = snapshot.index;
+        }
         while applied < node.commit {
-            let e = &node.hard.log[applied];
+            let e = node.hard.entry(applied + 1).unwrap();
             applied += 1;
             let mut conflict = false;
             if let Some(change) = &e.request {
                 let stale = change.epoch != epoch;
                 let row_run = change.run.starts_with('[');
-                let run = if stale && !(row_run && change.snapshot_isolation) {
+                let run = if stale
+                    && !(row_run && (change.snapshot_isolation || change.observations.is_some()))
+                {
                     None
                 } else if row_run {
                     let (format, deltas): (String, Deltas) = serde_json::from_str(&change.run)?;
@@ -249,6 +338,19 @@ fn serve(
                         None
                     } else {
                         match merge_rows(&db, &deltas) {
+                            Ok(mut run) if stale && !change.snapshot_isolation => {
+                                let trace =
+                                    serde_json::from_str(change.observations.as_ref().unwrap())?;
+                                match crate::transaction::certify(db.clone(), &trace) {
+                                    Ok(replay) => {
+                                        for (name, table) in &mut run {
+                                            *table = Some(replay.tables[name].clone());
+                                        }
+                                        Some(run)
+                                    }
+                                    Err(_) => None,
+                                }
+                            }
                             Ok(run) => Some(run),
                             Err(_) if stale => None,
                             Err(e) => {
@@ -292,6 +394,15 @@ fn serve(
                     Ok((epoch, db.clone()))
                 };
                 let _ = reply.send(result);
+            }
+        }
+        if applied >= node.hard.base() + 128 {
+            let state = serde_json::to_string(&(epoch, &schema_versions, &db.tables))?;
+            // Leave room for the JSON envelope of an InstallSnapshot message.
+            if state.len() < LIMIT / 8 {
+                node.compact(applied, state);
+                disk.persist(id, &ports, &node.hard)?;
+                node.dirty = false;
             }
         }
         for m in messages {

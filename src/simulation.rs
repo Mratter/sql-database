@@ -67,7 +67,7 @@ struct Replica {
     restart: Option<u64>,
     applied: usize,
     db: Engine,
-    replies: HashMap<u64, Vec<i64>>,
+    replies: BTreeMap<u64, Vec<i64>>,
 }
 impl Replica {
     fn apply(&mut self, request: &Request) -> Vec<i64> {
@@ -131,6 +131,9 @@ pub struct Report {
     pub ticks: u64,
     pub faults: BTreeMap<String, u64>,
     pub operations: Vec<Operation>,
+    pub compactions: usize,
+    pub installations: usize,
+    pub committed_configurations: usize,
 }
 
 struct Cluster {
@@ -142,6 +145,10 @@ struct Cluster {
     partition: Option<usize>,
     faults: BTreeMap<String, u64>,
     injecting: bool,
+    compact: bool,
+    checkpoints: BTreeMap<usize, String>,
+    compactions: usize,
+    installations: usize,
     leaders: BTreeMap<u64, usize>,
     committed: Vec<Entry>,
     pending: BTreeMap<u64, Pending>,
@@ -211,9 +218,9 @@ impl Cluster {
             && let std::collections::btree_map::Entry::Vacant(e) =
                 self.leaders.entry(r.node.hard.term)
         {
-            for (index, entry) in self.committed.iter().enumerate() {
+            for (index, entry) in self.committed.iter().enumerate().skip(r.node.hard.base()) {
                 assert_eq!(
-                    r.node.hard.log.get(index),
+                    r.node.hard.entry(index + 1),
                     Some(entry),
                     "leader completeness"
                 );
@@ -223,9 +230,26 @@ impl Cluster {
         if r.node.role == Role::Leader {
             assert_eq!(self.leaders[&r.node.hard.term], i, "election safety");
         }
+        if r.applied < r.node.hard.base() {
+            let snapshot = r.node.hard.snapshot.as_ref().unwrap();
+            assert_eq!(
+                self.committed[snapshot.index - 1].term,
+                snapshot.term,
+                "snapshot boundary term"
+            );
+            assert_eq!(
+                self.checkpoints[&snapshot.index], snapshot.state,
+                "snapshot state machine safety"
+            );
+            let (data, replies): (String, BTreeMap<u64, Vec<i64>>) =
+                serde_json::from_str(&snapshot.state).unwrap();
+            r.db = Engine::from_snapshot(&data);
+            r.replies = replies;
+            r.applied = snapshot.index;
+        }
         while r.applied < r.node.commit {
             let index = r.applied;
-            let entry = r.node.hard.log[index].clone();
+            let entry = r.node.hard.entry(index + 1).unwrap().clone();
             if let Some(prior) = self.committed.get(index) {
                 assert_eq!(prior, &entry, "state machine safety");
             } else {
@@ -254,14 +278,27 @@ impl Cluster {
                 }
             }
         }
-        // Equal term and index imply equal entries all the way back to the start.
-        let log = &self.replicas[i].node.hard.log;
+        if self.compact && r.applied >= r.node.hard.base() + 64 {
+            let state = serde_json::to_string(&(r.db.snapshot_data(), &r.replies)).unwrap();
+            let prior = self
+                .checkpoints
+                .entry(r.applied)
+                .or_insert_with(|| state.clone());
+            assert_eq!(prior, &state, "snapshot disagreement");
+            r.node.compact(r.applied, state);
+            self.compactions += 1;
+        }
+        // Compare retained suffixes. The discarded committed prefix is represented
+        // by the checkpoint captured at that application index.
+        let log = &self.replicas[i].node.hard;
         for peer in &self.replicas {
             if peer.restart.is_some() || peer.node.id == i {
                 continue;
             }
+            let other = &peer.node.hard;
             let mut prefix = true;
-            for (a, b) in log.iter().zip(&peer.node.hard.log) {
+            for index in log.base().max(other.base()) + 1..=log.last().min(other.last()) {
+                let (a, b) = (log.entry(index).unwrap(), other.entry(index).unwrap());
                 prefix &= a == b;
                 if a.term == b.term {
                     assert!(prefix, "log matching");
@@ -334,12 +371,21 @@ impl Cluster {
             let (_, m) = self.network.pop_first().unwrap();
             if self.replicas[m.to].restart.is_some()
                 || self.partition.is_some_and(|p| p == m.to || p == m.from)
+                || (self.compact
+                    && n == 5
+                    && (32..152).contains(&self.done.len())
+                    && (m.from == 4 || m.to == 4))
             {
                 continue;
             }
             let i = m.to;
+            let base = self.replicas[i].node.hard.base();
             let msgs = self.replicas[i].node.receive(m);
+            let installed = self.replicas[i].node.hard.base() > base;
             self.finish(i, msgs);
+            if installed && self.replicas[i].restart.is_none() {
+                self.installations += 1;
+            }
         }
         let leaders: Vec<_> = self
             .replicas
@@ -347,6 +393,15 @@ impl Cluster {
             .filter(|r| r.restart.is_none() && r.node.role == Role::Leader)
             .map(|r| r.node.id)
             .collect();
+        if self.compact && n == 5 && self.done.len() >= 48 && now % 8 == 0 {
+            let desired: Vec<_> = (0..if self.done.len() < 160 { 3 } else { 5 }).collect();
+            for &i in &leaders {
+                let msgs = self.replicas[i].node.reconfigure(desired.clone());
+                if !msgs.is_empty() {
+                    self.finish(i, msgs);
+                }
+            }
+        }
         if !leaders.is_empty() {
             let ids: Vec<_> = self
                 .pending
@@ -401,7 +456,7 @@ pub fn run(seed: u64, n: usize, workload: Workload, target: u64) -> Report {
             restart: None,
             applied: 0,
             db: Engine::default(),
-            replies: HashMap::new(),
+            replies: BTreeMap::new(),
         })
         .collect();
     let mut c = Cluster {
@@ -413,6 +468,10 @@ pub fn run(seed: u64, n: usize, workload: Workload, target: u64) -> Report {
         partition: None,
         faults: BTreeMap::new(),
         injecting: false,
+        compact: transactions,
+        checkpoints: BTreeMap::new(),
+        compactions: 0,
+        installations: 0,
         leaders: BTreeMap::new(),
         committed: vec![],
         pending: BTreeMap::new(),
@@ -501,6 +560,21 @@ pub fn run(seed: u64, n: usize, workload: Workload, target: u64) -> Report {
     for _ in 0..200 {
         c.tick();
     }
+    if c.replicas.iter().any(|r| r.applied != c.committed.len()) {
+        for r in &c.replicas {
+            eprintln!(
+                "replica {} {:?}, term {}, base {}, last {}, commit {}, applied {}, voters {:?}",
+                r.node.id,
+                r.node.role,
+                r.node.hard.term,
+                r.node.hard.base(),
+                r.node.hard.last(),
+                r.node.commit,
+                r.applied,
+                r.node.voters
+            );
+        }
+    }
     for r in &c.replicas {
         assert_eq!(
             r.applied,
@@ -570,12 +644,20 @@ pub fn run(seed: u64, n: usize, workload: Workload, target: u64) -> Report {
         nodes: n,
         ticks: c.time,
         faults: c.faults,
+        committed_configurations: c.committed.iter().filter(|e| e.voters.is_some()).count(),
         operations: c.done,
+        compactions: c.compactions,
+        installations: c.installations,
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn compacted_follower_seed_515() {
+        super::run(515, 5, super::Workload::Transactions, 256);
+    }
+
     #[test]
     fn short_follower_catches_up_after_healing() {
         assert_eq!(
