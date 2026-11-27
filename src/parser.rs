@@ -23,12 +23,26 @@ fn quoted(chars: &mut Peekable<Chars<'_>>, end: char) -> Result<String, Error> {
     Err(Error::Sql("unterminated quote".into()))
 }
 
-fn lex(sql: &str) -> Result<Vec<Token>, Error> {
+fn lex(sql: &str, params: &[Value]) -> Result<Vec<Token>, Error> {
     let mut tokens = Vec::new();
     let mut chars = sql.chars().peekable();
     while let Some(c) = chars.next() {
         let token = match c {
             c if c.is_whitespace() => continue,
+            '$' => {
+                let mut digits = String::new();
+                while let Some(d) = chars.next_if(char::is_ascii_digit) {
+                    digits.push(d);
+                }
+                let index = digits
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|n| n.checked_sub(1))
+                    .and_then(|i| params.get(i))
+                    .ok_or_else(|| Error::Sql("unbound parameter".into()))?;
+                Token::Literal(index.clone())
+            }
+            ':' if chars.next_if_eq(&':').is_some() => Token::Symbol("::".into()),
             '-' if chars.next_if_eq(&'-').is_some() => {
                 for c in chars.by_ref() {
                     if c == '\n' {
@@ -98,7 +112,7 @@ pub(crate) fn unsupported(feature: &str) -> Error {
     Error::Unsupported(feature.into())
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum AggregateFn {
     Avg,
     Count,
@@ -107,11 +121,12 @@ pub(crate) enum AggregateFn {
     Max,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Expr {
     Literal(Value),
     Aggregate(AggregateFn, bool, Box<Expr>),
     Abs(Box<Expr>),
+    Substr(Box<Expr>, Box<Expr>, Box<Expr>),
     Scalar(Box<Statement>),
     Exists(Box<Statement>),
     InQuery(Box<Expr>, Box<Statement>),
@@ -135,15 +150,20 @@ pub(crate) struct Column {
     pub primary_key: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum InsertSource {
     Values(Vec<Vec<Expr>>),
     Select(Box<Statement>),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Statement {
     Create(String, Vec<Column>),
+    View(String, Box<Statement>),
+    DropView(String, bool),
+    Derived(Vec<(String, Statement)>, Box<Statement>),
+    Compound(Box<Statement>, String, Box<Statement>),
+    Rename(Vec<String>, Box<Statement>),
     Insert(String, Option<Vec<String>>, InsertSource),
     Select {
         distinct: bool,
@@ -171,7 +191,7 @@ pub(crate) enum Statement {
     DropIndex(String, bool),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Join {
     pub table: String,
     pub alias: Option<String>,
@@ -268,6 +288,26 @@ impl Parser {
 
     fn function(&mut self, name: String) -> Result<Expr, Error> {
         match name.as_str() {
+            "extract" => {
+                self.need("year")?;
+                self.need("from")?;
+                let v = self.expr(0)?;
+                self.need(")")?;
+                return Ok(Expr::Unary("year".into(), Box::new(v)));
+            }
+            "substring" | "substr" => {
+                let v = self.expr(0)?;
+                if !self.take("from") {
+                    self.need(",")?;
+                }
+                let start = self.expr(0)?;
+                if !self.take("for") {
+                    self.need(",")?;
+                }
+                let len = self.expr(0)?;
+                self.need(")")?;
+                return Ok(Expr::Substr(Box::new(v), Box::new(start), Box::new(len)));
+            }
             "abs" => {
                 let arg = self.expr(0)?;
                 self.need(")")?;
@@ -277,7 +317,10 @@ impl Parser {
                 let expr = self.expr(0)?;
                 self.need("as")?;
                 let ty = self.ident()?;
-                if !matches!(ty.as_str(), "integer" | "int" | "real" | "float" | "text") {
+                if !matches!(
+                    ty.as_str(),
+                    "integer" | "int" | "real" | "float" | "text" | "date"
+                ) {
                     return Err(unsupported("cast target type"));
                 }
                 self.need(")")?;
@@ -335,6 +378,14 @@ impl Parser {
             };
             self.need(")")?;
             v
+        } else if self.word() == "date"
+            && matches!(
+                self.tokens.get(self.at + 1),
+                Some(Token::Literal(Value::Text(_)))
+            )
+        {
+            self.at += 1;
+            Expr::Cast(Box::new(self.expr(8)?), "date".into())
         } else if self.take("exists") {
             self.need("(")?;
             self.need("select")?;
@@ -384,10 +435,20 @@ impl Parser {
             }
         };
         loop {
+            if self.take("::") {
+                let ty = match self.ident()?.as_str() {
+                    "int2" | "int4" | "int8" | "integer" | "bigint" | "int" => "integer",
+                    "float4" | "float8" | "real" => "real",
+                    "text" | "varchar" => "text",
+                    _ => return Err(unsupported("cast target type")),
+                };
+                left = Expr::Cast(Box::new(left), ty.into());
+                continue;
+            }
             let prec = match self.word() {
                 "or" => 1,
                 "and" => 2,
-                "=" | "==" | "!=" | "<>" | "is" | "between" | "in" | "not" => 3,
+                "=" | "==" | "!=" | "<>" | "is" | "between" | "in" | "not" | "like" => 3,
                 "<" | ">" | "<=" | ">=" => 4,
                 "+" | "-" => 5,
                 "*" | "/" | "%" => 6,
@@ -398,7 +459,7 @@ impl Parser {
             }
             let negate = self.take("not");
             let op = self.word().to_owned();
-            if negate && !matches!(op.as_str(), "between" | "in") {
+            if negate && !matches!(op.as_str(), "between" | "in" | "like") {
                 return Err(unsupported("infix NOT operator"));
             }
             self.at += 1;
@@ -436,6 +497,42 @@ impl Parser {
         Ok(left)
     }
     fn select(&mut self) -> Result<Statement, Error> {
+        let mut stmt = self.select_core()?;
+        while matches!(self.word(), "union" | "intersect" | "except") {
+            let mut op = self.ident()?;
+            if op == "union" && self.take("all") {
+                op.push_str(" all");
+            }
+            self.need("select")?;
+            let right = self.select_core()?;
+            stmt = Statement::Compound(Box::new(stmt), op, Box::new(right));
+        }
+        Ok(stmt)
+    }
+    fn source(
+        &mut self,
+        derived: &mut Vec<(String, Statement)>,
+    ) -> Result<(String, Option<String>), Error> {
+        let name = if self.take("(") {
+            self.need("select")?;
+            let name = format!("\0derived{}", self.at);
+            let stmt = self.select()?;
+            self.need(")")?;
+            derived.push((name.clone(), stmt));
+            name
+        } else {
+            self.ident()?
+        };
+        let alias = self.alias()?;
+        if name.starts_with('\0') && self.take("(") {
+            let names = self.list(Self::ident)?;
+            self.need(")")?;
+            let (internal, q) = derived.pop().unwrap();
+            derived.push((internal, Statement::Rename(names, Box::new(q))));
+        }
+        Ok((name, alias))
+    }
+    fn select_core(&mut self) -> Result<Statement, Error> {
         let distinct = self.take("distinct");
         if !distinct {
             self.take("all");
@@ -449,8 +546,9 @@ impl Parser {
                 Ok((expr, alias))
             })?)
         };
+        let mut derived = vec![];
         let table = if self.take("from") {
-            Some((self.ident()?, self.alias()?))
+            Some(self.source(&mut derived)?)
         } else {
             None
         };
@@ -465,9 +563,10 @@ impl Parser {
             } else if !self.take("join") && !self.take(",") {
                 break;
             }
+            let (table, alias) = self.source(&mut derived)?;
             joins.push(Join {
-                table: self.ident()?,
-                alias: self.alias()?,
+                table,
+                alias,
                 left,
                 on: if self.take("on") {
                     Some(self.expr(0)?)
@@ -522,7 +621,7 @@ impl Parser {
         } else {
             None
         };
-        Ok(Statement::Select {
+        let stmt = Statement::Select {
             distinct,
             columns,
             table,
@@ -532,6 +631,11 @@ impl Parser {
             limit,
             filter,
             order,
+        };
+        Ok(if derived.is_empty() {
+            stmt
+        } else {
+            Statement::Derived(derived, Box::new(stmt))
         })
     }
     fn signed_integer(&mut self) -> Result<i64, Error> {
@@ -586,7 +690,19 @@ impl Parser {
         Ok(Statement::Create(name, columns))
     }
     fn statement(&mut self) -> Result<Statement, Error> {
-        let stmt = if self.take("begin") || self.take("start") {
+        let stmt = if self.take("with") {
+            let bindings = self.list(|p| {
+                let name = p.ident()?;
+                p.need("as")?;
+                p.need("(")?;
+                p.need("select")?;
+                let q = p.select()?;
+                p.need(")")?;
+                Ok((name, q))
+            })?;
+            self.need("select")?;
+            Statement::Derived(bindings, Box::new(self.select()?))
+        } else if self.take("begin") || self.take("start") {
             self.take("transaction");
             let serializable = if self.take("isolation") {
                 self.need("level")?;
@@ -624,7 +740,12 @@ impl Parser {
             };
             Statement::Update(name, changes, filter)
         } else if self.take("create") {
-            if self.word() == "table" {
+            if self.take("view") {
+                let name = self.ident()?;
+                self.need("as")?;
+                self.need("select")?;
+                Statement::View(name, Box::new(self.select()?))
+            } else if self.word() == "table" {
                 self.create_table()?
             } else {
                 let unique = self.take("unique");
@@ -684,7 +805,8 @@ impl Parser {
             Statement::Delete(name, filter)
         } else if self.take("drop") {
             let index = self.take("index");
-            if !index {
+            let view = !index && self.take("view");
+            if !index && !view {
                 self.need("table")?;
             }
             let if_exists = self.take("if");
@@ -694,6 +816,8 @@ impl Parser {
             let name = self.ident()?;
             if index {
                 Statement::DropIndex(name, if_exists)
+            } else if view {
+                Statement::DropView(name, if_exists)
             } else {
                 Statement::Drop(name, if_exists)
             }
@@ -715,8 +839,12 @@ impl Parser {
 }
 
 pub(crate) fn parse(sql: &str) -> Result<Statement, Error> {
+    parse_params(sql, &[])
+}
+
+pub(crate) fn parse_params(sql: &str, params: &[Value]) -> Result<Statement, Error> {
     Parser {
-        tokens: lex(sql)?,
+        tokens: lex(sql, params)?,
         at: 0,
     }
     .statement()

@@ -1,4 +1,4 @@
-use crate::parser::{Statement, parse};
+use crate::parser::{Statement, parse_params};
 use crate::storage::{Files, Run, Store};
 use crate::{Database, Error, QueryResult};
 use std::{
@@ -30,6 +30,7 @@ struct Transaction {
 pub struct Session {
     engine: Engine,
     tx: Option<Transaction>,
+    pub affected: usize,
 }
 
 impl Engine {
@@ -45,6 +46,7 @@ impl Engine {
         Session {
             engine: self.clone(),
             tx: None,
+            affected: 0,
         }
     }
     fn begin(&self, serializable: bool) -> Result<Transaction, Error> {
@@ -130,7 +132,27 @@ impl Session {
     }
 
     pub fn execute(&mut self, sql: &str) -> Result<Option<QueryResult>, Error> {
-        let result = parse(sql).and_then(|stmt| self.run(stmt));
+        self.execute_params(sql, &[])
+    }
+    pub fn describe(
+        &self,
+        sql: &str,
+        params: &[crate::Value],
+    ) -> Result<Vec<(String, u32)>, Error> {
+        let stmt = parse_params(sql, params)?;
+        if let Some(tx) = &self.tx {
+            tx.working.describe(&stmt)
+        } else {
+            self.engine.0.lock().unwrap().db.describe(&stmt)
+        }
+    }
+    pub fn execute_params(
+        &mut self,
+        sql: &str,
+        params: &[crate::Value],
+    ) -> Result<Option<QueryResult>, Error> {
+        self.affected = 0;
+        let result = parse_params(sql, params).and_then(|stmt| self.run(stmt));
         if result.is_err() {
             self.mark_failed();
         }
@@ -167,11 +189,14 @@ impl Session {
                 tx.schema_write |= matches!(
                     stmt,
                     Statement::Create(..)
+                        | Statement::View(..)
+                        | Statement::DropView(..)
                         | Statement::Drop(..)
                         | Statement::CreateIndex { .. }
                         | Statement::DropIndex(..)
                 );
                 let result = tx.working.execute_statement(stmt);
+                self.affected = tx.working.affected;
                 if auto {
                     let tx = self.tx.take().unwrap();
                     if result.is_ok() {

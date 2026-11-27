@@ -110,7 +110,7 @@ impl Value {
         }
     }
 
-    pub(crate) fn real(n: f64) -> Result<Self, Error> {
+    pub fn real(n: f64) -> Result<Self, Error> {
         if n.is_finite() {
             Ok(Self::Real(Real(n)))
         } else {

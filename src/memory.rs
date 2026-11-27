@@ -10,6 +10,8 @@ fn sql(message: &str) -> Error {
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Table {
+    #[serde(default)]
+    view: Option<Box<Statement>>,
     columns: Vec<Column>,
     #[serde(skip)]
     qualifiers: Vec<String>,
@@ -85,7 +87,14 @@ impl Table {
 // Binding resolves column names even when a scan will return no rows.
 #[derive(Clone)]
 enum Bound {
+    Correlated {
+        db: Box<Database>,
+        names: Vec<(String, String)>,
+        query: Box<Statement>,
+        kind: SubqueryKind,
+    },
     Abs(Box<Bound>),
+    Substr(Box<Bound>, Box<Bound>, Box<Bound>),
     Value(Value),
     Coalesce(Vec<Bound>),
     NullIf(Box<Bound>, Box<Bound>),
@@ -97,6 +106,35 @@ enum Bound {
     Binary(String, Box<Bound>, Box<Bound>),
     Between(Box<Bound>, Box<Bound>, Box<Bound>),
     IsNull(Box<Bound>, bool),
+}
+
+#[derive(Clone)]
+enum SubqueryKind {
+    Scalar,
+    Exists,
+    In(Box<Bound>),
+}
+
+impl SubqueryKind {
+    fn bind(&self, result: QueryResult) -> Result<Bound, Error> {
+        if matches!(self, Self::Exists) {
+            return Ok(Bound::Value(Value::Integer(
+                (!result.rows.is_empty()) as i64,
+            )));
+        }
+        if result.columns != 1 {
+            return Err(sql("subquery needs one column"));
+        }
+        let mut values = result
+            .rows
+            .into_iter()
+            .map(|mut row| Bound::Value(row.remove(0)));
+        Ok(match self {
+            Self::Scalar => values.next().unwrap_or(Bound::Value(Value::Null)),
+            Self::In(v) => Bound::In(v.clone(), values.collect()),
+            Self::Exists => unreachable!(),
+        })
+    }
 }
 
 enum OrderKey {
@@ -194,36 +232,17 @@ impl Expr {
         binding: &mut Binding,
     ) -> Result<Bound, Error> {
         Ok(match self {
+            Expr::Substr(v, a, b) => Bound::Substr(
+                Box::new(v.bind(db, t, qualifier, binding)?),
+                Box::new(a.bind(db, t, qualifier, binding)?),
+                Box::new(b.bind(db, t, qualifier, binding)?),
+            ),
             Expr::Abs(v) => Bound::Abs(Box::new(v.bind(db, t, qualifier, binding)?)),
-            Expr::Scalar(q) => {
-                let result = db.subquery(*q)?;
-                if result.columns != 1 {
-                    return Err(sql("scalar subquery needs one column"));
-                }
-                Bound::Value(
-                    result
-                        .rows
-                        .into_iter()
-                        .next()
-                        .map_or(Value::Null, |mut row| row.remove(0)),
-                )
-            }
-            Expr::Exists(q) => {
-                Bound::Value(Value::Integer((!db.subquery(*q)?.rows.is_empty()) as i64))
-            }
+            Expr::Scalar(q) => db.bind_subquery(q, SubqueryKind::Scalar, t, qualifier)?,
+            Expr::Exists(q) => db.bind_subquery(q, SubqueryKind::Exists, t, qualifier)?,
             Expr::InQuery(v, q) => {
-                let result = db.subquery(*q)?;
-                if result.columns != 1 {
-                    return Err(sql("IN subquery needs one column"));
-                }
-                Bound::In(
-                    Box::new(v.bind(db, t, qualifier, binding)?),
-                    result
-                        .rows
-                        .into_iter()
-                        .map(|mut r| Bound::Value(r.remove(0)))
-                        .collect(),
-                )
+                let needle = v.bind(db, t, qualifier, binding)?;
+                db.bind_subquery(q, SubqueryKind::In(Box::new(needle)), t, qualifier)?
             }
             Expr::Aggregate(function, distinct, arg) => {
                 let input = arg.bind_scalar(db, t, qualifier)?;
@@ -272,11 +291,18 @@ impl Expr {
             ),
             Expr::Literal(v) => Bound::Value(v),
             Expr::Qualified(name, col) => {
-                if t.qualifiers.is_empty() && Some(name.as_str()) != qualifier {
-                    return Err(sql("unknown table qualifier"));
+                let local = if t.qualifiers.is_empty() && Some(name.as_str()) != qualifier {
+                    Err(sql("unknown table qualifier"))
+                } else {
+                    t.resolve((!t.qualifiers.is_empty()).then_some(name.as_str()), &col)
+                };
+                match local {
+                    Ok(i) => {
+                        binding.bare_column = true;
+                        Bound::Slot(i)
+                    }
+                    Err(e) => db.outer_value(Some(&name), &col, e)?,
                 }
-                binding.bare_column = true;
-                Bound::Slot(t.resolve((!t.qualifiers.is_empty()).then_some(name.as_str()), &col)?)
             }
             Expr::In(v, list) => Bound::In(
                 Box::new(v.bind(db, t, qualifier, binding)?),
@@ -284,10 +310,13 @@ impl Expr {
                     .map(|e| e.bind(db, t, qualifier, binding))
                     .collect::<Result<_, _>>()?,
             ),
-            Expr::Column(c) => {
-                binding.bare_column = true;
-                Bound::Slot(t.slot(&c)?)
-            }
+            Expr::Column(c) => match t.slot(&c) {
+                Ok(i) => {
+                    binding.bare_column = true;
+                    Bound::Slot(i)
+                }
+                Err(e) => db.outer_value(None, &c, e)?,
+            },
             Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(db, t, qualifier, binding)?)),
             Expr::Binary(op, l, r) => Bound::Binary(
                 op,
@@ -329,12 +358,61 @@ fn logic(op: &str, l: &Value, r: &Value) -> Result<Value, Error> {
     Ok(v.map_or(Value::Null, |b| Value::Integer(b as i64)))
 }
 
+fn iso_date(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() != 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || b.iter()
+            .enumerate()
+            .any(|(i, c)| i != 4 && i != 7 && !c.is_ascii_digit())
+    {
+        return false;
+    }
+    let year = s[..4].parse::<u32>().unwrap();
+    let month = s[5..7].parse::<u32>().unwrap();
+    let day = s[8..].parse::<u32>().unwrap();
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        _ => 0,
+    };
+    day > 0 && day <= days
+}
+
+fn like(text: &str, pattern: &str) -> bool {
+    let text: Vec<_> = text.chars().collect();
+    let mut row = vec![false; text.len() + 1];
+    row[0] = true;
+    for c in pattern.chars() {
+        if c == '%' {
+            for i in 1..row.len() {
+                row[i] |= row[i - 1];
+            }
+        } else {
+            for i in (1..row.len()).rev() {
+                row[i] = row[i - 1] && (c == '_' || text[i - 1].eq_ignore_ascii_case(&c));
+            }
+            row[0] = false;
+        }
+    }
+    row[text.len()]
+}
+
 fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
     if matches!(op, "and" | "or") {
         return logic(op, &l, &r);
     }
     if l == Value::Null || r == Value::Null {
         return Ok(Value::Null);
+    }
+    if op == "like" {
+        if let (Value::Text(text), Value::Text(pattern)) = (&l, &r) {
+            return Ok(Value::Integer(like(text, pattern) as i64));
+        }
+        return Err(unsupported("LIKE on non-text operand"));
     }
     let cmp = match op {
         "=" | "==" => Some(l == r),
@@ -393,6 +471,7 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
 impl Bound {
     fn slots(&self, out: &mut Vec<usize>) {
         match self {
+            Self::Correlated { names, .. } => out.extend(0..names.len()),
             Self::Slot(i) => out.push(*i),
             Self::Value(_) => (),
             Self::Coalesce(v) => v.iter().for_each(|e| e.slots(out)),
@@ -407,7 +486,7 @@ impl Bound {
                 e.slots(out);
                 v.iter().for_each(|e| e.slots(out));
             }
-            Self::Between(e, a, b) => {
+            Self::Between(e, a, b) | Self::Substr(e, a, b) => {
                 e.slots(out);
                 a.slots(out);
                 b.slots(out);
@@ -427,6 +506,30 @@ impl Bound {
 
     fn eval(&self, row: &[Value]) -> Result<Value, Error> {
         match self {
+            Self::Correlated {
+                db,
+                names,
+                query,
+                kind,
+            } => {
+                let mut scoped = (**db).clone();
+                scoped.push_scope(names, row);
+                kind.bind(scoped.select((**query).clone())?)?.eval(row)
+            }
+            Self::Substr(v, a, b) => match (v.eval(row)?, a.eval(row)?, b.eval(row)?) {
+                (Value::Null, _, _) | (_, Value::Null, _) | (_, _, Value::Null) => Ok(Value::Null),
+                (Value::Text(s), Value::Integer(start), Value::Integer(len))
+                    if start > 0 && len >= 0 =>
+                {
+                    Ok(Value::Text(
+                        s.chars()
+                            .skip((start - 1) as usize)
+                            .take(len as usize)
+                            .collect(),
+                    ))
+                }
+                _ => Err(unsupported("substring range or argument type")),
+            },
             Self::Abs(expr) => match expr.eval(row)? {
                 Value::Integer(i) => Ok(Value::Integer(
                     i.checked_abs().ok_or_else(|| sql("integer overflow"))?,
@@ -471,6 +574,8 @@ impl Bound {
                     (_, Value::Null) => Ok(Value::Null),
                     ("int" | "integer", v) => Ok(Value::Integer(v.as_sql_integer().unwrap())),
                     ("real" | "float", v) => Value::real(v.as_sql_real().unwrap()),
+                    ("date", Value::Text(s)) if iso_date(&s) => Ok(Value::Text(s)),
+                    ("date", _) => Err(sql("invalid ISO date")),
                     ("text", Value::Integer(i)) => Ok(Value::Text(i.to_string())),
                     ("text", Value::Real(r)) => Ok(Value::Text(r.sql_text())),
                     ("text", v) => Ok(v),
@@ -491,10 +596,26 @@ impl Bound {
                 Ok(result)
             }
             Self::Slot(i) => Ok(row[*i].clone()),
-            Self::Binary(op, l, r) => binary(op, l.eval(row)?, r.eval(row)?),
+            Self::Binary(op, l, r) => {
+                let left = l.eval(row)?;
+                if op == "and" && truth(&left)? == Some(false) {
+                    return Ok(Value::Integer(0));
+                }
+                if op == "or" && truth(&left)? == Some(true) {
+                    return Ok(Value::Integer(1));
+                }
+                binary(op, left, r.eval(row)?)
+            }
             Self::Unary(op, v) => {
                 let v = v.eval(row)?;
                 match op.as_str() {
+                    "year" => match v {
+                        Value::Null => Ok(Value::Null),
+                        Value::Text(s) if iso_date(&s) => {
+                            Ok(Value::Integer(s[..4].parse().unwrap()))
+                        }
+                        _ => Err(sql("invalid ISO date")),
+                    },
                     "not" => Ok(truth(&v)?.map_or(Value::Null, |b| Value::Integer((!b) as i64))),
                     "-" => binary("-", Value::Integer(0), v),
                     "+" => Ok(v),
@@ -545,6 +666,8 @@ fn store(ty: &str, v: Value) -> Result<Value, Error> {
 
 #[derive(Clone, Default)]
 pub struct Database {
+    outer: Vec<Vec<(String, String, Value)>>,
+    pub(crate) affected: usize,
     pub(crate) tables: BTreeMap<String, Arc<Table>>,
 }
 
@@ -561,8 +684,44 @@ impl Database {
         &mut self,
         stmt: Statement,
     ) -> Result<Option<QueryResult>, Error> {
+        self.affected = 0;
         let constant = Table::default();
+        let write_target = match &stmt {
+            Statement::Insert(t, ..)
+            | Statement::Update(t, ..)
+            | Statement::Delete(t, ..)
+            | Statement::CreateIndex { table: t, .. }
+            | Statement::Drop(t, _) => Some(t),
+            _ => None,
+        };
+        if write_target
+            .and_then(|n| self.tables.get(n))
+            .is_some_and(|t| t.view.is_some())
+        {
+            return Err(sql("cannot modify a view"));
+        }
         match stmt {
+            Statement::View(name, query) => {
+                if self.name_taken(&name) {
+                    return Err(sql("schema name already exists"));
+                }
+                let columns = self.output_columns(&query)?;
+                self.tables.insert(
+                    name,
+                    Arc::new(Table {
+                        view: Some(query),
+                        columns,
+                        ..Default::default()
+                    }),
+                );
+            }
+            Statement::DropView(name, if_exists) => match self.tables.get(&name) {
+                Some(t) if t.view.is_some() => {
+                    self.tables.remove(&name);
+                }
+                None if if_exists => (),
+                _ => return Err(sql("unknown view")),
+            },
             Statement::Create(name, columns) => {
                 if self.name_taken(&name) {
                     return Err(sql("table already exists"));
@@ -602,6 +761,7 @@ impl Database {
                     {
                         continue;
                     }
+                    self.affected += 1;
                     let values = changes
                         .iter()
                         .map(|(slot, e)| store(&next.columns[*slot].ty, e.eval(row)?))
@@ -633,6 +793,7 @@ impl Database {
                         next += 1;
                     }
                 }
+                self.affected = table.rows.len() - next;
                 if next < table.rows.len() {
                     let pk = table.columns.iter().position(|c| c.primary_key);
                     let mut keep = positions.iter();
@@ -774,9 +935,15 @@ impl Database {
                     }
                 }
                 t.keys.append(&mut new_keys);
+                self.affected = rows.len();
                 t.rows.extend(rows);
             }
-            stmt @ Statement::Select { .. } => return Ok(Some(self.select(stmt)?)),
+            stmt @ (Statement::Select { .. }
+            | Statement::Derived(..)
+            | Statement::Compound(..)
+            | Statement::Rename(..)) => {
+                return Ok(Some(self.select(stmt)?));
+            }
         }
         Ok(None)
     }
@@ -840,13 +1007,21 @@ impl Database {
                             .iter()
                             .all(|i| filled[*i] || (start..start + len).contains(i))
                     })
-                    .count()
+                    .map(|(_, slots)| {
+                        if slots.iter().any(|i| filled[*i]) {
+                            100
+                        } else {
+                            1
+                        }
+                    })
+                    .sum::<usize>()
             };
             let choice = if reorder {
                 (0..sources.len())
                     .max_by_key(|&i| {
                         (
                             score(sources[i].1, sources[i].0.columns.len()),
+                            std::cmp::Reverse(sources[i].0.rows.len()),
                             std::cmp::Reverse(i),
                         )
                     })
@@ -899,16 +1074,269 @@ impl Database {
         Ok(schema)
     }
 
-    fn subquery(&self, stmt: Statement) -> Result<QueryResult, Error> {
-        self.select(stmt).map_err(|e| match e {
-            Error::Sql(ref why) if why == "unknown column" || why == "unknown table qualifier" => {
-                unsupported("unresolved or correlated subquery column")
-            }
-            e => e,
+    fn output_columns(&self, stmt: &Statement) -> Result<Vec<Column>, Error> {
+        Ok(self
+            .describe(stmt)?
+            .into_iter()
+            .map(|(name, oid)| Column {
+                name,
+                ty: match oid {
+                    20 => "integer",
+                    701 => "real",
+                    _ => "text",
+                }
+                .into(),
+                primary_key: false,
+            })
+            .collect())
+    }
+
+    fn materialize(&self, stmt: Statement) -> Result<Table, Error> {
+        let columns = self.output_columns(&stmt)?;
+        let rows = self.select(stmt)?.rows;
+        Ok(Table {
+            columns,
+            rows,
+            ..Default::default()
         })
+    }
+    pub(crate) fn describe(&self, stmt: &Statement) -> Result<Vec<(String, u32)>, Error> {
+        match stmt {
+            Statement::Rename(names, stmt) => {
+                let fields = self.describe(stmt)?;
+                if names.len() != fields.len() {
+                    return Err(sql("wrong number of derived column names"));
+                }
+                return Ok(names
+                    .iter()
+                    .cloned()
+                    .zip(fields.into_iter().map(|f| f.1))
+                    .collect());
+            }
+            Statement::Derived(bindings, main) => {
+                let mut db = self.clone();
+                for (name, q) in bindings {
+                    let columns = db.output_columns(q)?;
+                    db.tables.insert(
+                        name.clone(),
+                        Arc::new(Table {
+                            columns,
+                            ..Default::default()
+                        }),
+                    );
+                }
+                return db.describe(main);
+            }
+            Statement::Compound(left, _, _) => return self.describe(left),
+            _ => (),
+        }
+        let Statement::Select {
+            columns,
+            table,
+            joins,
+            ..
+        } = stmt
+        else {
+            return Ok(vec![]);
+        };
+        let mut sources = vec![];
+        if let Some((name, alias)) = table {
+            sources.push((name, alias));
+            sources.extend(joins.iter().map(|j| (&j.table, &j.alias)));
+        }
+        let mut fields = vec![];
+        for (name, alias) in sources {
+            let t = self.tables.get(name).ok_or_else(|| sql("unknown table"))?;
+            for c in &t.columns {
+                let oid = match c.ty.as_str() {
+                    "integer" | "int" => 20,
+                    "real" | "float" => 701,
+                    _ => 25,
+                };
+                fields.push((alias.as_ref().unwrap_or(name), &c.name, oid));
+            }
+        }
+        let Some(columns) = columns else {
+            return Ok(fields.into_iter().map(|(_, c, t)| (c.clone(), t)).collect());
+        };
+        fn oid(e: &Expr, fields: &[(&String, &String, u32)]) -> u32 {
+            match e {
+                Expr::Literal(Value::Real(_)) => 701,
+                Expr::Literal(Value::Text(_) | Value::Null) => 25,
+                Expr::Qualified(q, c) => fields
+                    .iter()
+                    .find(|(s, n, _)| *s == q && *n == c)
+                    .map_or(25, |f| f.2),
+                Expr::Column(c) => fields.iter().find(|(_, n, _)| *n == c).map_or(25, |f| f.2),
+                Expr::Cast(_, ty) => match ty.as_str() {
+                    "int" | "integer" => 20,
+                    "real" | "float" => 701,
+                    _ => 25,
+                },
+                Expr::Aggregate(AggregateFn::Avg, _, _) => 701,
+                Expr::Aggregate(AggregateFn::Count, _, _) => 20,
+                Expr::Abs(v)
+                | Expr::Unary(_, v)
+                | Expr::Aggregate(_, _, v)
+                | Expr::NullIf(v, _) => oid(v, fields),
+                Expr::Binary(op, a, b) if matches!(op.as_str(), "+" | "-" | "*" | "/" | "%") => {
+                    if oid(a, fields) == 701 || oid(b, fields) == 701 {
+                        701
+                    } else {
+                        20
+                    }
+                }
+                Expr::Coalesce(v) => v.first().map_or(25, |e| oid(e, fields)),
+                Expr::Case(_, v, _) => v.first().map_or(25, |(_, e)| oid(e, fields)),
+                Expr::Scalar(_) | Expr::Substr(..) => 25,
+                _ => 20,
+            }
+        }
+        Ok(columns
+            .iter()
+            .map(|(e, alias)| {
+                let name = alias.as_deref().unwrap_or(match e {
+                    Expr::Column(c) | Expr::Qualified(_, c) => c,
+                    _ => "?column?",
+                });
+                (name.to_string(), oid(e, &fields))
+            })
+            .collect())
+    }
+
+    fn push_scope(&mut self, names: &[(String, String)], row: &[Value]) {
+        self.outer.push(
+            names
+                .iter()
+                .zip(row)
+                .map(|((q, c), v)| (q.clone(), c.clone(), v.clone()))
+                .collect(),
+        );
+    }
+    fn outer_value(&self, q: Option<&str>, name: &str, error: Error) -> Result<Bound, Error> {
+        if !matches!(&error,Error::Sql(why) if why=="unknown column"||why=="unknown table qualifier")
+        {
+            return Err(error);
+        }
+        for scope in self.outer.iter().rev() {
+            let mut matches = scope
+                .iter()
+                .filter(|(source, c, _)| c == name && q.is_none_or(|q| q == source));
+            if let Some((_, _, v)) = matches.next() {
+                if matches.next().is_some() {
+                    return Err(sql("ambiguous column"));
+                }
+                return Ok(Bound::Value(v.clone()));
+            }
+        }
+        Err(error)
+    }
+    fn bind_subquery(
+        &self,
+        q: Box<Statement>,
+        kind: SubqueryKind,
+        t: &Table,
+        qualifier: Option<&str>,
+    ) -> Result<Bound, Error> {
+        match self.select((*q).clone()) {
+            Ok(result) => kind.bind(result),
+            Err(Error::Sql(why)) if why == "unknown column" || why == "unknown table qualifier" => {
+                let names: Vec<_> = t
+                    .columns
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| {
+                        (
+                            t.qualifiers
+                                .get(i)
+                                .map(String::as_str)
+                                .or(qualifier)
+                                .unwrap_or("")
+                                .to_owned(),
+                            c.name.clone(),
+                        )
+                    })
+                    .collect();
+                let mut scoped = self.clone();
+                scoped.push_scope(&names, &vec![Value::Null; names.len()]);
+                kind.bind(scoped.select((*q).clone())?)?;
+                Ok(Bound::Correlated {
+                    db: Box::new(self.clone()),
+                    names,
+                    query: q,
+                    kind,
+                })
+            }
+            Err(e) => Err(e),
+        }
     }
 
     fn select(&self, stmt: Statement) -> Result<QueryResult, Error> {
+        match stmt {
+            Statement::Rename(_, stmt) => return self.select(*stmt),
+            Statement::Derived(bindings, main) => {
+                let mut db = self.clone();
+                for (name, q) in bindings {
+                    let t = db.materialize(q)?;
+                    db.tables.insert(name, Arc::new(t));
+                }
+                return db.select(*main);
+            }
+            Statement::Compound(left, op, right) => {
+                if let Statement::Select { order, limit, .. } = right.as_ref()
+                    && (!order.is_empty() || limit.is_some())
+                {
+                    return Err(unsupported("ordered or limited compound query"));
+                }
+                let mut a = self.select(*left)?;
+                let b = self.select(*right)?;
+                if a.columns != b.columns {
+                    return Err(sql("compound query column count mismatch"));
+                }
+                if op == "union all" {
+                    a.rows.extend(b.rows);
+                } else {
+                    let mut set: BTreeSet<_> = a.rows.into_iter().collect();
+                    match op.as_str() {
+                        "union" => set.extend(b.rows),
+                        "except" => {
+                            for row in b.rows {
+                                set.remove(&row);
+                            }
+                        }
+                        "intersect" => {
+                            let rhs: BTreeSet<_> = b.rows.into_iter().collect();
+                            set.retain(|r| rhs.contains(r));
+                        }
+                        _ => unreachable!(),
+                    }
+                    a.rows = set.into_iter().collect();
+                }
+                return Ok(a);
+            }
+            Statement::Select {
+                ref table,
+                ref joins,
+                ..
+            } => {
+                let views: Vec<_> = table
+                    .iter()
+                    .map(|(n, _)| n)
+                    .chain(joins.iter().map(|j| &j.table))
+                    .filter_map(|n| self.tables.get(n)?.view.as_ref().map(|q| (n.clone(), q)))
+                    .collect();
+                if !views.is_empty() {
+                    let mut db = self.clone();
+                    for (name, q) in views {
+                        db.tables.remove(&name);
+                        let t = db.materialize((**q).clone())?;
+                        db.tables.insert(name, Arc::new(t));
+                    }
+                    return db.select(stmt);
+                }
+            }
+            _ => unreachable!(),
+        }
         let db = self;
         let constant = Table::default();
         let Statement::Select {
@@ -943,6 +1371,28 @@ impl Database {
             .flatten()
             .map(|(_, alias)| alias.clone())
             .collect();
+        let group = group
+            .into_iter()
+            .map(|e| {
+                let target = match &e {
+                    Expr::Column(name) if t.slot(name).is_err() => {
+                        aliases.iter().position(|a| a.as_ref() == Some(name))
+                    }
+                    Expr::Literal(Value::Integer(i)) => {
+                        Some(usize::try_from(*i).unwrap_or(0).wrapping_sub(1))
+                    }
+                    _ => None,
+                };
+                match target {
+                    Some(i) => columns
+                        .as_ref()
+                        .and_then(|c| c.get(i))
+                        .map(|(v, _)| v.clone())
+                        .ok_or_else(|| sql("group position out of range")),
+                    None => Ok(e),
+                }
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let mut binding = Binding::default();
         let projection = match columns {
             Some(exprs) => exprs

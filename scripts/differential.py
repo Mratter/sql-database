@@ -55,6 +55,12 @@ def cases(seed):
         yield (f"SELECT {a} IN (SELECT {b} FROM {name} WHERE {predicate}), "
                f"(SELECT AVG({a}) FROM {name} WHERE {predicate}) FROM {name} ORDER BY 1,2")
 
+    yield (f"SELECT x.{a}, (SELECT MAX(y.{b}) FROM {name} y WHERE y.{a}=x.{a}) "
+           f"FROM {name} x ORDER BY 1,2")
+    yield f"CREATE VIEW grouped AS SELECT {a} AS k, COUNT(*) AS n FROM {name} GROUP BY {a}"
+    yield "SELECT k,n FROM (SELECT * FROM grouped) q WHERE n>=1 ORDER BY k"
+    yield f"SELECT {a} FROM {name} EXCEPT SELECT k FROM grouped WHERE n=1"
+    yield "DROP VIEW grouped"
     text_table = "strings"
     yield f"CREATE TABLE {text_table}(id INTEGER PRIMARY KEY, s VARCHAR(3))"
     for value in rng.choices(["'two'", "'two''s'", "''", "NULL", "-7", "'009'"], k=6):
