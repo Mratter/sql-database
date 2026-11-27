@@ -1,5 +1,5 @@
 
-running 21 tests
+running 22 tests
 test raft::tests::rejection_before_checkpoint_reports_a_verifiable_boundary ... ok
 test storage::tests::corrupt_checkpoint_write_replays_durable_wal ... ok
 test storage::tests::row_runs_preserve_allocation_gaps_after_recovery ... ok
@@ -11,6 +11,7 @@ test tests::grouped_join_preserves_qualifiers_and_duplicate_numeric_matches ... 
 test tests::unique_indexes_check_existing_and_staged_rows ... ok
 test transaction::tests::aborted_transaction_discards_earlier_writes ... ok
 test transaction::tests::dirty_reads_phantoms_nonrepeatable_reads_and_lost_updates ... ok
+test transaction::tests::explain_reports_the_chosen_index_and_honours_session_controls ... ok
 test transaction::tests::row_trigger_failure_discards_every_insert_in_the_statement ... ok
 test transaction::tests::serializable_certifies_disjoint_writes_and_rejects_predicate_phantoms ... ok
 test transaction::tests::serializable_prevents_cross_table_write_skew ... ok
@@ -22,7 +23,7 @@ test simulation::tests::compacted_follower_seed_515 ... ok
 test cluster_log::tests::checkpoint_replaces_the_prefix_and_subsequent_entries_survive_restart ... ok
 test cluster_log::tests::recovery_keeps_acknowledged_vote_and_truncates_only_incomplete_tail ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
 
 
 running 0 tests
@@ -38,8 +39,8 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 5 tests
 test tests::compares_row_order_and_hashes ... ok
 test tests::counts_every_record_after_missing_setup ... ok
-test tests::ignores_foreign_halt_and_checks_width_on_empty_results ... ok
 test tests::sqlite_guards_partition_the_full_denominator ... ok
+test tests::ignores_foreign_halt_and_checks_width_on_empty_results ... ok
 test tests::renders_numeric_text_and_real_exponents ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
