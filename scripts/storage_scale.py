@@ -93,7 +93,9 @@ def main():
                 rows = [(i, f"{i:08x}" + chr(97+i%26)*(WIDTH-8)) for i in range(start,start+256)]
                 child.execute("insert into t values " + ",".join(f"({k},'{v}')" for k,v in rows))
                 oracle.executemany("insert into t values (?,?)", rows)
+            before_update = (path/"tables.pages").stat().st_size
             child.execute("update t set payload='changed' where k=312")
+            after_update = (path/"tables.pages").stat().st_size
             oracle.execute("update t set payload='changed' where k=312")
             expected = [list(r) for r in oracle.execute(query)]
             assert child.execute(query) == expected
@@ -108,6 +110,8 @@ def main():
         finally:
             recovery_peak = child.close()
         record = {"rows":ROWS,"initial_text_bytes":ROWS*WIDTH,"limit_bytes":LIMIT,
+                  "durable_bytes_before_single_row_update":before_update,
+                  "durable_bytes_after_single_row_update":after_update,
                   "load_peak_commit_bytes":write_peak,"recovery_peak_commit_bytes":recovery_peak,
                   "page_file_bytes":(path/"tables.pages").stat().st_size,
                   "working_pages_bytes":(path/"working.pages").stat().st_size,

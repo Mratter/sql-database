@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import collections
 import concurrent.futures
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -103,7 +104,6 @@ def main():
                         records.append(result)
                     if start % 128 == 0:
                         print(f"Elle checked {len(records)} seeds", flush=True)
-    archive.with_suffix(".tmp").replace(archive)
     failures = [r["seed"] for r in records if r["valid"] is False or not r["porcupine"]]
     unknown = [r["seed"] for r in records if r["valid"] is not True and r["valid"] is not False]
     report = {"tool": "Elle rw-register in elle-cli 0.1.11", "second_checker":"Porcupine v1.3.1, atomic multi-key SQL model", "model": "strict-serializable",
@@ -115,7 +115,12 @@ def main():
     for key in ("compactions", "snapshot_installs", "committed_configurations"):
         report[key] = sum(r[key] for r in records)
         if not report[key]: raise RuntimeError(f"campaign never exercised {key}")
-    verdicts.write_text(json.dumps(report, indent=2)+"\n")
+    with archive.with_suffix(".tmp").open("rb") as raw:
+        report["histories_sha256"] = hashlib.file_digest(raw, "sha256").hexdigest()
+    pending_verdicts = verdicts.with_suffix(".pending")
+    pending_verdicts.write_text(json.dumps(report, indent=2)+"\n")
+    archive.with_suffix(".tmp").replace(archive)
+    pending_verdicts.replace(verdicts)
     print(f"Elle: {len(records)} seeds, {report['transactions']} transactions, {len(failures)} violations, {len(unknown)} inconclusive")
     return bool(failures or unknown)
 

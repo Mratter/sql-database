@@ -1,5 +1,6 @@
 """Refresh the measured paragraph in the handoff after every judge has finished."""
 import json
+import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,9 @@ def main():
     assert storage["expected"] == storage["recovered"]
     assert sum(r["transactions"] for r in multi["runs"]) == multi["transactions"]
     assert sum(multi["faults"].values()) == multi["fault_events"]
+    if "histories_sha256" in multi:
+        with (RESULTS/"transactions.jsonl.gz").open("rb") as history:
+            assert hashlib.file_digest(history,"sha256").hexdigest() == multi["histories_sha256"]
     reference = replay["upstream_reference_adapter"]
     matched = sum(q["passed"] and q["sqlite_matches_duckdb"] and bool(q["expected"]) for q in work["tpch"]["queries"])
     text = (f"The corpus passed {total['passed']:,} of {total['total']:,} records overall and "
