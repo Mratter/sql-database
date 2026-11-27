@@ -1,6 +1,8 @@
+use crate::memory::RowDelta;
 use crate::parser::{Statement, parse_params};
-use crate::storage::{Files, Run, Store};
+use crate::storage::{Deltas, Files, Run, Store, merge_rows};
 use crate::{Database, Error, QueryResult};
+use std::collections::BTreeMap;
 use std::{
     io,
     path::Path,
@@ -11,6 +13,7 @@ use std::{
 struct Committed {
     db: Database,
     epoch: u64,
+    schema_versions: BTreeMap<String, u64>,
     store: Option<Store<Files>>,
     unavailable: bool,
     compact_at: u64,
@@ -25,6 +28,7 @@ struct Transaction {
     working: Database,
     serializable: bool,
     schema_write: bool,
+    observations: Vec<(Statement, Option<QueryResult>, usize)>,
     failed: bool,
 }
 
@@ -33,6 +37,7 @@ pub struct Session {
     tx: Option<Transaction>,
     pub affected: usize,
     planner: crate::memory::PlannerOptions,
+    temps: BTreeMap<String, Arc<crate::memory::Table>>,
 }
 
 impl Engine {
@@ -59,6 +64,7 @@ impl Engine {
             tx: None,
             affected: 0,
             planner: Default::default(),
+            temps: Default::default(),
         }
     }
     fn begin(&self, serializable: bool) -> Result<Transaction, Error> {
@@ -77,6 +83,7 @@ impl Engine {
             working: db,
             serializable,
             schema_write: false,
+            observations: Vec::new(),
             failed: false,
         })
     }
@@ -104,21 +111,60 @@ impl Engine {
         if run.is_empty() {
             return Ok(());
         }
+        let stale = self.1.is_none() && c.epoch != tx.epoch;
+        if stale
+            && (tx.schema_write
+                || run
+                    .keys()
+                    .any(|n| c.schema_versions.get(n).is_some_and(|e| *e > tx.epoch)))
+        {
+            return Err(Error::Conflict);
+        }
+        let mut deltas = if !tx.schema_write && (stale || c.store.is_some() || self.1.is_some()) {
+            Some(
+                run.keys()
+                    .map(|name| {
+                        let delta =
+                            RowDelta::between(&tx.base.tables[name], &tx.working.tables[name]);
+                        (name.clone(), delta)
+                    })
+                    .collect::<Deltas>(),
+            )
+        } else {
+            None
+        };
         if let Some(cluster) = &self.1 {
             drop(c);
-            return cluster.publish(tx.epoch, &run);
-        }
-        if c.epoch != tx.epoch {
-            if tx.serializable || tx.schema_write {
-                return Err(Error::Conflict);
+            let payload = match &deltas {
+                Some(d) => serde_json::to_string(&("rows-v1", d)),
+                None => serde_json::to_string(&run),
             }
-            for name in run.keys() {
-                match (tx.base.tables.get(name), c.db.tables.get(name)) {
-                    (Some(base), Some(now)) if Arc::ptr_eq(base, now) => (),
-                    (None, None) => (),
-                    _ => return Err(Error::Conflict),
+            .map_err(|e| Error::Storage(e.to_string()))?;
+            return cluster.publish(tx.epoch, payload, !tx.serializable);
+        }
+        if stale {
+            run = merge_rows(&c.db, deltas.as_ref().unwrap()).map_err(|_| Error::Conflict)?;
+        }
+        if stale && tx.serializable {
+            // Certify the transaction at this commit position, including negative
+            // predicate reads. The original write versions were checked above.
+            let mut replay = c.db.clone();
+            replay.temps = tx.base.temps.clone();
+            for (stmt, expected, count) in tx.observations {
+                let result = replay
+                    .execute_statement(stmt)
+                    .map_err(|_| Error::Conflict)?;
+                if result != expected || replay.affected != count {
+                    return Err(Error::Conflict);
                 }
             }
+            let mut certified = Deltas::new();
+            for (name, changed) in &mut run {
+                let table = &replay.tables[name];
+                certified.insert(name.clone(), RowDelta::between(&c.db.tables[name], table));
+                *changed = Some(table.clone());
+            }
+            deltas = Some(certified);
         }
         let compact = c
             .store
@@ -142,14 +188,25 @@ impl Engine {
                 c.compact_at = store.len().saturating_mul(2);
                 res
             }
-            (Some(store), None) => store.commit(&run),
+            (Some(store), None) => match &deltas {
+                Some(deltas) => store.write(
+                    &serde_json::to_vec(&("rows-v1", deltas))
+                        .map_err(|e| Error::Storage(e.to_string()))?,
+                    false,
+                ),
+                None => store.commit(&run),
+            },
             (None, _) => Ok(()),
         };
         if let Err(e) = write {
             c.unavailable = true;
             return Err(Error::Storage(e.to_string()));
         }
+        let epoch = c.epoch + 1;
         for (name, t) in run {
+            if tx.schema_write {
+                c.schema_versions.insert(name.clone(), epoch);
+            }
             if let Some(t) = t {
                 c.db.tables.insert(name, t);
             } else {
@@ -162,6 +219,19 @@ impl Engine {
 }
 
 impl Session {
+    fn begin(&self, serializable: bool) -> Result<Transaction, Error> {
+        let mut tx = self.engine.begin(serializable)?;
+        tx.base.temps = self.temps.clone();
+        tx.working.temps = self.temps.clone();
+        Ok(tx)
+    }
+    fn commit(&mut self, tx: Transaction) -> Result<(), Error> {
+        let temps = tx.working.temps.clone();
+        self.engine.publish(tx)?;
+        self.temps = temps;
+        Ok(())
+    }
+
     pub fn status(&self) -> u8 {
         match &self.tx {
             None => b'I',
@@ -197,9 +267,13 @@ impl Session {
         if let Some(tx) = &self.tx {
             tx.working.describe(&stmt)
         } else if let Some(cluster) = &self.engine.1 {
-            cluster.snapshot()?.1.describe(&stmt)
+            let mut db = cluster.snapshot()?.1;
+            db.temps = self.temps.clone();
+            db.describe(&stmt)
         } else {
-            self.engine.0.lock().unwrap().db.describe(&stmt)
+            let mut db = self.engine.0.lock().unwrap().db.clone();
+            db.temps = self.temps.clone();
+            db.describe(&stmt)
         }
     }
     pub fn execute_params(
@@ -224,7 +298,7 @@ impl Session {
                 if let Some(tx) = self.tx.take()
                     && !tx.failed
                 {
-                    self.engine.publish(tx)?;
+                    self.commit(tx)?;
                 }
                 Ok(None)
             }
@@ -242,13 +316,13 @@ impl Session {
                 if self.tx.is_some() {
                     return Err(Error::Sql("transaction already active".into()));
                 }
-                self.tx = Some(self.engine.begin(serializable)?);
+                self.tx = Some(self.begin(serializable)?);
                 Ok(None)
             }
             stmt => {
                 let auto = self.tx.is_none();
                 if auto {
-                    self.tx = Some(self.engine.begin(true)?);
+                    self.tx = Some(self.begin(true)?);
                 }
                 let tx = self.tx.as_mut().unwrap();
                 tx.working.planner = self.planner;
@@ -259,14 +333,21 @@ impl Session {
                         | Statement::DropView(..)
                         | Statement::Drop(..)
                         | Statement::CreateIndex { .. }
+                        | Statement::Reindex(..)
                         | Statement::DropIndex(..)
                 );
+                let observe =
+                    (!auto && tx.serializable && self.engine.1.is_none()).then(|| stmt.clone());
                 let result = tx.working.execute_statement(stmt);
+                if let (Some(stmt), Ok(rows)) = (observe, &result) {
+                    tx.observations
+                        .push((stmt, rows.clone(), tx.working.affected));
+                }
                 self.affected = tx.working.affected;
                 if auto {
                     let tx = self.tx.take().unwrap();
                     if result.is_ok() {
-                        self.engine.publish(tx)?;
+                        self.commit(tx)?;
                     }
                 }
                 result
@@ -294,14 +375,14 @@ mod tests {
     fn dirty_reads_phantoms_nonrepeatable_reads_and_lost_updates() {
         let engine = Engine::default();
         let (mut a, mut b) = (engine.session(), engine.session());
-        a.execute("create table t(x)").unwrap();
+        a.execute("create table t(x integer primary key)").unwrap();
         a.execute("begin isolation level repeatable read").unwrap();
         b.execute("begin").unwrap();
         b.execute("insert into t values(1)").unwrap();
         assert_eq!(count(&mut a, "t"), 0);
         b.execute("commit").unwrap();
         assert_eq!(count(&mut a, "t"), 0);
-        a.execute("insert into t values(2)").unwrap();
+        a.execute("insert into t values(1)").unwrap();
         assert_eq!(a.execute("commit"), Err(Error::Conflict));
         a.execute("begin").unwrap();
         b.execute("update t set x=0").unwrap();
@@ -309,6 +390,56 @@ mod tests {
         a.execute("rollback").unwrap();
         assert_eq!(count(&mut a, "t"), 0);
     }
+    #[test]
+    fn snapshot_writers_merge_disjoint_rows_and_detect_aba() {
+        let engine = Engine::default();
+        let (mut a, mut b) = (engine.session(), engine.session());
+        a.execute("create table t(id integer primary key, v integer)")
+            .unwrap();
+        a.execute("insert into t values(1,0),(2,0)").unwrap();
+        a.execute("begin isolation level snapshot").unwrap();
+        b.execute("update t set v=5 where id=2").unwrap();
+        a.execute("update t set v=4 where id=1").unwrap();
+        a.execute("commit").unwrap();
+        assert_eq!(
+            a.execute("select sum(v) from t").unwrap().unwrap().rows[0][0],
+            Value::Integer(9)
+        );
+        a.execute("begin isolation level snapshot").unwrap();
+        b.execute("update t set v=3 where id=1").unwrap();
+        b.execute("update t set v=4 where id=1").unwrap();
+        a.execute("delete from t where id=1").unwrap();
+        assert_eq!(a.execute("commit"), Err(Error::Conflict));
+    }
+    #[test]
+    fn serializable_certifies_disjoint_writes_and_rejects_predicate_phantoms() {
+        let engine = Engine::default();
+        let (mut a, mut b) = (engine.session(), engine.session());
+        a.execute("create table t(k integer primary key, x integer)").unwrap();
+        a.execute("insert into t values(1,0),(2,0)").unwrap();
+        a.execute("begin").unwrap();
+        a.execute("update t set x=1 where k=1").unwrap();
+        b.execute("update t set x=2 where k=2").unwrap();
+        a.execute("commit").unwrap();
+        a.execute("begin").unwrap();
+        assert_eq!(count(&mut a, "t"),2);
+        b.execute("insert into t values(3,3)").unwrap();
+        a.execute("update t set x=4 where k=1").unwrap();
+        assert_eq!(a.execute("commit"), Err(Error::Conflict));
+    }
+
+    #[test]
+    fn temporary_views_belong_to_one_session_and_rollback() {
+        let e = Engine::default();
+        let (mut a, mut b) = (e.session(),e.session());
+        a.execute("create temporary view v as select 1 as x").unwrap();
+        assert!(b.execute("select * from v").is_err());
+        a.execute("begin").unwrap();
+        a.execute("drop view v").unwrap();
+        a.execute("rollback").unwrap();
+        assert_eq!(count(&mut a,"v"),1);
+    }
+
     #[test]
     fn serializable_prevents_cross_table_write_skew() {
         for (begin, conflict) in [("begin", true), ("begin isolation level snapshot", false)] {

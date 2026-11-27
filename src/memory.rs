@@ -19,6 +19,101 @@ pub(crate) struct Table {
     keys: BTreeSet<i64>,
     indexes: BTreeMap<String, Index>,
     rows: Rows,
+    #[serde(default)]
+    row_ids: Vec<u64>,
+    #[serde(default)]
+    versions: Vec<u64>,
+    #[serde(default)]
+    next_id: u64,
+}
+
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+pub(crate) struct RowDelta {
+    // Stable identity, version observed at BEGIN, replacement version and values.
+    edits: Vec<(u64, u64, Option<(u64, Vec<Value>)>)>,
+    inserts: Vec<(u64, u64, Vec<Value>)>,
+    allocated: u64,
+}
+
+impl RowDelta {
+    pub(crate) fn between(base: &Table, working: &Table) -> Self {
+        let mut delta = Self {
+            allocated: working.next_id - base.next_id,
+            ..Default::default()
+        };
+        let mut after = 0;
+        for (before, &id) in base.row_ids.iter().enumerate() {
+            if working.row_ids.get(after) == Some(&id) {
+                if working.versions[after] != base.versions[before] {
+                    delta.edits.push((
+                        id,
+                        base.versions[before],
+                        Some((working.versions[after], working.rows[after].clone())),
+                    ));
+                }
+                after += 1;
+            } else {
+                delta.edits.push((id, base.versions[before], None));
+            }
+        }
+        for i in after..working.rows.len() {
+            delta.inserts.push((
+                working.row_ids[i] - base.next_id,
+                working.versions[i],
+                working.rows[i].clone(),
+            ));
+        }
+        delta
+    }
+
+    pub(crate) fn apply(&self, table: &mut Table) -> Result<(), Error> {
+        let mut deleted = BTreeSet::new();
+        for (id, expected, edit) in &self.edits {
+            let i = table
+                .row_ids
+                .binary_search(id)
+                .map_err(|_| Error::Conflict)?;
+            if table.versions[i] != *expected {
+                return Err(Error::Conflict);
+            }
+            if let Some((version, row)) = edit {
+                table.versions[i] = *version;
+                table.rows[i] = row.clone();
+            } else {
+                deleted.insert(i);
+            }
+        }
+        if !deleted.is_empty() {
+            let mut i = 0;
+            table.rows.retain(|_| {
+                i += 1;
+                !deleted.contains(&(i - 1))
+            });
+            let mut i = 0;
+            table.row_ids.retain(|_| {
+                i += 1;
+                !deleted.contains(&(i - 1))
+            });
+            let mut i = 0;
+            table.versions.retain(|_| {
+                i += 1;
+                !deleted.contains(&(i - 1))
+            });
+        }
+        let first = table.next_id;
+        table.next_id = first
+            .checked_add(self.allocated)
+            .ok_or_else(|| sql("row id exhausted"))?;
+        for (offset, version, row) in &self.inserts {
+            if *offset >= self.allocated {
+                return Err(sql("invalid row allocation"));
+            }
+            table.row_ids.push(first + offset);
+            table.versions.push(*version);
+            table.rows.push(row.clone());
+        }
+        table.rebuild()
+    }
 }
 
 impl Table {
@@ -30,6 +125,16 @@ impl Table {
                 .any(|idx| idx.columns.iter().any(|(i, _)| *i >= self.columns.len()))
         {
             return Err(sql("invalid stored row or index width"));
+        }
+        if self.row_ids.is_empty() && !self.rows.is_empty() && self.next_id == 0 {
+            self.allocate_ids(self.rows.len())?;
+        }
+        if self.rows.len() != self.row_ids.len()
+            || self.rows.len() != self.versions.len()
+            || self.row_ids.windows(2).any(|p| p[0] >= p[1])
+            || self.row_ids.last().is_some_and(|id| *id >= self.next_id)
+        {
+            return Err(sql("invalid stored row identities"));
         }
         self.keys.clear();
         if let Some(slot) = self.columns.iter().position(|c| c.primary_key) {
@@ -49,6 +154,16 @@ impl Table {
         Ok(())
     }
 
+    fn allocate_ids(&mut self, n: usize) -> Result<(), Error> {
+        let end = self
+            .next_id
+            .checked_add(n as u64)
+            .ok_or_else(|| sql("row id exhausted"))?;
+        self.row_ids.extend(self.next_id..end);
+        self.versions.resize(self.row_ids.len(), 0);
+        self.next_id = end;
+        Ok(())
+    }
     fn distinct_count(&self, column: usize) -> usize {
         self.indexes
             .values()
@@ -84,7 +199,7 @@ impl Table {
                 matches!(ty, "integer" | "int" | "real" | "float" | "numeric")
             }
             Value::Text(_) => matches!(ty, "text" | "varchar"),
-            Value::Null => false,
+            Value::Null | Value::Blob(_) => false,
         };
         if !comparable {
             return None;
@@ -218,6 +333,7 @@ impl Aggregate {
                 Value::Text(s) => s,
                 Value::Integer(n) => n.to_string(),
                 Value::Real(r) => r.sql_text(),
+                Value::Blob(b) => String::from_utf8_lossy(&b).into_owned(),
                 Value::Null => String::new(),
             };
             let next = text(next);
@@ -239,6 +355,7 @@ impl Aggregate {
                     Ok(n) => Value::Integer(n),
                     Err(_) => Value::real(next.as_sql_real().unwrap())?,
                 },
+                Value::Blob(_) => Value::real(next.as_sql_real().unwrap())?,
                 other => other,
             }
         } else {
@@ -503,7 +620,10 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
         _ => None,
     };
     if let Some(b) = cmp {
-        if matches!(l, Value::Text(_)) != matches!(r, Value::Text(_)) {
+        if !matches!(l, Value::Blob(_))
+            && !matches!(r, Value::Blob(_))
+            && matches!(l, Value::Text(_)) != matches!(r, Value::Text(_))
+        {
             return Err(unsupported("mixed-type comparison affinity"));
         }
         return Ok(Value::Integer(b as i64));
@@ -692,6 +812,9 @@ impl Bound {
                     ("date", _) => Err(sql("invalid ISO date")),
                     ("text", Value::Integer(i)) => Ok(Value::Text(i.to_string())),
                     ("text", Value::Real(r)) => Ok(Value::Text(r.sql_text())),
+                    ("text", Value::Blob(b)) => String::from_utf8(b)
+                        .map(Value::Text)
+                        .map_err(|_| sql("invalid UTF-8")),
                     ("text", v) => Ok(v),
                     _ => unreachable!(),
                 }
@@ -815,6 +938,7 @@ impl Default for PlannerOptions {
 pub struct Database {
     pub(crate) planner: PlannerOptions,
     outer: Vec<Vec<(String, String, Value)>>,
+    pub(crate) temps: BTreeMap<String, Arc<Table>>,
     pub(crate) affected: usize,
     pub(crate) tables: BTreeMap<String, Arc<Table>>,
 }
@@ -879,6 +1003,10 @@ impl Database {
         stmt: Statement,
     ) -> Result<Option<QueryResult>, Error> {
         self.affected = 0;
+        let (stmt, replace) = match stmt {
+            Statement::Replace(insert) => (*insert, true),
+            other => (other, false),
+        };
         let constant = Table::default();
         let write_target = match &stmt {
             Statement::Insert(t, ..)
@@ -888,6 +1016,9 @@ impl Database {
             | Statement::Drop(t, _) => Some(t),
             _ => None,
         };
+        if write_target.is_some_and(|n| self.temps.contains_key(n)) {
+            return Err(sql("cannot modify a temporary view"));
+        }
         if write_target
             .and_then(|n| self.tables.get(n))
             .is_some_and(|t| t.view.is_some())
@@ -897,6 +1028,21 @@ impl Database {
         match stmt {
             Statement::PlannerSetting(..) => return Err(unsupported("SET requires a session")),
             Statement::Explain(query) => return Ok(Some(self.plan_select(*query, true)?)),
+            Statement::TempView(name, query) => {
+                if self.temps.contains_key(&name) {
+                    return Err(sql("temporary view already exists"));
+                }
+                let columns = self.output_columns(&query)?;
+                self.temps.insert(
+                    name,
+                    Arc::new(Table {
+                        columns,
+                        view: Some(query),
+                        ..Default::default()
+                    }),
+                );
+            }
+            Statement::DropView(ref name, _) if self.temps.remove(name).is_some() => (),
             Statement::View(name, query) => {
                 if self.name_taken(&name) {
                     return Err(sql("schema name already exists"));
@@ -957,6 +1103,7 @@ impl Database {
             Statement::Begin(_) | Statement::Commit | Statement::Rollback => {
                 return Err(unsupported("transaction requires a session"));
             }
+            Statement::Replace(_) => unreachable!(),
             Statement::Update(name, changes, filter) => {
                 let table = self.tables.get(&name).ok_or_else(|| sql("unknown table"))?;
                 let filter = filter
@@ -967,12 +1114,13 @@ impl Database {
                     .map(|(c, e)| Ok((table.slot(&c)?, e.bind_scalar(self, table, Some(&name))?)))
                     .collect::<Result<Vec<_>, Error>>()?;
                 let mut next = (**table).clone();
-                for row in &mut next.rows {
+                for (id, row) in next.rows.iter_mut().enumerate() {
                     if let Some(p) = &filter
                         && truth(&p.eval(row)?)? != Some(true)
                     {
                         continue;
                     }
+                    next.versions[id] += 1;
                     self.affected += 1;
                     let values = changes
                         .iter()
@@ -1020,6 +1168,10 @@ impl Database {
                         }
                         false
                     });
+                    let mut kept = positions.iter();
+                    table.row_ids.retain(|_| kept.next().unwrap().is_some());
+                    let mut kept = positions.iter();
+                    table.versions.retain(|_| kept.next().unwrap().is_some());
                     for index in table.indexes.values_mut() {
                         index.remap(&positions);
                     }
@@ -1129,6 +1281,10 @@ impl Database {
                 if values.columns != slots.len() {
                     return Err(sql("wrong number of values"));
                 }
+                // Later input rows can replace an earlier one in this statement.
+                // Stage the replacement table so a bad final row rolls back the batch.
+                let mut staged_table = replace.then(|| t.clone());
+                let t = staged_table.as_mut().unwrap_or(t);
                 let mut rows = Vec::with_capacity(values.rows.len());
                 let key_column = t.columns.iter().position(|c| c.primary_key);
                 let mut new_keys = BTreeSet::new();
@@ -1151,12 +1307,38 @@ impl Database {
                             }
                             _ => return Err(sql("integer primary key requires an integer")),
                         };
-                        if t.keys.contains(&id) || !new_keys.insert(id) {
+                        if !replace && (t.keys.contains(&id) || !new_keys.insert(id)) {
                             return Err(sql("duplicate primary key"));
                         }
                         row[slot] = Value::Integer(id);
                     }
-                    rows.push(row);
+                    if replace {
+                        let mut delta = RowDelta {
+                            allocated: 1,
+                            ..Default::default()
+                        };
+                        for (i, old) in t.rows.iter().enumerate() {
+                            let conflict = key_column.is_some_and(|k| row[k] == old[k])
+                                || t.indexes.values().any(|index| {
+                                    index.unique
+                                        && index.columns.iter().all(|(k, _)| {
+                                            row[*k] != Value::Null && row[*k] == old[*k]
+                                        })
+                                });
+                            if conflict {
+                                delta.edits.push((t.row_ids[i], t.versions[i], None));
+                            }
+                        }
+                        delta.inserts.push((0, 0, row));
+                        delta.apply(t)?;
+                        self.affected += 1;
+                    } else {
+                        rows.push(row);
+                    }
+                }
+                if replace {
+                    self.tables.insert(name, Arc::new(staged_table.unwrap()));
+                    return Ok(None);
                 }
                 let mut staged = Vec::new();
                 for index in t.indexes.values_mut() {
@@ -1168,6 +1350,7 @@ impl Database {
                         index.entries.entry(key).or_default().append(&mut ids);
                     }
                 }
+                t.allocate_ids(rows.len())?;
                 t.keys.append(&mut new_keys);
                 self.affected = rows.len();
                 t.rows.extend(rows);
@@ -1360,7 +1543,15 @@ impl Database {
             ..Default::default()
         })
     }
+    fn with_temp_views(&self) -> Self {
+        let mut scoped = self.clone();
+        scoped.tables.append(&mut scoped.temps);
+        scoped
+    }
     pub(crate) fn describe(&self, stmt: &Statement) -> Result<Vec<(String, u32)>, Error> {
+        if !self.temps.is_empty() {
+            return self.with_temp_views().describe(stmt);
+        }
         match stmt {
             Statement::Explain(_) => return Ok(vec![("QUERY PLAN".into(), 25)]),
             Statement::Rename(names, stmt) => {
@@ -1422,6 +1613,7 @@ impl Database {
         };
         fn oid(db: &Database, e: &Expr, fields: &[(&String, &String, u32)]) -> u32 {
             match e {
+                Expr::Literal(Value::Blob(_)) => 17,
                 Expr::Literal(Value::Real(_)) => 701,
                 Expr::Literal(Value::Text(_) | Value::Null) => 25,
                 Expr::Qualified(q, c) => fields
@@ -1548,6 +1740,9 @@ impl Database {
         self.plan_select(stmt, false)
     }
     fn plan_select(&self, stmt: Statement, explain: bool) -> Result<QueryResult, Error> {
+        if !self.temps.is_empty() {
+            return self.with_temp_views().plan_select(stmt, explain);
+        }
         match stmt {
             Statement::Rename(_, stmt) => return self.plan_select(*stmt, explain),
             Statement::Derived(bindings, main) => {

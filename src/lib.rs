@@ -14,7 +14,7 @@ pub use value::{Real, Value};
 
 pub type Rows = Vec<Vec<Value>>;
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct QueryResult {
     pub columns: usize,
     pub rows: Rows,

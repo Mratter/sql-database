@@ -1,7 +1,7 @@
 //! Each flush appends a sorted table run. A tombstone removes a table from older runs.
 //! The WAL holds the exact pages to redo until the data file has reached stable storage.
 use crate::Database;
-use crate::memory::Table;
+use crate::memory::{RowDelta, Table};
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -9,6 +9,23 @@ use std::path::Path;
 use std::sync::Arc;
 
 pub(crate) type Run = BTreeMap<String, Option<Arc<Table>>>;
+pub(crate) type Deltas = BTreeMap<String, RowDelta>;
+
+pub(crate) fn merge_rows(db: &Database, deltas: &Deltas) -> Result<Run, crate::Error> {
+    let mut run = Run::new();
+    for (name, delta) in deltas {
+        let mut next = db
+            .tables
+            .get(name)
+            .ok_or(crate::Error::Conflict)?
+            .as_ref()
+            .clone();
+        delta.apply(&mut next)?;
+        run.insert(name.clone(), Some(Arc::new(next)));
+    }
+    Ok(run)
+}
+
 const PAGE: usize = 4096;
 const HEADER: usize = 24;
 const CAPACITY: usize = PAGE - HEADER - 16;
@@ -156,7 +173,22 @@ impl<D: Disk> Store<D> {
     pub fn open(disk: D) -> io::Result<(Self, Database)> {
         let mut db = Database::default();
         let store = Self::recover(disk, |bytes| {
-            let run: Run = serde_json::from_slice(bytes)?;
+            // Legacy table runs are JSON objects. Row runs use a tagged array.
+            let run: Run = if bytes.first() == Some(&b'[') {
+                let (format, deltas): (String, Deltas) = serde_json::from_slice(bytes)?;
+                if format != "rows-v1" {
+                    return Err(invalid("unknown row run"));
+                }
+                merge_rows(&db, &deltas).map_err(|e| invalid(&format!("invalid row run: {e:?}")))?
+            } else {
+                let mut run: Run = serde_json::from_slice(bytes)?;
+                for table in run.values_mut().flatten() {
+                    Arc::make_mut(table)
+                        .rebuild()
+                        .map_err(|e| invalid(&format!("invalid table: {e:?}")))?;
+                }
+                run
+            };
             for (name, t) in run {
                 if let Some(t) = t {
                     db.tables.insert(name, t);
@@ -166,11 +198,6 @@ impl<D: Disk> Store<D> {
             }
             Ok(())
         })?;
-        for table in db.tables.values_mut() {
-            Arc::make_mut(table)
-                .rebuild()
-                .map_err(|e| invalid(&format!("invalid stored table: {e:?}")))?;
-        }
         Ok((store, db))
     }
     pub fn recover(
@@ -281,6 +308,26 @@ mod tests {
             Ok(())
         }
     }
+    #[test]
+    fn row_runs_preserve_allocation_gaps_after_recovery() {
+        let mut db = Database::default();
+        db.execute("create table t(k integer primary key, v text)").unwrap();
+        db.execute("insert into t values(1,'a')").unwrap();
+        let (mut store, _) = Store::open(CrashDisk::default()).unwrap();
+        store.commit(&Run::from([("t".into(),Some(db.tables["t"].clone()))])).unwrap();
+        for writes in [
+            vec!["insert into t values(2,'b'),(3,'c')", "delete from t where k=2"],
+            vec!["update t set v='updated' where k=3"],
+        ] {
+            let before = db.clone();
+            for write in writes {db.execute(write).unwrap();}
+            let delta = RowDelta::between(&before.tables["t"],&db.tables["t"]);
+            store.write(&serde_json::to_vec(&("rows-v1",Deltas::from([("t".into(),delta)]))).unwrap(),false).unwrap();
+        }
+        let (_, mut restored) = Store::open(store.disk).unwrap();
+        assert_eq!(restored.execute("select * from t order by k"),db.execute("select * from t order by k"));
+    }
+
     #[test]
     fn corrupt_checkpoint_write_replays_durable_wal() {
         let mut db = Database::default();

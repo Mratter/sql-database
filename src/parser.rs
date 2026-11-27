@@ -85,6 +85,18 @@ fn lex(sql: &str, params: &[Value]) -> Result<Vec<Token>, Error> {
                     )?
                 })
             }
+            'x' | 'X' if chars.next_if_eq(&'\'').is_some() => {
+                let hex = quoted(&mut chars, '\'')?;
+                if hex.len() % 2 != 0 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    return Err(Error::Sql("invalid hex blob literal".into()));
+                }
+                Token::Literal(Value::Blob(
+                    (0..hex.len())
+                        .step_by(2)
+                        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                        .collect(),
+                ))
+            }
             c if c == '_' || c.is_ascii_alphabetic() => {
                 let mut word = String::from(c);
                 while let Some(d) = chars.next_if(|d| d.is_ascii_alphanumeric() || *d == '_') {
@@ -167,11 +179,13 @@ pub(crate) enum Statement {
     PlannerSetting(String, bool),
     Create(String, Vec<Column>),
     View(String, Box<Statement>),
+    TempView(String, Box<Statement>),
     DropView(String, bool),
     Derived(Vec<(String, Statement)>, Box<Statement>),
     Compound(Box<Statement>, String, Box<Statement>),
     Rename(Vec<String>, Box<Statement>),
     Insert(String, Option<Vec<String>>, InsertSource),
+    Replace(Box<Statement>),
     Select {
         #[serde(default)]
         not_indexed: bool,
@@ -843,7 +857,13 @@ impl Parser {
             };
             Statement::Update(name, changes, filter)
         } else if self.take("create") {
-            if self.take("view") {
+            if self.take("temp") || self.take("temporary") {
+                self.need("view")?;
+                let name = self.ident()?;
+                self.need("as")?;
+                self.need("select")?;
+                Statement::TempView(name, Box::new(self.select()?))
+            } else if self.take("view") {
                 let name = self.ident()?;
                 self.need("as")?;
                 self.need("select")?;
@@ -873,7 +893,18 @@ impl Parser {
                     columns,
                 }
             }
-        } else if self.take("insert") {
+        } else if matches!(self.word(), "insert" | "replace") {
+            let replace = if self.take("insert") {
+                if self.take("or") {
+                    self.need("replace")?;
+                    true
+                } else {
+                    false
+                }
+            } else {
+                self.need("replace")?;
+                true
+            };
             self.need("into")?;
             let name = self.ident()?;
             let columns = if self.take("(") {
@@ -894,7 +925,12 @@ impl Parser {
                     Ok(v)
                 })?)
             };
-            Statement::Insert(name, columns, source)
+            let stmt = Statement::Insert(name, columns, source);
+            if replace {
+                Statement::Replace(Box::new(stmt))
+            } else {
+                stmt
+            }
         } else if self.take("select") {
             self.select()?
         } else if self.take("delete") {

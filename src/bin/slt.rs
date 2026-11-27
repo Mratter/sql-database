@@ -42,6 +42,25 @@ fn render(v: &Value, ty: u8) -> String {
         (Value::Real(r), b'R') => format!("{:.3}", r.get()),
         (Value::Real(r), b'I') => (r.get() as i64 as i32).to_string(),
         (Value::Real(r), _) => r.sql_text(),
+        (Value::Blob(b), b'T') => {
+            let bytes = b.split(|v| *v == 0).next().unwrap_or_default();
+            if bytes.is_empty() {
+                "(empty)".into()
+            } else {
+                bytes
+                    .iter()
+                    .map(|v| {
+                        if (32..127).contains(v) {
+                            *v as char
+                        } else {
+                            '@'
+                        }
+                    })
+                    .collect()
+            }
+        }
+        (Value::Blob(_), b'R') => format!("{:.3}", v.as_sql_real().unwrap()),
+        (Value::Blob(_), _) => (v.as_sql_integer().unwrap() as i32).to_string(),
         (Value::Text(t), b'T') if t.is_empty() => "(empty)".into(),
         (Value::Text(t), b'T') => t
             .bytes()

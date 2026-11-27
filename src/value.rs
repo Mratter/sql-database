@@ -44,6 +44,7 @@ pub enum Value {
     Integer(i64),
     Real(Real),
     Text(String),
+    Blob(Vec<u8>),
 }
 
 fn numeric_prefix(text: &str, real: bool) -> &str {
@@ -86,6 +87,9 @@ impl Value {
             Self::Null => return None,
             Self::Integer(n) => *n,
             Self::Real(r) => r.get() as i64,
+            Self::Blob(bytes) => {
+                return Self::Text(String::from_utf8_lossy(bytes).into_owned()).as_sql_integer();
+            }
             Self::Text(t) => {
                 let prefix = numeric_prefix(t, false);
                 if prefix.is_empty() {
@@ -105,6 +109,11 @@ impl Value {
 
     pub fn as_sql_real(&self) -> Option<f64> {
         match self {
+            Self::Blob(bytes) => Some(
+                numeric_prefix(&String::from_utf8_lossy(bytes), true)
+                    .parse()
+                    .unwrap_or(0.0),
+            ),
             Self::Text(t) => Some(numeric_prefix(t, true).parse().unwrap_or(0.0)),
             other => other.number(),
         }
@@ -146,6 +155,9 @@ impl Ord for Value {
             (Null, Null) => Ordering::Equal,
             (Null, _) => Ordering::Less,
             (_, Null) => Ordering::Greater,
+            (Blob(a), Blob(b)) => a.cmp(b),
+            (Blob(_), _) => Ordering::Greater,
+            (_, Blob(_)) => Ordering::Less,
             (Text(a), Text(b)) => a.cmp(b),
             (Text(_), _) => Ordering::Greater,
             (_, Text(_)) => Ordering::Less,
@@ -172,6 +184,10 @@ impl std::hash::Hash for Value {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         match self {
             Self::Null => 0u8.hash(state),
+            Self::Blob(bytes) => {
+                3u8.hash(state);
+                bytes.hash(state);
+            }
             Self::Text(s) => {
                 1u8.hash(state);
                 s.hash(state);

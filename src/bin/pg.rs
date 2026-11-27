@@ -137,6 +137,7 @@ fn input(oid: u32, b: &[u8], format: usize) -> Result<Value> {
         }
     } else {
         match oid {
+            17 => Ok(Value::Blob(b.to_vec())),
             21 => Ok(Value::Integer(
                 i16::from_be_bytes(b.try_into().map_err(|_| bad())?) as i64,
             )),
@@ -188,6 +189,12 @@ fn data(s: &mut TcpStream, row: &[Value], fields: &Fields, fmt: &[usize]) -> Res
             Value::Integer(i) => i.to_string().into_bytes(),
             Value::Real(r) => r.sql_text().into_bytes(),
             Value::Text(t) => t.as_bytes().to_vec(),
+            Value::Blob(bytes) if *f == 1 => bytes.clone(),
+            Value::Blob(bytes) => format!(
+                "\\x{}",
+                bytes.iter().map(|b| format!("{b:02x}")).collect::<String>()
+            )
+            .into_bytes(),
         };
         b.extend((bytes.len() as i32).to_be_bytes());
         b.extend(bytes);

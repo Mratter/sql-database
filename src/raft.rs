@@ -140,13 +140,21 @@ impl<T: Clone> Node<T> {
             .collect()
     }
     pub fn propose(&mut self, request: Option<T>) -> Vec<Message<T>> {
+        self.propose_batch(std::iter::once(request))
+    }
+    pub fn propose_batch(
+        &mut self,
+        requests: impl IntoIterator<Item = Option<T>>,
+    ) -> Vec<Message<T>> {
         if self.role != Role::Leader {
             return vec![];
         }
-        self.hard.log.push(Entry {
-            term: self.hard.term,
-            request,
-        });
+        self.hard
+            .log
+            .extend(requests.into_iter().map(|request| Entry {
+                term: self.hard.term,
+                request,
+            }));
         self.dirty = true;
         self.matched[self.id] = self.hard.log.len();
         self.broadcast()

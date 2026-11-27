@@ -2,7 +2,7 @@
 //! Only the leader serves requests. Both a fresh snapshot and a commit need a majority.
 use crate::cluster_log::Log;
 use crate::raft::{HardState, Message, Node, Role};
-use crate::storage::Run;
+use crate::storage::{Deltas, Run, merge_rows};
 use crate::{Database, Error};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -19,6 +19,8 @@ use std::{
 struct Change {
     epoch: u64,
     run: String,
+    #[serde(default)]
+    snapshot_isolation: bool,
 }
 type Reply = mpsc::SyncSender<Result<(u64, Database), Error>>;
 enum Event {
@@ -41,15 +43,19 @@ impl Endpoint {
     pub fn snapshot(&self) -> Result<(u64, Database), Error> {
         self.request(None)
     }
-    pub fn publish(&self, epoch: u64, run: &Run) -> Result<(), Error> {
-        let run = serde_json::to_string(run).map_err(|e| Error::Storage(e.to_string()))?;
+    pub fn publish(&self, epoch: u64, run: String, snapshot_isolation: bool) -> Result<(), Error> {
         // Leave room for JSON escaping and a full AppendEntries batch.
         if run.len() > LIMIT / 64 {
             return Err(Error::Unsupported(
                 "replicated transaction exceeds transport limit".into(),
             ));
         }
-        self.request(Some(Change { epoch, run })).map(|_| ())
+        self.request(Some(Change {
+            epoch,
+            run,
+            snapshot_isolation,
+        }))
+        .map(|_| ())
     }
 
     pub fn start(dir: &Path, id: usize, ports: Vec<u16>) -> io::Result<Self> {
@@ -160,7 +166,9 @@ fn serve(
     let mut heartbeat = Instant::now();
     let mut db = Database::default();
     let (mut applied, mut epoch) = (0, 0);
+    let mut schema_versions = BTreeMap::<String, u64>::new();
     let mut pending = BTreeMap::<usize, (u64, Reply)>::new();
+    let mut deferred = None;
     loop {
         let now = Instant::now();
         let messages = if node.role == Role::Leader && now >= heartbeat {
@@ -169,16 +177,38 @@ fn serve(
         } else if node.role != Role::Leader && now >= deadline {
             node.elect()
         } else {
-            match events.recv_timeout(Duration::from_millis(10)) {
+            match deferred
+                .take()
+                .map(Ok)
+                .unwrap_or_else(|| events.recv_timeout(Duration::from_millis(10)))
+            {
                 Ok(Event::Network(m)) => node.receive(m),
                 Ok(Event::Client(change, reply)) => {
                     if node.role != Role::Leader {
                         let _ = reply.send(Err(Error::Unavailable));
                         continue;
                     }
-                    let messages = node.propose(change);
-                    pending.insert(node.hard.log.len(), (node.hard.term, reply));
-                    messages
+                    let mut clients = vec![(change, reply)];
+                    while clients.len() < 16 {
+                        match events.try_recv() {
+                            Ok(Event::Client(change, reply)) => clients.push((change, reply)),
+                            Ok(event) => {
+                                deferred = Some(event);
+                                break;
+                            }
+                            Err(_) => break,
+                        }
+                    }
+                    let first = node.hard.log.len() + 1;
+                    let requests = clients
+                        .into_iter()
+                        .enumerate()
+                        .map(|(offset, (change, reply))| {
+                            pending.insert(first + offset, (node.hard.term, reply));
+                            change
+                        })
+                        .collect::<Vec<_>>();
+                    node.propose_batch(requests)
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
                 Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
@@ -202,21 +232,55 @@ fn serve(
             applied += 1;
             let mut conflict = false;
             if let Some(change) = &e.request {
-                if change.epoch != epoch {
-                    conflict = true;
+                let stale = change.epoch != epoch;
+                let row_run = change.run.starts_with('[');
+                let run = if stale && !(row_run && change.snapshot_isolation) {
+                    None
+                } else if row_run {
+                    let (format, deltas): (String, Deltas) = serde_json::from_str(&change.run)?;
+                    if format != "rows-v1" {
+                        return Err(io::Error::other("unknown replicated row format"));
+                    }
+                    if stale
+                        && deltas
+                            .keys()
+                            .any(|n| schema_versions.get(n).is_some_and(|e| *e > change.epoch))
+                    {
+                        None
+                    } else {
+                        match merge_rows(&db, &deltas) {
+                            Ok(run) => Some(run),
+                            Err(_) if stale => None,
+                            Err(e) => {
+                                return Err(io::Error::other(format!(
+                                    "invalid replicated row version: {e:?}"
+                                )));
+                            }
+                        }
+                    }
                 } else {
-                    let run: Run = serde_json::from_str(&change.run)?;
+                    let mut run: Run = serde_json::from_str(&change.run)?;
+                    for t in run.values_mut().flatten() {
+                        Arc::make_mut(t).rebuild().map_err(|e| {
+                            io::Error::other(format!("invalid replicated table: {e:?}"))
+                        })?;
+                    }
+                    Some(run)
+                };
+                if let Some(run) = run {
+                    epoch = applied as u64;
                     for (name, t) in run {
-                        if let Some(mut t) = t {
-                            Arc::make_mut(&mut t).rebuild().map_err(|e| {
-                                io::Error::other(format!("invalid replicated table: {e:?}"))
-                            })?;
+                        if !row_run {
+                            schema_versions.insert(name.clone(), epoch);
+                        }
+                        if let Some(t) = t {
                             db.tables.insert(name, t);
                         } else {
                             db.tables.remove(&name);
                         }
                     }
-                    epoch = applied as u64;
+                } else {
+                    conflict = true;
                 }
             }
             if let Some((term, reply)) = pending.remove(&applied) {
