@@ -1,9 +1,9 @@
 use engine::{Database, Error, QueryResult, Value};
 use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
-use std::{env, fs, io, path::Path};
+use std::{fs, io, path::Path};
 
-const ENGINE: &str = env!("CARGO_PKG_NAME");
+const DIALECTS: [&str; 3] = ["SQLite-applicable", "MySQL-only", "Other dialect guards"];
 
 #[derive(Default)]
 struct Counts {
@@ -114,9 +114,9 @@ fn expected_hash<'a>(expected: &[&'a str]) -> Option<&'a str> {
     }
 }
 
-fn run_file(path: &str, input: &str) -> Result<Counts, String> {
+fn run_file(path: &str, input: &str) -> Result<[Counts; 3], String> {
     let mut db = Database::default();
-    let mut counts = Counts::default();
+    let mut classes = [Counts::default(), Counts::default(), Counts::default()];
     let mut labels = BTreeMap::new();
     let mut halted = false;
     let mut invalid_setup = false;
@@ -127,12 +127,14 @@ fn run_file(path: &str, input: &str) -> Result<Counts, String> {
         }
         let location = format!("{path}:{}", number + 1);
         let mut condition = None;
+        let mut mysql_only = false;
         let fields = loop {
             let command = header.split('#').next().unwrap().trim();
             let parts: Vec<_> = command.split_ascii_whitespace().collect();
             match parts.as_slice() {
                 ["onlyif", name] | ["skipif", name] => {
-                    if (*name == ENGINE) == (parts[0] == "skipif") {
+                    mysql_only |= parts[0] == "onlyif" && *name == "mysql";
+                    if (*name == "sqlite") == (parts[0] == "skipif") {
                         condition = Some(command.to_owned());
                     }
                     header = lines.next().ok_or_else(|| location.clone())?.1;
@@ -189,6 +191,14 @@ fn run_file(path: &str, input: &str) -> Result<Counts, String> {
         } else {
             condition
         };
+        let class = if skipped.is_none() {
+            0
+        } else if mysql_only {
+            1
+        } else {
+            2
+        };
+        let counts = &mut classes[class];
         let mut failed = false;
         let reason = if let Some(why) = skipped {
             Some(why)
@@ -233,7 +243,7 @@ fn run_file(path: &str, input: &str) -> Result<Counts, String> {
             counts.passed += 1;
         }
     }
-    Ok(counts)
+    Ok(classes)
 }
 
 fn files(dir: &Path, found: &mut Vec<std::path::PathBuf>) -> io::Result<()> {
@@ -257,10 +267,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("empty corpus".into());
     }
     let mut families = BTreeMap::<String, Counts>::new();
+    let mut dialects: [Counts; 3] = Default::default();
     let mut per_file = BTreeMap::new();
     let mut total = Counts::default();
     let workers = std::thread::available_parallelism()?.get().min(4);
-    let reports = std::thread::scope(|scope| -> Result<BTreeMap<String, Counts>, String> {
+    let reports = std::thread::scope(|scope| -> Result<BTreeMap<String, [Counts; 3]>, String> {
         let mut handles = Vec::new();
         for worker in 0..workers {
             let batch = paths.iter().skip(worker).step_by(workers);
@@ -285,7 +296,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Ok(reports)
     })?;
-    for (rel, counts) in reports {
+    for (rel, classes) in reports {
+        let mut counts = Counts::default();
+        for (dialect, c) in dialects.iter_mut().zip(classes) {
+            dialect.add(&c);
+            counts.add(&c);
+        }
         let family = if rel.starts_with("select") && !rel.contains('/') {
             "select"
         } else {
@@ -296,11 +312,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         per_file.insert(rel, counts.report());
     }
     let mut summary = String::from(
-        "| Family | Passed | Failed | Skipped | Total |\n| --- | ---: | ---: | ---: | ---: |\n",
+        "| Records | Passed | Failed | Skipped | Total |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
     for (name, c) in families
         .iter()
         .map(|(n, c)| (n.as_str(), c))
+        .chain(DIALECTS.into_iter().zip(&dialects))
         .chain([("ALL", &total)])
     {
         use std::fmt::Write;
@@ -315,7 +332,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     print!("{summary}");
     let pin: Json = serde_json::from_str(include_str!("../../scripts/corpus.json"))?;
-    let report = json!({"pin":pin,"total":total.report(),"families":families.iter().map(|(k,v)|(k.clone(),v.report())).collect::<BTreeMap<_,_>>(),"files":per_file});
+    let report = json!({"pin":pin,"total":total.report(),"dialects": DIALECTS.into_iter().zip(dialects.iter().map(Counts::report)).collect::<BTreeMap<_,_>>(),"families":families.iter().map(|(k,v)|(k.clone(),v.report())).collect::<BTreeMap<_,_>>(),"files":per_file});
     fs::create_dir_all("results")?;
     fs::write("results/sqllogictest.md", summary)?;
     fs::write(
@@ -334,12 +351,13 @@ mod tests {
     #[test]
     fn counts_every_record_after_missing_setup() {
         let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nstatement ok\ncreate trigger tr after insert on t begin select 1; end\n\nquery I\nselect x from t\n----\n").unwrap();
-        assert_eq!((c.passed, c.skipped, c.failed), (1, 3, 0));
+        assert_eq!((c[0].passed, c[0].skipped, c[0].failed), (1, 2, 0));
+        assert_eq!(c[2].skipped, 1);
     }
     #[test]
     fn ignores_foreign_halt_and_checks_width_on_empty_results() {
         let c=run_file("fixture","onlyif other\nhalt\n\nquery I\nselect 1 where 0\n----\n\nquery II\nselect 1 where 0\n----\n").unwrap();
-        assert_eq!((c.passed, c.failed, c.skipped), (1, 1, 0));
+        assert_eq!((c[0].passed, c[0].failed, c[0].skipped), (1, 1, 0));
     }
 
     #[test]
@@ -348,14 +366,11 @@ mod tests {
         assert_eq!(render(&value, b'I'), "-12");
         assert_eq!(render(&value, b'R'), "-123.750");
         assert_eq!(
-            run_file("fixture", "query T\nselect 1e-5\n----\n1.0e-05\n")
-                .unwrap()
-                .passed,
+            run_file("fixture", "query T\nselect 1e-5\n----\n1.0e-05\n").unwrap()[0].passed,
             1
         );
         assert_eq!(
-            run_file("fixture", "query T\nselect 1e14\n----\n100000000000000.0\n")
-                .unwrap()
+            run_file("fixture", "query T\nselect 1e14\n----\n100000000000000.0\n").unwrap()[0]
                 .passed,
             1
         );

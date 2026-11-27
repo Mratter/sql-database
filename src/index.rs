@@ -2,7 +2,7 @@ use crate::{Error, Rows, Value};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-#[derive(PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum KeyPart {
     Asc(Value),
     Desc(Reverse<Value>),
@@ -20,6 +20,7 @@ impl KeyPart {
 
 pub(super) type Entries = BTreeMap<Vec<KeyPart>, Vec<usize>>;
 
+#[derive(Clone)]
 pub(super) struct Index {
     pub columns: Vec<(usize, bool)>,
     pub unique: bool,

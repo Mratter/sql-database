@@ -46,6 +46,15 @@ def cases(seed):
         yield (f"SELECT q.{a} NOT IN (NULL, q.{b}, 0), q.{b} IN (), "
                f"q.{a} NOT BETWEEN -2 AND 7 FROM {name} q ORDER BY 1, 2, 3")
 
+    a, b = cols[:2]
+    yield (f"SELECT l.{a}, COUNT(DISTINCT r.{b}) FROM {name} l LEFT JOIN {name} r "
+           f"ON l.{a}=r.{b} GROUP BY l.{a} HAVING COUNT(*)>0 ORDER BY 1")
+    yield (f"SELECT x.{a}, y.{b} FROM {name} x, {name} y WHERE x.{a}=y.{a} "
+           "ORDER BY 1,2 LIMIT 4 OFFSET 1")
+    for predicate in ("1", "0"):
+        yield (f"SELECT {a} IN (SELECT {b} FROM {name} WHERE {predicate}), "
+               f"(SELECT AVG({a}) FROM {name} WHERE {predicate}) FROM {name} ORDER BY 1,2")
+
     text_table = "strings"
     yield f"CREATE TABLE {text_table}(id INTEGER PRIMARY KEY, s VARCHAR(3))"
     for value in rng.choices(["'two'", "'two''s'", "''", "NULL", "-7", "'009'"], k=6):

@@ -1,5 +1,5 @@
 use crate::index::Index;
-use crate::parser::{AggregateFn, Column, Expr, InsertSource, Statement, parse, unsupported};
+use crate::parser::{AggregateFn, Column, Expr, InsertSource, Join, Statement, parse, unsupported};
 use crate::{Error, QueryResult, Rows, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,9 +7,10 @@ fn sql(message: &str) -> Error {
     Error::Sql(message.into())
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Table {
     columns: Vec<Column>,
+    qualifiers: Vec<String>,
     keys: BTreeSet<i64>,
     indexes: BTreeMap<String, Index>,
     rows: Rows,
@@ -44,15 +45,25 @@ impl Table {
     }
 
     fn slot(&self, name: &str) -> Result<usize, Error> {
-        self.columns
-            .iter()
-            .position(|col| col.name == name)
-            .ok_or_else(|| sql("unknown column"))
+        self.resolve(None, name)
+    }
+
+    fn resolve(&self, source: Option<&str>, name: &str) -> Result<usize, Error> {
+        let mut slots = self.columns.iter().enumerate().filter(|(i, c)| {
+            c.name == name && source.is_none_or(|q| self.qualifiers.get(*i).is_some_and(|v| v == q))
+        });
+        let (slot, _) = slots.next().ok_or_else(|| sql("unknown column"))?;
+        if slots.next().is_some() {
+            return Err(sql("ambiguous column"));
+        }
+        Ok(slot)
     }
 }
 
 // Binding resolves column names even when a scan will return no rows.
+#[derive(Clone)]
 enum Bound {
+    Abs(Box<Bound>),
     Value(Value),
     Coalesce(Vec<Bound>),
     NullIf(Box<Bound>, Box<Bound>),
@@ -77,7 +88,9 @@ struct Binding {
     bare_column: bool,
 }
 
+#[derive(Clone)]
 struct Aggregate {
+    count: u64,
     function: AggregateFn,
     input: Bound,
     seen: Option<BTreeSet<Value>>,
@@ -85,6 +98,13 @@ struct Aggregate {
 }
 
 impl Aggregate {
+    fn finish(self) -> Result<Value, Error> {
+        if matches!(self.function, AggregateFn::Avg) && self.count > 0 {
+            return Value::real(self.value.number().unwrap() / self.count as f64);
+        }
+        Ok(self.value)
+    }
+
     fn step(&mut self, row: &[Value]) -> Result<(), Error> {
         let next = self.input.eval(row)?;
         if next == Value::Null
@@ -96,6 +116,18 @@ impl Aggregate {
             return Ok(());
         }
         self.value = match (&self.function, &self.value) {
+            (AggregateFn::Avg, previous) => {
+                self.count += 1;
+                Value::real(previous.number().unwrap_or(0.0) + next.as_sql_real().unwrap())?
+            }
+            (AggregateFn::Sum, previous)
+                if matches!(next, Value::Real(_)) || matches!(previous, Value::Real(_)) =>
+            {
+                Value::real(
+                    previous.number().unwrap_or(0.0)
+                        + next.number().ok_or_else(|| unsupported("SUM of text"))?,
+                )?
+            }
             (AggregateFn::Count, Value::Integer(n)) => Value::Integer(n + 1),
             (AggregateFn::Sum, previous) => {
                 let Value::Integer(n) = next else {
@@ -119,9 +151,14 @@ impl Aggregate {
 }
 
 impl Expr {
-    fn bind_scalar(self, t: &Table, qualifier: Option<&str>) -> Result<Bound, Error> {
+    fn bind_scalar(
+        self,
+        db: &Database,
+        t: &Table,
+        qualifier: Option<&str>,
+    ) -> Result<Bound, Error> {
         let mut binding = Binding::default();
-        let bound = self.bind(t, qualifier, &mut binding)?;
+        let bound = self.bind(db, t, qualifier, &mut binding)?;
         if !binding.aggregates.is_empty() {
             return Err(sql("aggregate in scalar expression"));
         }
@@ -129,15 +166,48 @@ impl Expr {
     }
     fn bind(
         self,
+        db: &Database,
         t: &Table,
         qualifier: Option<&str>,
         binding: &mut Binding,
     ) -> Result<Bound, Error> {
         Ok(match self {
+            Expr::Abs(v) => Bound::Abs(Box::new(v.bind(db, t, qualifier, binding)?)),
+            Expr::Scalar(q) => {
+                let result = db.subquery(*q)?;
+                if result.columns != 1 {
+                    return Err(sql("scalar subquery needs one column"));
+                }
+                Bound::Value(
+                    result
+                        .rows
+                        .into_iter()
+                        .next()
+                        .map_or(Value::Null, |mut row| row.remove(0)),
+                )
+            }
+            Expr::Exists(q) => {
+                Bound::Value(Value::Integer((!db.subquery(*q)?.rows.is_empty()) as i64))
+            }
+            Expr::InQuery(v, q) => {
+                let result = db.subquery(*q)?;
+                if result.columns != 1 {
+                    return Err(sql("IN subquery needs one column"));
+                }
+                Bound::In(
+                    Box::new(v.bind(db, t, qualifier, binding)?),
+                    result
+                        .rows
+                        .into_iter()
+                        .map(|mut r| Bound::Value(r.remove(0)))
+                        .collect(),
+                )
+            }
             Expr::Aggregate(function, distinct, arg) => {
-                let input = arg.bind_scalar(t, qualifier)?;
+                let input = arg.bind_scalar(db, t, qualifier)?;
                 let slot = t.columns.len() + binding.aggregates.len();
                 binding.aggregates.push(Aggregate {
+                    count: 0,
                     function,
                     input,
                     seen: distinct.then(BTreeSet::new),
@@ -151,63 +221,65 @@ impl Expr {
             }
             Expr::Case(base, branches, fallback) => {
                 let base = base
-                    .map(|e| e.bind(t, qualifier, binding).map(Box::new))
+                    .map(|e| e.bind(db, t, qualifier, binding).map(Box::new))
                     .transpose()?;
                 let branches = branches
                     .into_iter()
                     .map(|(test, value)| {
                         Ok((
-                            test.bind(t, qualifier, binding)?,
-                            value.bind(t, qualifier, binding)?,
+                            test.bind(db, t, qualifier, binding)?,
+                            value.bind(db, t, qualifier, binding)?,
                         ))
                     })
                     .collect::<Result<_, Error>>()?;
                 Bound::Case(
                     base,
                     branches,
-                    Box::new(fallback.bind(t, qualifier, binding)?),
+                    Box::new(fallback.bind(db, t, qualifier, binding)?),
                 )
             }
             Expr::Coalesce(args) => Bound::Coalesce(
                 args.into_iter()
-                    .map(|e| e.bind(t, qualifier, binding))
+                    .map(|e| e.bind(db, t, qualifier, binding))
                     .collect::<Result<_, _>>()?,
             ),
-            Expr::Cast(v, ty) => Bound::Cast(Box::new(v.bind(t, qualifier, binding)?), ty),
+            Expr::Cast(v, ty) => Bound::Cast(Box::new(v.bind(db, t, qualifier, binding)?), ty),
             Expr::NullIf(a, b) => Bound::NullIf(
-                Box::new(a.bind(t, qualifier, binding)?),
-                Box::new(b.bind(t, qualifier, binding)?),
+                Box::new(a.bind(db, t, qualifier, binding)?),
+                Box::new(b.bind(db, t, qualifier, binding)?),
             ),
             Expr::Literal(v) => Bound::Value(v),
             Expr::Qualified(name, col) => {
-                if Some(name.as_str()) != qualifier {
+                if t.qualifiers.is_empty() && Some(name.as_str()) != qualifier {
                     return Err(sql("unknown table qualifier"));
                 }
                 binding.bare_column = true;
-                Bound::Slot(t.slot(&col)?)
+                Bound::Slot(t.resolve((!t.qualifiers.is_empty()).then_some(name.as_str()), &col)?)
             }
             Expr::In(v, list) => Bound::In(
-                Box::new(v.bind(t, qualifier, binding)?),
+                Box::new(v.bind(db, t, qualifier, binding)?),
                 list.into_iter()
-                    .map(|e| e.bind(t, qualifier, binding))
+                    .map(|e| e.bind(db, t, qualifier, binding))
                     .collect::<Result<_, _>>()?,
             ),
             Expr::Column(c) => {
                 binding.bare_column = true;
                 Bound::Slot(t.slot(&c)?)
             }
-            Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(t, qualifier, binding)?)),
+            Expr::Unary(op, v) => Bound::Unary(op, Box::new(v.bind(db, t, qualifier, binding)?)),
             Expr::Binary(op, l, r) => Bound::Binary(
                 op,
-                Box::new(l.bind(t, qualifier, binding)?),
-                Box::new(r.bind(t, qualifier, binding)?),
+                Box::new(l.bind(db, t, qualifier, binding)?),
+                Box::new(r.bind(db, t, qualifier, binding)?),
             ),
             Expr::Between(v, l, r) => Bound::Between(
-                Box::new(v.bind(t, qualifier, binding)?),
-                Box::new(l.bind(t, qualifier, binding)?),
-                Box::new(r.bind(t, qualifier, binding)?),
+                Box::new(v.bind(db, t, qualifier, binding)?),
+                Box::new(l.bind(db, t, qualifier, binding)?),
+                Box::new(r.bind(db, t, qualifier, binding)?),
             ),
-            Expr::IsNull(v, neg) => Bound::IsNull(Box::new(v.bind(t, qualifier, binding)?), neg),
+            Expr::IsNull(v, neg) => {
+                Bound::IsNull(Box::new(v.bind(db, t, qualifier, binding)?), neg)
+            }
         })
     }
 }
@@ -297,8 +369,49 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
 }
 
 impl Bound {
+    fn slots(&self, out: &mut Vec<usize>) {
+        match self {
+            Self::Slot(i) => out.push(*i),
+            Self::Value(_) => (),
+            Self::Coalesce(v) => v.iter().for_each(|e| e.slots(out)),
+            Self::Abs(e) | Self::Cast(e, _) | Self::Unary(_, e) | Self::IsNull(e, _) => {
+                e.slots(out)
+            }
+            Self::NullIf(a, b) | Self::Binary(_, a, b) => {
+                a.slots(out);
+                b.slots(out);
+            }
+            Self::In(e, v) => {
+                e.slots(out);
+                v.iter().for_each(|e| e.slots(out));
+            }
+            Self::Between(e, a, b) => {
+                e.slots(out);
+                a.slots(out);
+                b.slots(out);
+            }
+            Self::Case(base, branches, other) => {
+                if let Some(e) = base {
+                    e.slots(out);
+                }
+                for (e, v) in branches {
+                    e.slots(out);
+                    v.slots(out);
+                }
+                other.slots(out);
+            }
+        }
+    }
+
     fn eval(&self, row: &[Value]) -> Result<Value, Error> {
         match self {
+            Self::Abs(expr) => match expr.eval(row)? {
+                Value::Integer(i) => Ok(Value::Integer(
+                    i.checked_abs().ok_or_else(|| sql("integer overflow"))?,
+                )),
+                Value::Null => Ok(Value::Null),
+                v => Value::real(v.as_sql_real().unwrap().abs()),
+            },
             Self::Coalesce(args) => {
                 for expr in args {
                     let v = expr.eval(row)?;
@@ -408,7 +521,7 @@ fn store(ty: &str, v: Value) -> Result<Value, Error> {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Database {
     tables: BTreeMap<String, Table>,
 }
@@ -446,13 +559,11 @@ impl Database {
                 );
             }
             Statement::Delete(name, filter) => {
-                let table = self
-                    .tables
-                    .get_mut(&name)
-                    .ok_or_else(|| sql("unknown table"))?;
+                let table = self.tables.get(&name).ok_or_else(|| sql("unknown table"))?;
                 let predicate = filter
-                    .map(|e| e.bind_scalar(table, Some(&name)))
+                    .map(|e| e.bind_scalar(self, table, Some(&name)))
                     .transpose()?;
+                let table = self.tables.get_mut(&name).unwrap();
                 let mut positions = Vec::with_capacity(table.rows.len());
                 let mut next = 0;
                 for row in &table.rows {
@@ -536,7 +647,7 @@ impl Database {
                             .into_iter()
                             .map(|row| {
                                 row.into_iter()
-                                    .map(|e| e.bind_scalar(&constant, None)?.eval(&[]))
+                                    .map(|e| e.bind_scalar(self, &constant, None)?.eval(&[]))
                                     .collect::<Result<_, _>>()
                             })
                             .collect::<Result<Rows, _>>()?;
@@ -609,135 +720,324 @@ impl Database {
                 t.keys.append(&mut new_keys);
                 t.rows.extend(rows);
             }
-            Statement::Select {
-                distinct,
-                columns,
-                table,
-                filter,
-                order,
-            } => {
-                let qualifier = table
-                    .as_ref()
-                    .map(|(name, alias)| alias.as_ref().unwrap_or(name).as_str());
-                let t = match &table {
-                    Some((name, _)) => self.tables.get(name).ok_or_else(|| sql("unknown table"))?,
-                    None => &constant,
-                };
-                let aliases: Vec<_> = columns
-                    .iter()
-                    .flatten()
-                    .map(|(_, alias)| alias.clone())
-                    .collect();
-                let mut binding = Binding::default();
-                let projection = match columns {
-                    Some(exprs) => exprs
-                        .into_iter()
-                        .map(|(e, _)| e.bind(t, qualifier, &mut binding))
-                        .collect::<Result<Vec<_>, _>>()?,
-                    None if table.is_some() => (0..t.columns.len()).map(Bound::Slot).collect(),
-                    None => return Err(sql("star requires a table")),
-                };
-                let filter = filter.map(|e| e.bind_scalar(t, qualifier)).transpose()?;
-                let mut keys = vec![];
-                let aggregate_query = !binding.aggregates.is_empty();
-                for (expr, desc) in order {
-                    let key = match expr {
-                        Expr::Literal(Value::Integer(n))
-                            if n > 0 && n as usize <= projection.len() =>
-                        {
-                            OrderKey::Output(n as usize - 1)
-                        }
-                        Expr::Literal(Value::Integer(_)) => {
-                            return Err(sql("order position out of range"));
-                        }
-                        Expr::Column(name) => {
-                            match aliases.iter().position(|a| a.as_ref() == Some(&name)) {
-                                Some(i) => OrderKey::Output(i),
-                                None => OrderKey::Expression(Expr::Column(name).bind(
-                                    t,
-                                    qualifier,
-                                    &mut binding,
-                                )?),
-                            }
-                        }
-                        expr => OrderKey::Expression(expr.bind(t, qualifier, &mut binding)?),
-                    };
-                    keys.push((key, desc));
-                }
-                if !aggregate_query && !binding.aggregates.is_empty() {
-                    return Err(unsupported("aggregate in ORDER BY only"));
-                }
-                if aggregate_query && binding.bare_column {
-                    return Err(unsupported("bare column in aggregate query"));
-                }
-                let one = [vec![]];
-                let input = if table.is_some() {
-                    t.rows.as_slice()
+            stmt @ Statement::Select { .. } => return Ok(Some(self.select(stmt)?)),
+        }
+        Ok(None)
+    }
+
+    fn join(
+        &self,
+        first: &(String, Option<String>),
+        joins: Vec<Join>,
+        filter: Option<&Expr>,
+    ) -> Result<Table, Error> {
+        let mut schema = Table::default();
+        let mut sources = vec![];
+        let reorder = joins.iter().all(|j| !j.left && j.on.is_none());
+        let first = Join {
+            table: first.0.clone(),
+            alias: first.1.clone(),
+            left: false,
+            on: None,
+        };
+        for join in std::iter::once(first).chain(joins) {
+            let t = self
+                .tables
+                .get(&join.table)
+                .ok_or_else(|| sql("unknown table"))?;
+            let name = join.alias.unwrap_or(join.table);
+            let start = schema.columns.len();
+            schema.columns.extend_from_slice(&t.columns);
+            schema.qualifiers.resize(schema.columns.len(), name);
+            let on = join
+                .on
+                .map(|e| e.bind_scalar(self, &schema, None))
+                .transpose()?;
+            sources.push((t, start, on, join.left));
+        }
+        // Evaluate each conjunct as soon as all its columns have been filled.
+        let mut pending = vec![];
+        if reorder && let Some(filter) = filter {
+            let mut terms = vec![filter];
+            while let Some(term) = terms.pop() {
+                if let Expr::Binary(op, l, r) = term
+                    && op == "and"
+                {
+                    terms.extend([l.as_ref(), r.as_ref()]);
                 } else {
-                    &one
-                };
-                let mut matches = Vec::new();
-                let candidates = filter.as_ref().and_then(|p| t.lookup(p));
-                let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
-                    Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
-                    None => Box::new(input.iter()),
-                };
-                for row in scan {
-                    if let Some(pred) = &filter
-                        && truth(&pred.eval(row)?)? != Some(true)
+                    let expr = term.clone().bind_scalar(self, &schema, None)?;
+                    let mut slots = vec![];
+                    expr.slots(&mut slots);
+                    pending.push((expr, slots));
+                }
+            }
+        }
+        let width = schema.columns.len();
+        let mut filled = vec![false; width];
+        let mut rows = vec![vec![Value::Null; width]];
+        while !sources.is_empty() {
+            let score = |start: usize, len: usize| {
+                pending
+                    .iter()
+                    .filter(|(_, slots)| {
+                        slots
+                            .iter()
+                            .all(|i| filled[*i] || (start..start + len).contains(i))
+                    })
+                    .count()
+            };
+            let choice = if reorder {
+                (0..sources.len())
+                    .max_by_key(|&i| {
+                        (
+                            score(sources[i].1, sources[i].0.columns.len()),
+                            std::cmp::Reverse(i),
+                        )
+                    })
+                    .unwrap()
+            } else {
+                0
+            };
+            let (t, start, on, left) = sources.remove(choice);
+            let end = start + t.columns.len();
+            filled[start..end].fill(true);
+            let (ready, later): (Vec<_>, Vec<_>) = pending
+                .into_iter()
+                .partition(|(_, slots)| slots.iter().all(|i| filled[*i]));
+            pending = later;
+            let mut next = vec![];
+            for mut row in rows {
+                let mut matched = false;
+                for right in &t.rows {
+                    row[start..end].clone_from_slice(right);
+                    if let Some(on) = &on
+                        && truth(&on.eval(&row)?)? != Some(true)
                     {
                         continue;
                     }
-                    if aggregate_query {
-                        for agg in &mut binding.aggregates {
-                            agg.step(row)?;
+                    let mut keep = true;
+                    for (expr, _) in &ready {
+                        if truth(&expr.eval(&row)?)? != Some(true) {
+                            keep = false;
+                            break;
                         }
-                    } else {
-                        matches.push(row);
+                    }
+                    if keep {
+                        if (next.len() + 1).saturating_mul(width) > 1_000_000 {
+                            return Err(unsupported(
+                                "in-memory join intermediate exceeds one million cells",
+                            ));
+                        }
+                        next.push(row.clone());
+                        matched = true;
                     }
                 }
-                let aggregate_row;
-                if aggregate_query {
-                    let mut values = vec![Value::Null; t.columns.len()];
-                    values.extend(binding.aggregates.into_iter().map(|agg| agg.value));
-                    aggregate_row = values;
-                    matches.push(&aggregate_row);
+                if left && !matched {
+                    row[start..end].fill(Value::Null);
+                    next.push(row);
                 }
-                let mut result = vec![];
-                let mut seen = BTreeSet::new();
-                for row in matches {
-                    let values = projection
-                        .iter()
-                        .map(|e| e.eval(row))
-                        .collect::<Result<Vec<_>, _>>()?;
-                    if distinct && !seen.insert(values.clone()) {
-                        continue;
+            }
+            rows = next;
+        }
+        schema.rows = rows;
+        Ok(schema)
+    }
+
+    fn subquery(&self, stmt: Statement) -> Result<QueryResult, Error> {
+        self.select(stmt).map_err(|e| match e {
+            Error::Sql(ref why) if why == "unknown column" || why == "unknown table qualifier" => {
+                unsupported("unresolved or correlated subquery column")
+            }
+            e => e,
+        })
+    }
+
+    fn select(&self, stmt: Statement) -> Result<QueryResult, Error> {
+        let db = self;
+        let constant = Table::default();
+        let Statement::Select {
+            distinct,
+            columns,
+            table,
+            filter,
+            order,
+            joins,
+            group,
+            having,
+            limit,
+        } = stmt
+        else {
+            unreachable!()
+        };
+        let qualifier = table
+            .as_ref()
+            .map(|(name, alias)| alias.as_ref().unwrap_or(name).as_str());
+        let joined;
+        let t = if !joins.is_empty() {
+            joined = self.join(table.as_ref().unwrap(), joins, filter.as_ref())?;
+            &joined
+        } else {
+            match &table {
+                Some((name, _)) => self.tables.get(name).ok_or_else(|| sql("unknown table"))?,
+                None => &constant,
+            }
+        };
+        let aliases: Vec<_> = columns
+            .iter()
+            .flatten()
+            .map(|(_, alias)| alias.clone())
+            .collect();
+        let mut binding = Binding::default();
+        let projection = match columns {
+            Some(exprs) => exprs
+                .into_iter()
+                .map(|(e, _)| e.bind(db, t, qualifier, &mut binding))
+                .collect::<Result<Vec<_>, _>>()?,
+            None if table.is_some() => (0..t.columns.len()).map(Bound::Slot).collect(),
+            None => return Err(sql("star requires a table")),
+        };
+        let filter = filter
+            .map(|e| e.bind_scalar(db, t, qualifier))
+            .transpose()?;
+        let mut keys = vec![];
+        let group: Vec<_> = group
+            .into_iter()
+            .map(|e| e.bind_scalar(db, t, qualifier))
+            .collect::<Result<_, _>>()?;
+        let having = having
+            .map(|e| e.bind(db, t, qualifier, &mut binding))
+            .transpose()?;
+        let aggregate_query = !group.is_empty() || !binding.aggregates.is_empty();
+        if having.is_some() && !aggregate_query {
+            return Err(sql("HAVING needs a group or aggregate"));
+        }
+        for (expr, desc) in order {
+            let key = match expr {
+                Expr::Literal(Value::Integer(n)) if n > 0 && n as usize <= projection.len() => {
+                    OrderKey::Output(n as usize - 1)
+                }
+                Expr::Literal(Value::Integer(_)) => {
+                    return Err(sql("order position out of range"));
+                }
+                Expr::Column(name) => {
+                    match aliases.iter().position(|a| a.as_ref() == Some(&name)) {
+                        Some(i) => OrderKey::Output(i),
+                        None => OrderKey::Expression(Expr::Column(name).bind(
+                            db,
+                            t,
+                            qualifier,
+                            &mut binding,
+                        )?),
                     }
-                    let sort_keys = keys
-                        .iter()
-                        .map(|(key, _)| match key {
-                            OrderKey::Output(i) => Ok(values[*i].clone()),
-                            OrderKey::Expression(expr) => expr.eval(row),
-                        })
-                        .collect::<Result<Vec<_>, _>>()?;
-                    result.push((sort_keys, values));
                 }
-                if !keys.is_empty() {
-                    result.sort_by(|(a, _), (b, _)| {
-                        a.iter()
-                            .zip(b)
-                            .zip(&keys)
-                            .map(|((a, b), (_, desc))| if *desc { b.cmp(a) } else { a.cmp(b) })
-                            .find(|c| !c.is_eq())
-                            .unwrap_or(std::cmp::Ordering::Equal)
-                    });
+                expr => OrderKey::Expression(expr.bind(db, t, qualifier, &mut binding)?),
+            };
+            keys.push((key, desc));
+        }
+        if !aggregate_query && !binding.aggregates.is_empty() {
+            return Err(unsupported("aggregate in ORDER BY only"));
+        }
+        if aggregate_query && group.is_empty() && binding.bare_column {
+            return Err(unsupported("bare column in aggregate query"));
+        }
+        let one = [vec![]];
+        let input = if table.is_some() {
+            t.rows.as_slice()
+        } else {
+            &one
+        };
+        let mut matches = Vec::new();
+        let candidates = filter.as_ref().and_then(|p| t.lookup(p));
+        let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
+            Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
+            None => Box::new(input.iter()),
+        };
+        let mut groups = BTreeMap::new();
+        if aggregate_query && group.is_empty() {
+            groups.insert(
+                vec![],
+                (
+                    vec![Value::Null; t.columns.len()],
+                    binding.aggregates.clone(),
+                ),
+            );
+        }
+        for row in scan {
+            if let Some(pred) = &filter
+                && truth(&pred.eval(row)?)? != Some(true)
+            {
+                continue;
+            }
+            if aggregate_query {
+                let key = group
+                    .iter()
+                    .map(|e| e.eval(row))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let (_, aggs) = groups
+                    .entry(key)
+                    .or_insert_with(|| (row.clone(), binding.aggregates.clone()));
+                for agg in aggs {
+                    agg.step(row)?;
                 }
-                return Ok(Some(QueryResult {
-                    columns: projection.len(),
-                    rows: result.into_iter().map(|(_, r)| r).collect(),
-                }));
+            } else {
+                matches.push(row);
             }
         }
-        Ok(None)
+        let mut aggregate_rows = Vec::new();
+        for (_, (mut row, aggs)) in groups {
+            for agg in aggs {
+                row.push(agg.finish()?);
+            }
+            if let Some(h) = &having
+                && truth(&h.eval(&row)?)? != Some(true)
+            {
+                continue;
+            }
+            aggregate_rows.push(row);
+        }
+        matches.extend(aggregate_rows.iter());
+        let mut result = vec![];
+        let mut seen = BTreeSet::new();
+        for row in matches {
+            let values = projection
+                .iter()
+                .map(|e| e.eval(row))
+                .collect::<Result<Vec<_>, _>>()?;
+            if distinct && !seen.insert(values.clone()) {
+                continue;
+            }
+            let sort_keys = keys
+                .iter()
+                .map(|(key, _)| match key {
+                    OrderKey::Output(i) => Ok(values[*i].clone()),
+                    OrderKey::Expression(expr) => expr.eval(row),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            result.push((sort_keys, values));
+        }
+        if !keys.is_empty() {
+            result.sort_by(|(a, _), (b, _)| {
+                a.iter()
+                    .zip(b)
+                    .zip(&keys)
+                    .map(|((a, b), (_, desc))| if *desc { b.cmp(a) } else { a.cmp(b) })
+                    .find(|c| !c.is_eq())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        }
+        let (limit, offset) = limit.unwrap_or((-1, 0));
+        Ok(QueryResult {
+            columns: projection.len(),
+            rows: result
+                .into_iter()
+                .skip(offset.max(0) as usize)
+                .take(if limit < 0 {
+                    usize::MAX
+                } else {
+                    limit as usize
+                })
+                .map(|(_, r)| r)
+                .collect(),
+        })
     }
 }

@@ -100,16 +100,21 @@ pub(crate) fn unsupported(feature: &str) -> Error {
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum AggregateFn {
+    Avg,
     Count,
     Sum,
     Min,
     Max,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum Expr {
     Literal(Value),
     Aggregate(AggregateFn, bool, Box<Expr>),
+    Abs(Box<Expr>),
+    Scalar(Box<Statement>),
+    Exists(Box<Statement>),
+    InQuery(Box<Expr>, Box<Statement>),
     Coalesce(Vec<Expr>),
     NullIf(Box<Expr>, Box<Expr>),
     Cast(Box<Expr>, String),
@@ -123,20 +128,20 @@ pub(crate) enum Expr {
     IsNull(Box<Expr>, bool),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Column {
     pub name: String,
     pub ty: String,
     pub primary_key: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum InsertSource {
     Values(Vec<Vec<Expr>>),
     Select(Box<Statement>),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum Statement {
     Create(String, Vec<Column>),
     Insert(String, Option<Vec<String>>, InsertSource),
@@ -144,6 +149,10 @@ pub(crate) enum Statement {
         distinct: bool,
         columns: Option<Vec<(Expr, Option<String>)>>,
         table: Option<(String, Option<String>)>,
+        joins: Vec<Join>,
+        group: Vec<Expr>,
+        having: Option<Expr>,
+        limit: Option<(i64, i64)>,
         filter: Option<Expr>,
         order: Vec<(Expr, bool)>,
     },
@@ -156,6 +165,14 @@ pub(crate) enum Statement {
         columns: Vec<(String, bool)>,
     },
     DropIndex(String, bool),
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Join {
+    pub table: String,
+    pub alias: Option<String>,
+    pub left: bool,
+    pub on: Option<Expr>,
 }
 
 struct Parser {
@@ -197,6 +214,8 @@ impl Parser {
         let reserved = matches!(
             self.word(),
             "from"
+                | "on"
+                | "using"
                 | "where"
                 | "group"
                 | "having"
@@ -245,6 +264,11 @@ impl Parser {
 
     fn function(&mut self, name: String) -> Result<Expr, Error> {
         match name.as_str() {
+            "abs" => {
+                let arg = self.expr(0)?;
+                self.need(")")?;
+                return Ok(Expr::Abs(Box::new(arg)));
+            }
             "cast" => {
                 let expr = self.expr(0)?;
                 self.need("as")?;
@@ -275,6 +299,7 @@ impl Parser {
             _ => {}
         }
         let function = match name.as_str() {
+            "avg" => AggregateFn::Avg,
             "count" => AggregateFn::Count,
             "sum" => AggregateFn::Sum,
             "min" => AggregateFn::Min,
@@ -299,12 +324,19 @@ impl Parser {
     fn expr(&mut self, min: u8) -> Result<Expr, Error> {
         let op = self.word().to_string();
         let mut left = if self.take("(") {
-            if self.word() == "select" {
-                return Err(unsupported("scalar subquery"));
-            }
-            let v = self.expr(0)?;
+            let v = if self.take("select") {
+                Expr::Scalar(Box::new(self.select()?))
+            } else {
+                self.expr(0)?
+            };
             self.need(")")?;
             v
+        } else if self.take("exists") {
+            self.need("(")?;
+            self.need("select")?;
+            let q = self.select()?;
+            self.need(")")?;
+            Expr::Exists(Box::new(q))
         } else if self.take("case") {
             let base = if self.word() == "when" {
                 None
@@ -368,17 +400,20 @@ impl Parser {
             self.at += 1;
             if op == "in" {
                 self.need("(")?;
-                if self.word() == "select" {
-                    return Err(unsupported("IN subquery"));
-                }
-                let list = if self.take(")") {
-                    vec![]
-                } else {
-                    let list = self.list(|p| p.expr(0))?;
+                if self.take("select") {
+                    let q = self.select()?;
                     self.need(")")?;
-                    list
-                };
-                left = Expr::In(Box::new(left), list);
+                    left = Expr::InQuery(Box::new(left), Box::new(q));
+                } else {
+                    let list = if self.take(")") {
+                        vec![]
+                    } else {
+                        let list = self.list(|p| p.expr(0))?;
+                        self.need(")")?;
+                        list
+                    };
+                    left = Expr::In(Box::new(left), list);
+                }
             } else if op == "is" {
                 let negated = self.take("not");
                 self.need("null")?;
@@ -415,7 +450,40 @@ impl Parser {
         } else {
             None
         };
+        let mut joins = Vec::new();
+        while table.is_some() {
+            let left = self.take("left");
+            if left {
+                self.take("outer");
+            }
+            if left || self.take("inner") || self.take("cross") {
+                self.need("join")?;
+            } else if !self.take("join") && !self.take(",") {
+                break;
+            }
+            joins.push(Join {
+                table: self.ident()?,
+                alias: self.alias()?,
+                left,
+                on: if self.take("on") {
+                    Some(self.expr(0)?)
+                } else {
+                    None
+                },
+            });
+        }
         let filter = if self.take("where") {
+            Some(self.expr(0)?)
+        } else {
+            None
+        };
+        let group = if self.take("group") {
+            self.need("by")?;
+            self.list(|p| p.expr(0))?
+        } else {
+            vec![]
+        };
+        let having = if self.take("having") {
             Some(self.expr(0)?)
         } else {
             None
@@ -433,13 +501,42 @@ impl Parser {
         } else {
             vec![]
         };
+        let limit = if self.take("limit") {
+            let n = self.signed_integer()?;
+            if self.take(",") {
+                Some((self.signed_integer()?, n))
+            } else {
+                Some((
+                    n,
+                    if self.take("offset") {
+                        self.signed_integer()?
+                    } else {
+                        0
+                    },
+                ))
+            }
+        } else {
+            None
+        };
         Ok(Statement::Select {
             distinct,
             columns,
             table,
+            joins,
+            group,
+            having,
+            limit,
             filter,
             order,
         })
+    }
+    fn signed_integer(&mut self) -> Result<i64, Error> {
+        let negative = self.take("-");
+        let Some(Token::Literal(Value::Integer(n))) = self.tokens.get(self.at) else {
+            return Err(unsupported("nonliteral LIMIT or OFFSET"));
+        };
+        self.at += 1;
+        Ok(if negative { -*n } else { *n })
     }
     fn create_table(&mut self) -> Result<Statement, Error> {
         self.need("table")?;
