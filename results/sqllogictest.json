@@ -2,10 +2,10 @@
   "families": {
     "evidence": {
       "failed": 0,
-      "passed": 39,
+      "passed": 82,
       "reasons": [
         {
-          "count": 9,
+          "count": 13,
           "first": "evidence/in1.test:75",
           "reason": "IN subquery"
         },
@@ -15,9 +15,19 @@
           "reason": "after halt"
         },
         {
-          "count": 11,
-          "first": "evidence/in1.test:113",
+          "count": 1,
+          "first": "evidence/in1.test:160",
           "reason": "expected )"
+        },
+        {
+          "count": 1,
+          "first": "evidence/slt_lang_replace.test:37",
+          "reason": "expected into"
+        },
+        {
+          "count": 9,
+          "first": "evidence/slt_lang_aggfunc.test:15",
+          "reason": "expected table"
         },
         {
           "count": 2,
@@ -40,8 +50,8 @@
           "reason": "onlyif sqlite"
         },
         {
-          "count": 251,
-          "first": "evidence/in1.test:122",
+          "count": 204,
+          "first": "evidence/in1.test:169",
           "reason": "prior statement left database state unverified"
         },
         {
@@ -50,18 +60,13 @@
           "reason": "real literal"
         }
       ],
-      "skipped": 455,
+      "skipped": 412,
       "total": 494
     },
     "index": {
       "failed": 0,
-      "passed": 0,
+      "passed": 213,
       "reasons": [
-        {
-          "count": 213,
-          "first": "index/between/1/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 14580,
           "first": "index/view/10/slt_good_1.test:111",
@@ -73,12 +78,17 @@
           "reason": "onlyif mysql"
         },
         {
-          "count": 2058094,
-          "first": "index/between/1/slt_good_0.test:6",
+          "count": 2057881,
+          "first": "index/between/1/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 213,
+          "first": "index/between/1/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 2114262,
+      "skipped": 2114049,
       "total": 2114262
     },
     "random": {
@@ -121,12 +131,17 @@
     },
     "select": {
       "failed": 0,
-      "passed": 1179,
+      "passed": 2901,
       "reasons": [
         {
-          "count": 1151,
+          "count": 1149,
           "first": "select1.test:174",
           "reason": "expected )"
+        },
+        {
+          "count": 1,
+          "first": "select4.test:3136",
+          "reason": "expected table"
         },
         {
           "count": 1337,
@@ -134,33 +149,33 @@
           "reason": "function or cast"
         },
         {
-          "count": 5291,
-          "first": "select4.test:11",
+          "count": 2838,
+          "first": "select4.test:3139",
           "reason": "prior statement left database state unverified"
         },
         {
-          "count": 1748,
+          "count": 2480,
           "first": "select1.test:94",
           "reason": "trailing SQL clause or expression"
         }
       ],
-      "skipped": 9527,
+      "skipped": 7805,
       "total": 10706
     }
   },
   "files": {
     "evidence/in1.test": {
       "failed": 0,
-      "passed": 5,
+      "passed": 6,
       "reasons": [
         {
-          "count": 4,
+          "count": 8,
           "first": "evidence/in1.test:75",
           "reason": "IN subquery"
         },
         {
           "count": 1,
-          "first": "evidence/in1.test:113",
+          "first": "evidence/in1.test:160",
           "reason": "expected )"
         },
         {
@@ -174,12 +189,12 @@
           "reason": "onlyif sqlite"
         },
         {
-          "count": 122,
-          "first": "evidence/in1.test:122",
+          "count": 117,
+          "first": "evidence/in1.test:169",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 211,
+      "skipped": 210,
       "total": 216
     },
     "evidence/in2.test": {
@@ -207,7 +222,7 @@
     },
     "evidence/slt_lang_aggfunc.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 75,
@@ -216,44 +231,39 @@
         },
         {
           "count": 1,
-          "first": "evidence/slt_lang_aggfunc.test:3",
-          "reason": "expected )"
-        },
-        {
-          "count": 4,
-          "first": "evidence/slt_lang_aggfunc.test:6",
-          "reason": "prior statement left database state unverified"
+          "first": "evidence/slt_lang_aggfunc.test:15",
+          "reason": "expected table"
         }
       ],
-      "skipped": 80,
+      "skipped": 76,
       "total": 80
     },
     "evidence/slt_lang_createtrigger.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_createtrigger.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_createtrigger.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 25,
-          "first": "evidence/slt_lang_createtrigger.test:6",
+          "count": 21,
+          "first": "evidence/slt_lang_createtrigger.test:24",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 26,
+      "skipped": 22,
       "total": 26
     },
     "evidence/slt_lang_createview.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_createview.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_createview.test:15",
+          "reason": "expected table"
         },
         {
           "count": 2,
@@ -266,3822 +276,3822 @@
           "reason": "onlyif sqlite"
         },
         {
-          "count": 14,
-          "first": "evidence/slt_lang_createview.test:6",
+          "count": 10,
+          "first": "evidence/slt_lang_createview.test:22",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 25,
+      "skipped": 21,
       "total": 25
     },
     "evidence/slt_lang_dropindex.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_dropindex.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_dropindex.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 7,
-          "first": "evidence/slt_lang_dropindex.test:6",
+          "count": 3,
+          "first": "evidence/slt_lang_dropindex.test:22",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 8,
+      "skipped": 4,
       "total": 8
     },
     "evidence/slt_lang_droptable.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_droptable.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_droptable.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 11,
-          "first": "evidence/slt_lang_droptable.test:6",
+          "count": 7,
+          "first": "evidence/slt_lang_droptable.test:22",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 12,
+      "skipped": 8,
       "total": 12
     },
     "evidence/slt_lang_droptrigger.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_droptrigger.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_droptrigger.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 11,
-          "first": "evidence/slt_lang_droptrigger.test:6",
+          "count": 7,
+          "first": "evidence/slt_lang_droptrigger.test:24",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 12,
+      "skipped": 8,
       "total": 12
     },
     "evidence/slt_lang_dropview.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_dropview.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_dropview.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 12,
-          "first": "evidence/slt_lang_dropview.test:6",
+          "count": 8,
+          "first": "evidence/slt_lang_dropview.test:27",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 13,
+      "skipped": 9,
       "total": 13
     },
     "evidence/slt_lang_reindex.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_reindex.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_reindex.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 6,
-          "first": "evidence/slt_lang_reindex.test:6",
+          "count": 2,
+          "first": "evidence/slt_lang_reindex.test:37",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 7,
+      "skipped": 3,
       "total": 7
     },
     "evidence/slt_lang_replace.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 6,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_replace.test:11",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_replace.test:37",
+          "reason": "expected into"
         },
         {
-          "count": 13,
-          "first": "evidence/slt_lang_replace.test:14",
+          "count": 7,
+          "first": "evidence/slt_lang_replace.test:41",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 14,
+      "skipped": 8,
       "total": 14
     },
     "evidence/slt_lang_update.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 4,
       "reasons": [
         {
           "count": 1,
-          "first": "evidence/slt_lang_update.test:3",
-          "reason": "expected )"
+          "first": "evidence/slt_lang_update.test:15",
+          "reason": "expected table"
         },
         {
-          "count": 26,
-          "first": "evidence/slt_lang_update.test:6",
+          "count": 22,
+          "first": "evidence/slt_lang_update.test:24",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 27,
+      "skipped": 23,
       "total": 27
     },
     "index/between/1/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/1/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10020,
+          "first": "index/between/1/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10021,
+          "count": 1,
           "first": "index/between/1/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10022,
+      "skipped": 10021,
       "total": 10022
     },
     "index/between/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/10/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/between/10/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/between/10/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/between/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/10/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10027,
+          "first": "index/between/10/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10028,
+          "count": 1,
           "first": "index/between/10/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10029,
+      "skipped": 10028,
       "total": 10029
     },
     "index/between/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/10/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/between/10/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/between/10/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/between/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/10/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/between/10/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/between/10/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/between/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/10/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/between/10/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/between/10/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/between/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/10/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10029,
+          "first": "index/between/10/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10030,
+          "count": 1,
           "first": "index/between/10/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10031,
+      "skipped": 10030,
       "total": 10031
     },
     "index/between/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/100/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10121,
+          "first": "index/between/100/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10122,
+          "count": 1,
           "first": "index/between/100/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10123,
+      "skipped": 10122,
       "total": 10123
     },
     "index/between/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/100/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10123,
+          "first": "index/between/100/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10124,
+          "count": 1,
           "first": "index/between/100/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10125,
+      "skipped": 10124,
       "total": 10125
     },
     "index/between/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/100/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10119,
+          "first": "index/between/100/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10120,
+          "count": 1,
           "first": "index/between/100/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10121,
+      "skipped": 10120,
       "total": 10121
     },
     "index/between/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/100/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10119,
+          "first": "index/between/100/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10120,
+          "count": 1,
           "first": "index/between/100/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10121,
+      "skipped": 10120,
       "total": 10121
     },
     "index/between/100/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/100/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10123,
+          "first": "index/between/100/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10124,
+          "count": 1,
           "first": "index/between/100/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10125,
+      "skipped": 10124,
       "total": 10125
     },
     "index/between/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/between/1000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 3790,
+          "first": "index/between/1000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 3791,
+          "count": 1,
           "first": "index/between/1000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 3792,
+      "skipped": 3791,
       "total": 3792
     },
     "index/commute/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10032,
+          "first": "index/commute/10/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10033,
+          "count": 1,
           "first": "index/commute/10/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10034,
+      "skipped": 10033,
       "total": 10034
     },
     "index/commute/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10028,
+          "first": "index/commute/10/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10029,
+          "count": 1,
           "first": "index/commute/10/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10030,
+      "skipped": 10029,
       "total": 10030
     },
     "index/commute/10/slt_good_10.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_10.test:3",
-          "reason": "expected )"
+          "count": 4259,
+          "first": "index/commute/10/slt_good_10.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 4260,
+          "count": 1,
           "first": "index/commute/10/slt_good_10.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 4261,
+      "skipped": 4260,
       "total": 4261
     },
     "index/commute/10/slt_good_11.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_11.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_11.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_11.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_12.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_12.test:3",
-          "reason": "expected )"
+          "count": 10029,
+          "first": "index/commute/10/slt_good_12.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10030,
+          "count": 1,
           "first": "index/commute/10/slt_good_12.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10031,
+      "skipped": 10030,
       "total": 10031
     },
     "index/commute/10/slt_good_13.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_13.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_13.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_13.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_14.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_14.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_14.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_14.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_15.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_15.test:3",
-          "reason": "expected )"
+          "count": 10028,
+          "first": "index/commute/10/slt_good_15.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10029,
+          "count": 1,
           "first": "index/commute/10/slt_good_15.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10030,
+      "skipped": 10029,
       "total": 10030
     },
     "index/commute/10/slt_good_16.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_16.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_16.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_16.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_17.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_17.test:3",
-          "reason": "expected )"
+          "count": 10029,
+          "first": "index/commute/10/slt_good_17.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10030,
+          "count": 1,
           "first": "index/commute/10/slt_good_17.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10031,
+      "skipped": 10030,
       "total": 10031
     },
     "index/commute/10/slt_good_18.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_18.test:3",
-          "reason": "expected )"
+          "count": 10032,
+          "first": "index/commute/10/slt_good_18.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10033,
+          "count": 1,
           "first": "index/commute/10/slt_good_18.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10034,
+      "skipped": 10033,
       "total": 10034
     },
     "index/commute/10/slt_good_19.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_19.test:3",
-          "reason": "expected )"
+          "count": 10029,
+          "first": "index/commute/10/slt_good_19.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10030,
+          "count": 1,
           "first": "index/commute/10/slt_good_19.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10031,
+      "skipped": 10030,
       "total": 10031
     },
     "index/commute/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10035,
+          "first": "index/commute/10/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10036,
+          "count": 1,
           "first": "index/commute/10/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10037,
+      "skipped": 10036,
       "total": 10037
     },
     "index/commute/10/slt_good_20.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_20.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_20.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_20.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_21.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_21.test:3",
-          "reason": "expected )"
+          "count": 10028,
+          "first": "index/commute/10/slt_good_21.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10029,
+          "count": 1,
           "first": "index/commute/10/slt_good_21.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10030,
+      "skipped": 10029,
       "total": 10030
     },
     "index/commute/10/slt_good_22.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_22.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/commute/10/slt_good_22.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/commute/10/slt_good_22.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/commute/10/slt_good_23.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_23.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/commute/10/slt_good_23.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/commute/10/slt_good_23.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/commute/10/slt_good_24.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_24.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/commute/10/slt_good_24.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/commute/10/slt_good_24.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/commute/10/slt_good_25.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_25.test:3",
-          "reason": "expected )"
+          "count": 10028,
+          "first": "index/commute/10/slt_good_25.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10029,
+          "count": 1,
           "first": "index/commute/10/slt_good_25.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10030,
+      "skipped": 10029,
       "total": 10030
     },
     "index/commute/10/slt_good_26.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_26.test:3",
-          "reason": "expected )"
+          "count": 10029,
+          "first": "index/commute/10/slt_good_26.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10030,
+          "count": 1,
           "first": "index/commute/10/slt_good_26.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10031,
+      "skipped": 10030,
       "total": 10031
     },
     "index/commute/10/slt_good_27.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_27.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/commute/10/slt_good_27.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/commute/10/slt_good_27.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/commute/10/slt_good_28.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_28.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/commute/10/slt_good_28.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/commute/10/slt_good_28.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/commute/10/slt_good_29.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_29.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_29.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_29.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_30.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_30.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_30.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_30.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_31.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_31.test:3",
-          "reason": "expected )"
+          "count": 10031,
+          "first": "index/commute/10/slt_good_31.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10032,
+          "count": 1,
           "first": "index/commute/10/slt_good_31.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10033,
+      "skipped": 10032,
       "total": 10033
     },
     "index/commute/10/slt_good_32.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_32.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_32.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_32.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_33.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_33.test:3",
-          "reason": "expected )"
+          "count": 10032,
+          "first": "index/commute/10/slt_good_33.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10033,
+          "count": 1,
           "first": "index/commute/10/slt_good_33.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10034,
+      "skipped": 10033,
       "total": 10034
     },
     "index/commute/10/slt_good_34.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_34.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_34.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_34.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10028,
+          "first": "index/commute/10/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10029,
+          "count": 1,
           "first": "index/commute/10/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10030,
+      "skipped": 10029,
       "total": 10030
     },
     "index/commute/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_6.test:3",
-          "reason": "expected )"
+          "count": 10034,
+          "first": "index/commute/10/slt_good_6.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10035,
+          "count": 1,
           "first": "index/commute/10/slt_good_6.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10036,
+      "skipped": 10035,
       "total": 10036
     },
     "index/commute/10/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_7.test:3",
-          "reason": "expected )"
+          "count": 10032,
+          "first": "index/commute/10/slt_good_7.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10033,
+          "count": 1,
           "first": "index/commute/10/slt_good_7.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10034,
+      "skipped": 10033,
       "total": 10034
     },
     "index/commute/10/slt_good_8.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_8.test:3",
-          "reason": "expected )"
+          "count": 10030,
+          "first": "index/commute/10/slt_good_8.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10031,
+          "count": 1,
           "first": "index/commute/10/slt_good_8.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10032,
+      "skipped": 10031,
       "total": 10032
     },
     "index/commute/10/slt_good_9.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/10/slt_good_9.test:3",
-          "reason": "expected )"
+          "count": 10032,
+          "first": "index/commute/10/slt_good_9.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10033,
+          "count": 1,
           "first": "index/commute/10/slt_good_9.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10034,
+      "skipped": 10033,
       "total": 10034
     },
     "index/commute/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10120,
+          "first": "index/commute/100/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10121,
+          "count": 1,
           "first": "index/commute/100/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10122,
+      "skipped": 10121,
       "total": 10122
     },
     "index/commute/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10118,
+          "first": "index/commute/100/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10119,
+          "count": 1,
           "first": "index/commute/100/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10120,
+      "skipped": 10119,
       "total": 10120
     },
     "index/commute/100/slt_good_10.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_10.test:3",
-          "reason": "expected )"
+          "count": 10122,
+          "first": "index/commute/100/slt_good_10.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10123,
+          "count": 1,
           "first": "index/commute/100/slt_good_10.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10124,
+      "skipped": 10123,
       "total": 10124
     },
     "index/commute/100/slt_good_11.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_11.test:3",
-          "reason": "expected )"
+          "count": 10121,
+          "first": "index/commute/100/slt_good_11.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10122,
+          "count": 1,
           "first": "index/commute/100/slt_good_11.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10123,
+      "skipped": 10122,
       "total": 10123
     },
     "index/commute/100/slt_good_12.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_12.test:3",
-          "reason": "expected )"
+          "count": 10121,
+          "first": "index/commute/100/slt_good_12.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10122,
+          "count": 1,
           "first": "index/commute/100/slt_good_12.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10123,
+      "skipped": 10122,
       "total": 10123
     },
     "index/commute/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10121,
+          "first": "index/commute/100/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10122,
+          "count": 1,
           "first": "index/commute/100/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10123,
+      "skipped": 10122,
       "total": 10123
     },
     "index/commute/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10119,
+          "first": "index/commute/100/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10120,
+          "count": 1,
           "first": "index/commute/100/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10121,
+      "skipped": 10120,
       "total": 10121
     },
     "index/commute/100/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10122,
+          "first": "index/commute/100/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10123,
+          "count": 1,
           "first": "index/commute/100/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10124,
+      "skipped": 10123,
       "total": 10124
     },
     "index/commute/100/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10119,
+          "first": "index/commute/100/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10120,
+          "count": 1,
           "first": "index/commute/100/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10121,
+      "skipped": 10120,
       "total": 10121
     },
     "index/commute/100/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_6.test:3",
-          "reason": "expected )"
+          "count": 10120,
+          "first": "index/commute/100/slt_good_6.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10121,
+          "count": 1,
           "first": "index/commute/100/slt_good_6.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10122,
+      "skipped": 10121,
       "total": 10122
     },
     "index/commute/100/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_7.test:3",
-          "reason": "expected )"
+          "count": 10121,
+          "first": "index/commute/100/slt_good_7.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10122,
+          "count": 1,
           "first": "index/commute/100/slt_good_7.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10123,
+      "skipped": 10122,
       "total": 10123
     },
     "index/commute/100/slt_good_8.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_8.test:3",
-          "reason": "expected )"
+          "count": 10120,
+          "first": "index/commute/100/slt_good_8.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10121,
+          "count": 1,
           "first": "index/commute/100/slt_good_8.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10122,
+      "skipped": 10121,
       "total": 10122
     },
     "index/commute/100/slt_good_9.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/100/slt_good_9.test:3",
-          "reason": "expected )"
+          "count": 10121,
+          "first": "index/commute/100/slt_good_9.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10122,
+          "count": 1,
           "first": "index/commute/100/slt_good_9.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10123,
+      "skipped": 10122,
       "total": 10123
     },
     "index/commute/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/1000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 4739,
+          "first": "index/commute/1000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 4740,
+          "count": 1,
           "first": "index/commute/1000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 4741,
+      "skipped": 4740,
       "total": 4741
     },
     "index/commute/1000/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/1000/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10581,
+          "first": "index/commute/1000/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10582,
+          "count": 1,
           "first": "index/commute/1000/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10583,
+      "skipped": 10582,
       "total": 10583
     },
     "index/commute/1000/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/1000/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 11019,
+          "first": "index/commute/1000/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11020,
+          "count": 1,
           "first": "index/commute/1000/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11021,
+      "skipped": 11020,
       "total": 11021
     },
     "index/commute/1000/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/commute/1000/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 11023,
+          "first": "index/commute/1000/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11024,
+          "count": 1,
           "first": "index/commute/1000/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11025,
+      "skipped": 11024,
       "total": 11025
     },
     "index/delete/1/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/1/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10905,
+          "first": "index/delete/1/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10906,
+          "count": 1,
           "first": "index/delete/1/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10907,
+      "skipped": 10906,
       "total": 10907
     },
     "index/delete/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10728,
+          "first": "index/delete/10/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10729,
+          "count": 1,
           "first": "index/delete/10/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10730,
+      "skipped": 10729,
       "total": 10730
     },
     "index/delete/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10772,
+          "first": "index/delete/10/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10773,
+          "count": 1,
           "first": "index/delete/10/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10774,
+      "skipped": 10773,
       "total": 10774
     },
     "index/delete/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 9388,
+          "first": "index/delete/10/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 9389,
+          "count": 1,
           "first": "index/delete/10/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 9390,
+      "skipped": 9389,
       "total": 9390
     },
     "index/delete/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10063,
+          "first": "index/delete/10/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10064,
+          "count": 1,
           "first": "index/delete/10/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10065,
+      "skipped": 10064,
       "total": 10065
     },
     "index/delete/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10597,
+          "first": "index/delete/10/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10598,
+          "count": 1,
           "first": "index/delete/10/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10599,
+      "skipped": 10598,
       "total": 10599
     },
     "index/delete/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10351,
+          "first": "index/delete/10/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10352,
+          "count": 1,
           "first": "index/delete/10/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10353,
+      "skipped": 10352,
       "total": 10353
     },
     "index/delete/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/100/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 11143,
+          "first": "index/delete/100/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11144,
+          "count": 1,
           "first": "index/delete/100/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11145,
+      "skipped": 11144,
       "total": 11145
     },
     "index/delete/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/100/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10893,
+          "first": "index/delete/100/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10894,
+          "count": 1,
           "first": "index/delete/100/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10895,
+      "skipped": 10894,
       "total": 10895
     },
     "index/delete/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/100/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 11031,
+          "first": "index/delete/100/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11032,
+          "count": 1,
           "first": "index/delete/100/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11033,
+      "skipped": 11032,
       "total": 11033
     },
     "index/delete/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/100/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10940,
+          "first": "index/delete/100/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10941,
+          "count": 1,
           "first": "index/delete/100/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10942,
+      "skipped": 10941,
       "total": 10942
     },
     "index/delete/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/1000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 11922,
+          "first": "index/delete/1000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11923,
+          "count": 1,
           "first": "index/delete/1000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11924,
+      "skipped": 11923,
       "total": 11924
     },
     "index/delete/1000/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/1000/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 11836,
+          "first": "index/delete/1000/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11837,
+          "count": 1,
           "first": "index/delete/1000/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11838,
+      "skipped": 11837,
       "total": 11838
     },
     "index/delete/10000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/delete/10000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 20345,
+          "first": "index/delete/10000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 20346,
+          "count": 1,
           "first": "index/delete/10000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 20347,
+      "skipped": 20346,
       "total": 20347
     },
     "index/in/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/10/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10033,
+          "first": "index/in/10/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10034,
+          "count": 1,
           "first": "index/in/10/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10035,
+      "skipped": 10034,
       "total": 10035
     },
     "index/in/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/10/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10034,
+          "first": "index/in/10/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10035,
+          "count": 1,
           "first": "index/in/10/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10036,
+      "skipped": 10035,
       "total": 10036
     },
     "index/in/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/10/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10033,
+          "first": "index/in/10/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10034,
+          "count": 1,
           "first": "index/in/10/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10035,
+      "skipped": 10034,
       "total": 10035
     },
     "index/in/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/10/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10035,
+          "first": "index/in/10/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10036,
+          "count": 1,
           "first": "index/in/10/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10037,
+      "skipped": 10036,
       "total": 10037
     },
     "index/in/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/10/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10036,
+          "first": "index/in/10/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10037,
+          "count": 1,
           "first": "index/in/10/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10038,
+      "skipped": 10037,
       "total": 10038
     },
     "index/in/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/10/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10036,
+          "first": "index/in/10/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10037,
+          "count": 1,
           "first": "index/in/10/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10038,
+      "skipped": 10037,
       "total": 10038
     },
     "index/in/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/100/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10126,
+          "first": "index/in/100/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10127,
+          "count": 1,
           "first": "index/in/100/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10128,
+      "skipped": 10127,
       "total": 10128
     },
     "index/in/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/100/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10125,
+          "first": "index/in/100/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10126,
+          "count": 1,
           "first": "index/in/100/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10127,
+      "skipped": 10126,
       "total": 10127
     },
     "index/in/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/100/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10126,
+          "first": "index/in/100/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10127,
+          "count": 1,
           "first": "index/in/100/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10128,
+      "skipped": 10127,
       "total": 10128
     },
     "index/in/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/100/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10124,
+          "first": "index/in/100/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10125,
+          "count": 1,
           "first": "index/in/100/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10126,
+      "skipped": 10125,
       "total": 10126
     },
     "index/in/100/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/100/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10125,
+          "first": "index/in/100/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10126,
+          "count": 1,
           "first": "index/in/100/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10127,
+      "skipped": 10126,
       "total": 10127
     },
     "index/in/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/1000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 11026,
+          "first": "index/in/1000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11027,
+          "count": 1,
           "first": "index/in/1000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11028,
+      "skipped": 11027,
       "total": 11028
     },
     "index/in/1000/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/in/1000/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 11022,
+          "first": "index/in/1000/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11023,
+          "count": 1,
           "first": "index/in/1000/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11024,
+      "skipped": 11023,
       "total": 11024
     },
     "index/orderby/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10052,
+          "first": "index/orderby/10/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10053,
+          "count": 1,
           "first": "index/orderby/10/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10054,
+      "skipped": 10053,
       "total": 10054
     },
     "index/orderby/10/slt_good_10.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_10.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_10.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_10.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_11.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_11.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_11.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_11.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_12.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_12.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_12.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_12.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_13.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_13.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_13.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_13.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_14.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_14.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_14.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_14.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_15.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_15.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby/10/slt_good_15.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby/10/slt_good_15.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby/10/slt_good_16.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_16.test:3",
-          "reason": "expected )"
+          "count": 10048,
+          "first": "index/orderby/10/slt_good_16.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10049,
+          "count": 1,
           "first": "index/orderby/10/slt_good_16.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10050,
+      "skipped": 10049,
       "total": 10050
     },
     "index/orderby/10/slt_good_17.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_17.test:3",
-          "reason": "expected )"
+          "count": 10052,
+          "first": "index/orderby/10/slt_good_17.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10053,
+          "count": 1,
           "first": "index/orderby/10/slt_good_17.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10054,
+      "skipped": 10053,
       "total": 10054
     },
     "index/orderby/10/slt_good_18.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_18.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_18.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_18.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_19.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_19.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby/10/slt_good_19.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby/10/slt_good_19.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_20.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_20.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby/10/slt_good_20.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby/10/slt_good_20.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby/10/slt_good_21.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_21.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_21.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_21.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_22.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_22.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby/10/slt_good_22.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby/10/slt_good_22.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby/10/slt_good_23.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_23.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_23.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_23.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_24.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_24.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_24.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_24.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_25.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_25.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby/10/slt_good_25.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby/10/slt_good_25.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby/10/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby/10/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_6.test:3",
-          "reason": "expected )"
+          "count": 10046,
+          "first": "index/orderby/10/slt_good_6.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10047,
+          "count": 1,
           "first": "index/orderby/10/slt_good_6.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10048,
+      "skipped": 10047,
       "total": 10048
     },
     "index/orderby/10/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_7.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby/10/slt_good_7.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby/10/slt_good_7.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby/10/slt_good_8.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_8.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby/10/slt_good_8.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby/10/slt_good_8.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby/10/slt_good_9.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/10/slt_good_9.test:3",
-          "reason": "expected )"
+          "count": 10048,
+          "first": "index/orderby/10/slt_good_9.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10049,
+          "count": 1,
           "first": "index/orderby/10/slt_good_9.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10050,
+      "skipped": 10049,
       "total": 10050
     },
     "index/orderby/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/100/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10139,
+          "first": "index/orderby/100/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10140,
+          "count": 1,
           "first": "index/orderby/100/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10141,
+      "skipped": 10140,
       "total": 10141
     },
     "index/orderby/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/100/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10138,
+          "first": "index/orderby/100/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10139,
+          "count": 1,
           "first": "index/orderby/100/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10140,
+      "skipped": 10139,
       "total": 10140
     },
     "index/orderby/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/100/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10140,
+          "first": "index/orderby/100/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10141,
+          "count": 1,
           "first": "index/orderby/100/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10142,
+      "skipped": 10141,
       "total": 10142
     },
     "index/orderby/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/100/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10138,
+          "first": "index/orderby/100/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10139,
+          "count": 1,
           "first": "index/orderby/100/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10140,
+      "skipped": 10139,
       "total": 10140
     },
     "index/orderby/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby/1000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 11041,
+          "first": "index/orderby/1000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11042,
+          "count": 1,
           "first": "index/orderby/1000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11043,
+      "skipped": 11042,
       "total": 11043
     },
     "index/orderby_nosort/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby_nosort/10/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby_nosort/10/slt_good_10.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_10.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby_nosort/10/slt_good_10.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_10.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby_nosort/10/slt_good_11.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_11.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_11.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_11.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_12.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_12.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby_nosort/10/slt_good_12.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_12.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby_nosort/10/slt_good_13.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_13.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_13.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_13.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_14.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_14.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_14.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_14.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_15.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_15.test:3",
-          "reason": "expected )"
+          "count": 10052,
+          "first": "index/orderby_nosort/10/slt_good_15.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10053,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_15.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10054,
+      "skipped": 10053,
       "total": 10054
     },
     "index/orderby_nosort/10/slt_good_16.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_16.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_16.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_16.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_17.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_17.test:3",
-          "reason": "expected )"
+          "count": 10048,
+          "first": "index/orderby_nosort/10/slt_good_17.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10049,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_17.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10050,
+      "skipped": 10049,
       "total": 10050
     },
     "index/orderby_nosort/10/slt_good_18.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_18.test:3",
-          "reason": "expected )"
+          "count": 10048,
+          "first": "index/orderby_nosort/10/slt_good_18.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10049,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_18.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10050,
+      "skipped": 10049,
       "total": 10050
     },
     "index/orderby_nosort/10/slt_good_19.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_19.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_19.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_19.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_20.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_20.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_20.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_20.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_21.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_21.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_21.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_21.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_22.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_22.test:3",
-          "reason": "expected )"
+          "count": 10052,
+          "first": "index/orderby_nosort/10/slt_good_22.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10053,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_22.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10054,
+      "skipped": 10053,
       "total": 10054
     },
     "index/orderby_nosort/10/slt_good_23.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_23.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby_nosort/10/slt_good_23.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_23.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby_nosort/10/slt_good_24.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_24.test:3",
-          "reason": "expected )"
+          "count": 10052,
+          "first": "index/orderby_nosort/10/slt_good_24.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10053,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_24.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10054,
+      "skipped": 10053,
       "total": 10054
     },
     "index/orderby_nosort/10/slt_good_25.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_25.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_25.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_25.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_26.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_26.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_26.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_26.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_27.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_27.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby_nosort/10/slt_good_27.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_27.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby_nosort/10/slt_good_28.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_28.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_28.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_28.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_29.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_29.test:3",
-          "reason": "expected )"
+          "count": 10048,
+          "first": "index/orderby_nosort/10/slt_good_29.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10049,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_29.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10050,
+      "skipped": 10049,
       "total": 10050
     },
     "index/orderby_nosort/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10049,
+          "first": "index/orderby_nosort/10/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10050,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10051,
+      "skipped": 10050,
       "total": 10051
     },
     "index/orderby_nosort/10/slt_good_30.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_30.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_30.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_30.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_31.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_31.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_31.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_31.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_32.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_32.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_32.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_32.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_33.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_33.test:3",
-          "reason": "expected )"
+          "count": 10048,
+          "first": "index/orderby_nosort/10/slt_good_33.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10049,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_33.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10050,
+      "skipped": 10049,
       "total": 10050
     },
     "index/orderby_nosort/10/slt_good_34.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_34.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_34.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_34.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_35.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_35.test:3",
-          "reason": "expected )"
+          "count": 10047,
+          "first": "index/orderby_nosort/10/slt_good_35.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10048,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_35.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10049,
+      "skipped": 10048,
       "total": 10049
     },
     "index/orderby_nosort/10/slt_good_36.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_36.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_36.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_36.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_37.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_37.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_37.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_37.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_38.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_38.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_38.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_38.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_39.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_39.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_39.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_39.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_6.test:3",
-          "reason": "expected )"
+          "count": 10051,
+          "first": "index/orderby_nosort/10/slt_good_6.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10052,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_6.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10053,
+      "skipped": 10052,
       "total": 10053
     },
     "index/orderby_nosort/10/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_7.test:3",
-          "reason": "expected )"
+          "count": 10050,
+          "first": "index/orderby_nosort/10/slt_good_7.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10051,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_7.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10052,
+      "skipped": 10051,
       "total": 10052
     },
     "index/orderby_nosort/10/slt_good_8.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_8.test:3",
-          "reason": "expected )"
+          "count": 10052,
+          "first": "index/orderby_nosort/10/slt_good_8.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10053,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_8.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10054,
+      "skipped": 10053,
       "total": 10054
     },
     "index/orderby_nosort/10/slt_good_9.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/10/slt_good_9.test:3",
-          "reason": "expected )"
+          "count": 10053,
+          "first": "index/orderby_nosort/10/slt_good_9.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10054,
+          "count": 1,
           "first": "index/orderby_nosort/10/slt_good_9.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10055,
+      "skipped": 10054,
       "total": 10055
     },
     "index/orderby_nosort/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 10147,
+          "first": "index/orderby_nosort/100/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10148,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10149,
+      "skipped": 10148,
       "total": 10149
     },
     "index/orderby_nosort/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 10139,
+          "first": "index/orderby_nosort/100/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10140,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10141,
+      "skipped": 10140,
       "total": 10141
     },
     "index/orderby_nosort/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 10140,
+          "first": "index/orderby_nosort/100/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10141,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10142,
+      "skipped": 10141,
       "total": 10142
     },
     "index/orderby_nosort/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 10141,
+          "first": "index/orderby_nosort/100/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10142,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10143,
+      "skipped": 10142,
       "total": 10143
     },
     "index/orderby_nosort/100/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_4.test:3",
-          "reason": "expected )"
+          "count": 10139,
+          "first": "index/orderby_nosort/100/slt_good_4.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10140,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_4.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10141,
+      "skipped": 10140,
       "total": 10141
     },
     "index/orderby_nosort/100/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_5.test:3",
-          "reason": "expected )"
+          "count": 10140,
+          "first": "index/orderby_nosort/100/slt_good_5.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10141,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_5.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10142,
+      "skipped": 10141,
       "total": 10142
     },
     "index/orderby_nosort/100/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/100/slt_good_6.test:3",
-          "reason": "expected )"
+          "count": 10142,
+          "first": "index/orderby_nosort/100/slt_good_6.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 10143,
+          "count": 1,
           "first": "index/orderby_nosort/100/slt_good_6.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 10144,
+      "skipped": 10143,
       "total": 10144
     },
     "index/orderby_nosort/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/1000/slt_good_0.test:3",
-          "reason": "expected )"
+          "count": 11038,
+          "first": "index/orderby_nosort/1000/slt_good_0.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11039,
+          "count": 1,
           "first": "index/orderby_nosort/1000/slt_good_0.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11040,
+      "skipped": 11039,
       "total": 11040
     },
     "index/orderby_nosort/1000/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/orderby_nosort/1000/slt_good_1.test:3",
-          "reason": "expected )"
+          "count": 11041,
+          "first": "index/orderby_nosort/1000/slt_good_1.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 11042,
+          "count": 1,
           "first": "index/orderby_nosort/1000/slt_good_1.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 11043,
+      "skipped": 11042,
       "total": 11043
     },
     "index/random/10/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2140,
           "first": "index/random/10/slt_good_0.test:294",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10031,
-          "first": "index/random/10/slt_good_0.test:6",
+          "count": 10030,
+          "first": "index/random/10/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12172,
+      "skipped": 12171,
       "total": 12172
     },
     "index/random/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_1.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2255,
           "first": "index/random/10/slt_good_1.test:105",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10033,
-          "first": "index/random/10/slt_good_1.test:6",
+          "count": 10032,
+          "first": "index/random/10/slt_good_1.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_1.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12289,
+      "skipped": 12288,
       "total": 12289
     },
     "index/random/10/slt_good_10.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_10.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2195,
           "first": "index/random/10/slt_good_10.test:225",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10033,
-          "first": "index/random/10/slt_good_10.test:6",
+          "count": 10032,
+          "first": "index/random/10/slt_good_10.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_10.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12229,
+      "skipped": 12228,
       "total": 12229
     },
     "index/random/10/slt_good_11.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_11.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2220,
           "first": "index/random/10/slt_good_11.test:241",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10030,
-          "first": "index/random/10/slt_good_11.test:6",
+          "count": 10029,
+          "first": "index/random/10/slt_good_11.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_11.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12251,
+      "skipped": 12250,
       "total": 12251
     },
     "index/random/10/slt_good_12.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_12.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2185,
           "first": "index/random/10/slt_good_12.test:207",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10032,
-          "first": "index/random/10/slt_good_12.test:6",
+          "count": 10031,
+          "first": "index/random/10/slt_good_12.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_12.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12218,
+      "skipped": 12217,
       "total": 12218
     },
     "index/random/10/slt_good_13.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_13.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2220,
           "first": "index/random/10/slt_good_13.test:164",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10031,
-          "first": "index/random/10/slt_good_13.test:6",
+          "count": 10030,
+          "first": "index/random/10/slt_good_13.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_13.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12252,
+      "skipped": 12251,
       "total": 12252
     },
     "index/random/10/slt_good_14.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_14.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2130,
           "first": "index/random/10/slt_good_14.test:96",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10030,
-          "first": "index/random/10/slt_good_14.test:6",
+          "count": 10029,
+          "first": "index/random/10/slt_good_14.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_14.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12161,
+      "skipped": 12160,
       "total": 12161
     },
     "index/random/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_2.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2090,
           "first": "index/random/10/slt_good_2.test:185",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10033,
-          "first": "index/random/10/slt_good_2.test:6",
+          "count": 10032,
+          "first": "index/random/10/slt_good_2.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_2.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12124,
+      "skipped": 12123,
       "total": 12124
     },
     "index/random/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_3.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2120,
           "first": "index/random/10/slt_good_3.test:150",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10033,
-          "first": "index/random/10/slt_good_3.test:6",
+          "count": 10032,
+          "first": "index/random/10/slt_good_3.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_3.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12154,
+      "skipped": 12153,
       "total": 12154
     },
     "index/random/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_4.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2205,
           "first": "index/random/10/slt_good_4.test:202",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10032,
-          "first": "index/random/10/slt_good_4.test:6",
+          "count": 10031,
+          "first": "index/random/10/slt_good_4.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_4.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12238,
+      "skipped": 12237,
       "total": 12238
     },
     "index/random/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_5.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1835,
           "first": "index/random/10/slt_good_5.test:365",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10033,
-          "first": "index/random/10/slt_good_5.test:6",
+          "count": 10032,
+          "first": "index/random/10/slt_good_5.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_5.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 11869,
+      "skipped": 11868,
       "total": 11869
     },
     "index/random/10/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_6.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2010,
           "first": "index/random/10/slt_good_6.test:145",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10033,
-          "first": "index/random/10/slt_good_6.test:6",
+          "count": 10032,
+          "first": "index/random/10/slt_good_6.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_6.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12044,
+      "skipped": 12043,
       "total": 12044
     },
     "index/random/10/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_7.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2040,
           "first": "index/random/10/slt_good_7.test:136",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10030,
-          "first": "index/random/10/slt_good_7.test:6",
+          "count": 10029,
+          "first": "index/random/10/slt_good_7.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_7.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12071,
+      "skipped": 12070,
       "total": 12071
     },
     "index/random/10/slt_good_8.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_8.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2085,
           "first": "index/random/10/slt_good_8.test:99",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10031,
-          "first": "index/random/10/slt_good_8.test:6",
+          "count": 10030,
+          "first": "index/random/10/slt_good_8.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_8.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12117,
+      "skipped": 12116,
       "total": 12117
     },
     "index/random/10/slt_good_9.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/10/slt_good_9.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2060,
           "first": "index/random/10/slt_good_9.test:271",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10030,
-          "first": "index/random/10/slt_good_9.test:6",
+          "count": 10029,
+          "first": "index/random/10/slt_good_9.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/10/slt_good_9.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12091,
+      "skipped": 12090,
       "total": 12091
     },
     "index/random/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/100/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1905,
           "first": "index/random/100/slt_good_0.test:372",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10122,
-          "first": "index/random/100/slt_good_0.test:6",
+          "count": 10121,
+          "first": "index/random/100/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/100/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12028,
+      "skipped": 12027,
       "total": 12028
     },
     "index/random/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/100/slt_good_1.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 2055,
           "first": "index/random/100/slt_good_1.test:372",
           "reason": "onlyif mysql"
         },
         {
-          "count": 10122,
-          "first": "index/random/100/slt_good_1.test:6",
+          "count": 10121,
+          "first": "index/random/100/slt_good_1.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/100/slt_good_1.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12178,
+      "skipped": 12177,
       "total": 12178
     },
     "index/random/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 235,
           "first": "index/random/1000/slt_good_0.test:3089",
           "reason": "onlyif mysql"
         },
         {
-          "count": 2066,
-          "first": "index/random/1000/slt_good_0.test:6",
+          "count": 2065,
+          "first": "index/random/1000/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 2302,
+      "skipped": 2301,
       "total": 2302
     },
     "index/random/1000/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_1.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 5,
           "first": "index/random/1000/slt_good_1.test:3201",
           "reason": "onlyif mysql"
         },
         {
-          "count": 1055,
-          "first": "index/random/1000/slt_good_1.test:6",
+          "count": 1054,
+          "first": "index/random/1000/slt_good_1.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_1.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 1061,
+      "skipped": 1060,
       "total": 1061
     },
     "index/random/1000/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/random/1000/slt_good_2.test:3",
-          "reason": "expected )"
+          "count": 1025,
+          "first": "index/random/1000/slt_good_2.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 1026,
+          "count": 1,
           "first": "index/random/1000/slt_good_2.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 1027,
+      "skipped": 1026,
       "total": 1027
     },
     "index/random/1000/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
         {
-          "count": 1,
-          "first": "index/random/1000/slt_good_3.test:3",
-          "reason": "expected )"
+          "count": 1031,
+          "first": "index/random/1000/slt_good_3.test:9",
+          "reason": "prior statement left database state unverified"
         },
         {
-          "count": 1032,
+          "count": 1,
           "first": "index/random/1000/slt_good_3.test:6",
-          "reason": "prior statement left database state unverified"
+          "reason": "real literal"
         }
       ],
-      "skipped": 1033,
+      "skipped": 1032,
       "total": 1033
     },
     "index/random/1000/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_4.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 5,
           "first": "index/random/1000/slt_good_4.test:3089",
           "reason": "onlyif mysql"
         },
         {
-          "count": 1031,
-          "first": "index/random/1000/slt_good_4.test:6",
+          "count": 1030,
+          "first": "index/random/1000/slt_good_4.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_4.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 1037,
+      "skipped": 1036,
       "total": 1037
     },
     "index/random/1000/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_5.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 670,
           "first": "index/random/1000/slt_good_5.test:3072",
           "reason": "onlyif mysql"
         },
         {
-          "count": 4332,
-          "first": "index/random/1000/slt_good_5.test:6",
+          "count": 4331,
+          "first": "index/random/1000/slt_good_5.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_5.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 5003,
+      "skipped": 5002,
       "total": 5003
     },
     "index/random/1000/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_6.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1930,
           "first": "index/random/1000/slt_good_6.test:3131",
           "reason": "onlyif mysql"
         },
         {
-          "count": 11020,
-          "first": "index/random/1000/slt_good_6.test:6",
+          "count": 11019,
+          "first": "index/random/1000/slt_good_6.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_6.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 12951,
+      "skipped": 12950,
       "total": 12951
     },
     "index/random/1000/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_7.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1990,
           "first": "index/random/1000/slt_good_7.test:3129",
           "reason": "onlyif mysql"
         },
         {
-          "count": 11021,
-          "first": "index/random/1000/slt_good_7.test:6",
+          "count": 11020,
+          "first": "index/random/1000/slt_good_7.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_7.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 13012,
+      "skipped": 13011,
       "total": 13012
     },
     "index/random/1000/slt_good_8.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/random/1000/slt_good_8.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 790,
           "first": "index/random/1000/slt_good_8.test:3149",
           "reason": "onlyif mysql"
         },
         {
-          "count": 4840,
-          "first": "index/random/1000/slt_good_8.test:6",
+          "count": 4839,
+          "first": "index/random/1000/slt_good_8.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/random/1000/slt_good_8.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 5631,
+      "skipped": 5630,
       "total": 5631
     },
     "index/view/10/slt_good_0.test": {
@@ -4093,347 +4103,347 @@
     },
     "index/view/10/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_1.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1065,
           "first": "index/view/10/slt_good_1.test:111",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7134,
-          "first": "index/view/10/slt_good_1.test:6",
+          "count": 7133,
+          "first": "index/view/10/slt_good_1.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_1.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8200,
+      "skipped": 8199,
       "total": 8200
     },
     "index/view/10/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_2.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1095,
           "first": "index/view/10/slt_good_2.test:105",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7332,
-          "first": "index/view/10/slt_good_2.test:6",
+          "count": 7331,
+          "first": "index/view/10/slt_good_2.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_2.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8428,
+      "skipped": 8427,
       "total": 8428
     },
     "index/view/10/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_3.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1005,
           "first": "index/view/10/slt_good_3.test:108",
           "reason": "onlyif mssql"
         },
         {
-          "count": 6733,
-          "first": "index/view/10/slt_good_3.test:6",
+          "count": 6732,
+          "first": "index/view/10/slt_good_3.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_3.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 7739,
+      "skipped": 7738,
       "total": 7739
     },
     "index/view/10/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_4.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1125,
           "first": "index/view/10/slt_good_4.test:114",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7535,
-          "first": "index/view/10/slt_good_4.test:6",
+          "count": 7534,
+          "first": "index/view/10/slt_good_4.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_4.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8661,
+      "skipped": 8660,
       "total": 8661
     },
     "index/view/10/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_5.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1080,
           "first": "index/view/10/slt_good_5.test:117",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7236,
-          "first": "index/view/10/slt_good_5.test:6",
+          "count": 7235,
+          "first": "index/view/10/slt_good_5.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_5.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8317,
+      "skipped": 8316,
       "total": 8317
     },
     "index/view/10/slt_good_6.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_6.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 915,
           "first": "index/view/10/slt_good_6.test:111",
           "reason": "onlyif mssql"
         },
         {
-          "count": 6134,
-          "first": "index/view/10/slt_good_6.test:6",
+          "count": 6133,
+          "first": "index/view/10/slt_good_6.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_6.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 7050,
+      "skipped": 7049,
       "total": 7050
     },
     "index/view/10/slt_good_7.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10/slt_good_7.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1035,
           "first": "index/view/10/slt_good_7.test:114",
           "reason": "onlyif mssql"
         },
         {
-          "count": 6935,
-          "first": "index/view/10/slt_good_7.test:6",
+          "count": 6934,
+          "first": "index/view/10/slt_good_7.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10/slt_good_7.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 7971,
+      "skipped": 7970,
       "total": 7971
     },
     "index/view/100/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1140,
           "first": "index/view/100/slt_good_0.test:384",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7725,
-          "first": "index/view/100/slt_good_0.test:6",
+          "count": 7724,
+          "first": "index/view/100/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/100/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8866,
+      "skipped": 8865,
       "total": 8866
     },
     "index/view/100/slt_good_1.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_1.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1050,
           "first": "index/view/100/slt_good_1.test:372",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7121,
-          "first": "index/view/100/slt_good_1.test:6",
+          "count": 7120,
+          "first": "index/view/100/slt_good_1.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/100/slt_good_1.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8172,
+      "skipped": 8171,
       "total": 8172
     },
     "index/view/100/slt_good_2.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_2.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1080,
           "first": "index/view/100/slt_good_2.test:375",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7322,
-          "first": "index/view/100/slt_good_2.test:6",
+          "count": 7321,
+          "first": "index/view/100/slt_good_2.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/100/slt_good_2.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8403,
+      "skipped": 8402,
       "total": 8403
     },
     "index/view/100/slt_good_3.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_3.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 930,
           "first": "index/view/100/slt_good_3.test:372",
           "reason": "onlyif mssql"
         },
         {
-          "count": 6321,
-          "first": "index/view/100/slt_good_3.test:6",
+          "count": 6320,
+          "first": "index/view/100/slt_good_3.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/100/slt_good_3.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 7252,
+      "skipped": 7251,
       "total": 7252
     },
     "index/view/100/slt_good_4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_4.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1020,
           "first": "index/view/100/slt_good_4.test:375",
           "reason": "onlyif mssql"
         },
         {
-          "count": 6922,
-          "first": "index/view/100/slt_good_4.test:6",
+          "count": 6921,
+          "first": "index/view/100/slt_good_4.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/100/slt_good_4.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 7943,
+      "skipped": 7942,
       "total": 7943
     },
     "index/view/100/slt_good_5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/100/slt_good_5.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 1080,
           "first": "index/view/100/slt_good_5.test:372",
           "reason": "onlyif mssql"
         },
         {
-          "count": 7321,
-          "first": "index/view/100/slt_good_5.test:6",
+          "count": 7320,
+          "first": "index/view/100/slt_good_5.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/100/slt_good_5.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 8402,
+      "skipped": 8401,
       "total": 8402
     },
     "index/view/1000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/1000/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 870,
           "first": "index/view/1000/slt_good_0.test:3075",
           "reason": "onlyif mssql"
         },
         {
-          "count": 6822,
-          "first": "index/view/1000/slt_good_0.test:6",
+          "count": 6821,
+          "first": "index/view/1000/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/1000/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 7693,
+      "skipped": 7692,
       "total": 7693
     },
     "index/view/10000/slt_good_0.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1,
       "reasons": [
-        {
-          "count": 1,
-          "first": "index/view/10000/slt_good_0.test:3",
-          "reason": "expected )"
-        },
         {
           "count": 90,
           "first": "index/view/10000/slt_good_0.test:30072",
           "reason": "onlyif mssql"
         },
         {
-          "count": 10621,
-          "first": "index/view/10000/slt_good_0.test:6",
+          "count": 10620,
+          "first": "index/view/10000/slt_good_0.test:9",
           "reason": "prior statement left database state unverified"
+        },
+        {
+          "count": 1,
+          "first": "index/view/10000/slt_good_0.test:6",
+          "reason": "real literal"
         }
       ],
-      "skipped": 10712,
+      "skipped": 10711,
       "total": 10712
     },
     "random/aggregates/slt_good_0.test": {
@@ -14758,38 +14768,33 @@
     },
     "select4.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 1018,
       "reasons": [
         {
           "count": 1,
-          "first": "select4.test:1",
-          "reason": "expected )"
+          "first": "select4.test:3136",
+          "reason": "expected table"
         },
         {
-          "count": 3856,
-          "first": "select4.test:11",
+          "count": 2838,
+          "first": "select4.test:3139",
           "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 3857,
+      "skipped": 2839,
       "total": 3857
     },
     "select5.test": {
       "failed": 0,
-      "passed": 0,
+      "passed": 704,
       "reasons": [
         {
-          "count": 1,
-          "first": "select5.test:1",
-          "reason": "expected )"
-        },
-        {
-          "count": 1435,
-          "first": "select5.test:8",
-          "reason": "prior statement left database state unverified"
+          "count": 732,
+          "first": "select5.test:2369",
+          "reason": "trailing SQL clause or expression"
         }
       ],
-      "skipped": 1436,
+      "skipped": 732,
       "total": 1436
     }
   },
@@ -14800,10 +14805,10 @@
   },
   "total": {
     "failed": 0,
-    "passed": 2949079,
+    "passed": 2951057,
     "reasons": [
       {
-        "count": 9,
+        "count": 13,
         "first": "evidence/in1.test:75",
         "reason": "IN subquery"
       },
@@ -14813,14 +14818,24 @@
         "reason": "after halt"
       },
       {
-        "count": 7133,
-        "first": "evidence/in1.test:113",
+        "count": 6908,
+        "first": "evidence/in1.test:160",
         "reason": "expected )"
       },
       {
         "count": 1,
         "first": "random/groupby/slt_good_12.test:8606",
         "reason": "expected and"
+      },
+      {
+        "count": 1,
+        "first": "evidence/slt_lang_replace.test:37",
+        "reason": "expected into"
+      },
+      {
+        "count": 10,
+        "first": "evidence/slt_lang_aggfunc.test:15",
+        "reason": "expected table"
       },
       {
         "count": 565207,
@@ -14853,22 +14868,22 @@
         "reason": "onlyif sqlite"
       },
       {
-        "count": 2063636,
-        "first": "evidence/in1.test:122",
+        "count": 2060923,
+        "first": "evidence/in1.test:169",
         "reason": "prior statement left database state unverified"
       },
       {
-        "count": 14,
+        "count": 227,
         "first": "evidence/in2.test:46",
         "reason": "real literal"
       },
       {
-        "count": 351680,
+        "count": 352412,
         "first": "random/aggregates/slt_good_0.test:225",
         "reason": "trailing SQL clause or expression"
       }
     ],
-    "skipped": 4471634,
+    "skipped": 4469656,
     "total": 7420713
   }
 }

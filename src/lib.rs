@@ -49,6 +49,32 @@ mod tests {
     }
 
     #[test]
+    fn duplicate_key_rolls_back_the_whole_insert() {
+        let mut db = Database::default();
+        db.execute("create table t(id INTEGER PRIMARY KEY, name VARCHAR(8))")
+            .unwrap();
+        db.execute("insert into t values(4,'a')").unwrap();
+        assert!(matches!(
+            db.execute("insert into t values(null,'b'),(4,'c')"),
+            Err(Error::Sql(_))
+        ));
+        db.execute("insert into t(name) values('d'),('e')").unwrap();
+        let rows = db
+            .execute("select id from t order by id")
+            .unwrap()
+            .unwrap()
+            .rows;
+        assert_eq!(
+            rows,
+            vec![
+                vec![Value::Integer(4)],
+                vec![Value::Integer(5)],
+                vec![Value::Integer(6)]
+            ]
+        );
+    }
+
+    #[test]
     fn aggregate_filters_precede_accumulation() {
         let mut db = Database::default();
         db.execute("create table t(x)").unwrap();

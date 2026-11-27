@@ -1,6 +1,6 @@
-use crate::parser::{AggregateFn, Expr, Statement, parse, unsupported};
+use crate::parser::{AggregateFn, Column, Expr, Statement, parse, unsupported};
 use crate::{Error, QueryResult, Rows, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn sql(message: &str) -> Error {
     Error::Sql(message.into())
@@ -8,7 +8,8 @@ fn sql(message: &str) -> Error {
 
 #[derive(Default)]
 struct Table {
-    columns: Vec<(String, String)>,
+    columns: Vec<Column>,
+    keys: BTreeSet<i64>,
     rows: Rows,
 }
 
@@ -16,7 +17,7 @@ impl Table {
     fn slot(&self, name: &str) -> Result<usize, Error> {
         self.columns
             .iter()
-            .position(|(n, _)| n == name)
+            .position(|col| col.name == name)
             .ok_or_else(|| sql("unknown column"))
     }
 }
@@ -41,7 +42,7 @@ struct Binding {
 struct Aggregate {
     function: AggregateFn,
     input: Bound,
-    seen: Option<std::collections::BTreeSet<Value>>,
+    seen: Option<BTreeSet<Value>>,
     value: Value,
 }
 
@@ -101,7 +102,7 @@ impl Expr {
                 binding.aggregates.push(Aggregate {
                     function,
                     input,
-                    seen: distinct.then(std::collections::BTreeSet::new),
+                    seen: distinct.then(BTreeSet::new),
                     value: if matches!(function, AggregateFn::Count) {
                         Value::Integer(0)
                     } else {
@@ -259,7 +260,9 @@ fn store(ty: &str, v: Value) -> Result<Value, Error> {
                 Ok(Value::Text(s))
             }
         }
-        ("real", Value::Integer(_) | Value::Text(_)) => Err(unsupported("real column affinity")),
+        ("real" | "float", Value::Integer(_) | Value::Text(_)) => {
+            Err(unsupported("real column affinity"))
+        }
         (_, v) => Ok(v),
     }
 }
@@ -277,8 +280,11 @@ impl Database {
                 if self.tables.contains_key(&name) {
                     return Err(sql("table already exists"));
                 }
-                for (i, (name, _)) in columns.iter().enumerate() {
-                    if columns[..i].iter().any(|(prev, _)| prev == name) {
+                if columns.iter().filter(|c| c.primary_key).count() > 1 {
+                    return Err(sql("multiple primary keys"));
+                }
+                for (i, col) in columns.iter().enumerate() {
+                    if columns[..i].iter().any(|prev| prev.name == col.name) {
                         return Err(sql("duplicate column"));
                     }
                 }
@@ -286,7 +292,7 @@ impl Database {
                     name,
                     Table {
                         columns,
-                        rows: vec![],
+                        ..Table::default()
                     },
                 );
             }
@@ -315,6 +321,8 @@ impl Database {
                     return Err(unsupported("repeated insert column"));
                 }
                 let mut rows = Vec::with_capacity(exprs.len());
+                let key_column = t.columns.iter().position(|c| c.primary_key);
+                let mut new_keys = BTreeSet::new();
                 for values in exprs {
                     if values.len() != slots.len() {
                         return Err(sql("wrong number of values"));
@@ -322,12 +330,29 @@ impl Database {
                     let mut row = vec![Value::Null; t.columns.len()];
                     for (expr, slot) in values.into_iter().zip(&slots) {
                         row[*slot] = store(
-                            &t.columns[*slot].1,
+                            &t.columns[*slot].ty,
                             expr.bind_scalar(&constant, None)?.eval(&[])?,
                         )?;
                     }
+                    if let Some(slot) = key_column {
+                        let id = match row[slot] {
+                            Value::Integer(i) => i,
+                            Value::Null => {
+                                let max = t.keys.last().max(new_keys.last()).copied().unwrap_or(0);
+                                max.checked_add(1).ok_or_else(|| {
+                                    unsupported("rowid allocation at maximum integer")
+                                })?
+                            }
+                            _ => return Err(sql("integer primary key requires an integer")),
+                        };
+                        if t.keys.contains(&id) || !new_keys.insert(id) {
+                            return Err(sql("duplicate primary key"));
+                        }
+                        row[slot] = Value::Integer(id);
+                    }
                     rows.push(row);
                 }
+                t.keys.append(&mut new_keys);
                 t.rows.extend(rows);
             }
             Statement::Select {
@@ -418,7 +443,7 @@ impl Database {
                     matches.push(&aggregate_row);
                 }
                 let mut result = vec![];
-                let mut seen = std::collections::BTreeSet::new();
+                let mut seen = BTreeSet::new();
                 for row in matches {
                     let values = projection
                         .iter()

@@ -47,9 +47,10 @@ def cases(seed):
                f"q.{a} NOT BETWEEN -2 AND 7 FROM {name} q ORDER BY 1, 2, 3")
 
     text_table = "strings"
-    yield f"CREATE TABLE {text_table}(s TEXT)"
+    yield f"CREATE TABLE {text_table}(id INTEGER PRIMARY KEY, s VARCHAR(3))"
     for value in rng.choices(["'two'", "'two''s'", "''", "NULL", "-7", "'009'"], k=6):
-        yield f"INSERT INTO {text_table} VALUES ({value})"
+        yield f"INSERT INTO {text_table}(s) VALUES ({value})"
+    yield f"SELECT id, s FROM {text_table} ORDER BY id"
     yield f"SELECT DISTINCT s FROM {text_table} ORDER BY s"
     yield f"SELECT COUNT(DISTINCT s),MIN(s),MAX(s) FROM {text_table}"
 

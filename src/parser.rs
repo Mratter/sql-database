@@ -100,8 +100,15 @@ pub(crate) enum Expr {
 }
 
 #[derive(Debug)]
+pub(crate) struct Column {
+    pub name: String,
+    pub ty: String,
+    pub primary_key: bool,
+}
+
+#[derive(Debug)]
 pub(crate) enum Statement {
-    Create(String, Vec<(String, String)>),
+    Create(String, Vec<Column>),
     Insert(String, Option<Vec<String>>, Vec<Vec<Expr>>),
     Select {
         distinct: bool,
@@ -307,13 +314,25 @@ impl Parser {
                 let col = p.ident()?;
                 let ty = if matches!(
                     p.word(),
-                    "integer" | "int" | "text" | "varchar" | "real" | "numeric"
+                    "integer" | "int" | "text" | "varchar" | "real" | "float" | "numeric"
                 ) {
                     p.ident()?
                 } else {
                     String::new()
                 };
-                Ok((col, ty))
+                if ty=="varchar" && p.take("(") {
+                    if !matches!(p.tokens.get(p.at),Some(Token::Literal(Value::Integer(n))) if *n>=0) {
+                        return Err(unsupported("VARCHAR length expression"));
+                    }
+                    p.at+=1;
+                    p.need(")")?;
+                }
+                let primary_key=p.take("primary");
+                if primary_key {
+                    p.need("key")?;
+                    if ty!="integer" {return Err(unsupported("non-rowid primary key"));}
+                }
+                Ok(Column{name:col,ty,primary_key})
             })?;
             self.need(")")?;
             Statement::Create(name, columns)
