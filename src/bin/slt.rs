@@ -349,6 +349,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod tests {
     use super::*;
     #[test]
+    fn sqlite_guards_partition_the_full_denominator() {
+        let c=run_file("fixture","onlyif sqlite\nquery I\nselect 1\n----\n1\n\nonlyif mysql\nquery I\nselect 1\n----\n1\n\nonlyif oracle\nquery I\nselect 1\n----\n1\n").unwrap();
+        assert_eq!((c[0].passed, c[1].skipped, c[2].skipped), (1, 1, 1));
+    }
+    #[test]
     fn counts_every_record_after_missing_setup() {
         let c = run_file("fixture","onlyif other\nquery I\nselect 1\n----\n1\n\nstatement ok\ncreate table t(x)\n\nstatement ok\ncreate trigger tr after insert on t begin select 1; end\n\nquery I\nselect x from t\n----\n").unwrap();
         assert_eq!((c[0].passed, c[0].skipped, c[0].failed), (1, 2, 0));

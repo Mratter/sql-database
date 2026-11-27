@@ -51,8 +51,9 @@ impl Disk {
             }
             _ => (),
         }
-        self.slots[(generation % 2) as usize] = bytes;
-        fault == 0
+        let slot = &mut self.slots[(generation % 2) as usize];
+        *slot = bytes;
+        slot.len() >= 24 && md5::compute(&slot[16..]).0 == slot[..16]
     }
 }
 
@@ -478,6 +479,34 @@ pub fn run(seed: u64, n: usize, orders: bool, target: u64) -> Report {
                     .unwrap()
                     .rows
             );
+        }
+    }
+    if !orders {
+        // First committed occurrence is the linearization point; retries reuse its result.
+        let mut positions = HashMap::new();
+        let mut last = 0;
+        let history: HashMap<_, _> = c.done.iter().map(|op| (op.id, op)).collect();
+        for (pos, e) in c.committed.iter().enumerate() {
+            if let Some(req) = &e.request
+                && req.id != 0
+                && let std::collections::hash_map::Entry::Vacant(entry) = positions.entry(req.id)
+            {
+                entry.insert(pos);
+                let op = history[&req.id];
+                if let Some(v) = op.write {
+                    last = v;
+                } else {
+                    assert_eq!(op.output, Some(last), "read disagrees with committed order");
+                }
+            }
+        }
+        for op in &c.done {
+            for earlier in c.done.iter().take_while(|p| p.ret <= op.call) {
+                assert!(
+                    positions[&earlier.id] < positions[&op.id],
+                    "committed order contradicts real time"
+                );
+            }
         }
     }
     Report {
