@@ -23,8 +23,7 @@ def machine_sample():
     return {"idle":idle.value,"total":kernel.value+user.value,"available_ram_bytes":m.available,"memory_load_pct":m.load}
 
 
-def mix(cluster, n):
-    terminals = 4
+def mix(cluster, n, terminals=4):
     leader, conn = cluster.leader()
     with conn:
         conn.execute("begin")
@@ -38,7 +37,7 @@ def mix(cluster, n):
                     ):
             conn.execute("create table mix_"+ddl)
         conn.execute("insert into mix_district values "+",".join(f"({d},1,0)" for d in range(terminals)))
-        conn.execute("insert into mix_customer values "+",".join(f"({i},0)" for i in range(32)))
+        conn.execute("insert into mix_customer values "+",".join(f"({i},0)" for i in range(8*terminals)))
         conn.execute("insert into mix_item values "+",".join(f"({i},{100+i})" for i in range(32)))
         conn.execute("insert into mix_stock values "+",".join(f"({i},500)" for i in range(32)))
         conn.execute("commit")
@@ -104,14 +103,17 @@ def mix(cluster, n):
     before = machine_sample()
     start = time.perf_counter()
     records = []
+    election_seconds = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=terminals) as pool:
         for phase in (0,50):
             if phase:
+                failover = time.perf_counter()
                 cluster.stop(leader)
                 old = leader
                 leader, probe = cluster.leader()
                 probe.close()
                 cluster.start(old)
+                election_seconds = time.perf_counter() - failover
             jobs = [pool.submit(run_terminal,[(i,types[i]) for i in range(phase,phase+50) if i%terminals==d],d,leader)
                     for d in range(terminals)]
             for job in jobs: records.extend(job.result())
@@ -129,6 +131,7 @@ def mix(cluster, n):
     latency = sorted(r["ms"] for r in records)
     return {"nodes":n,"terminals":terminals,"seed":7321,"counts":dict(collections.Counter(types)),
             "transactions_per_second":len(records)/elapsed,"wall_seconds":elapsed,
+            "failover_seconds":election_seconds,"active_transactions_per_second":len(records)/(elapsed-election_seconds),
             "p50_ms":latency[math.ceil(len(latency)*.5)-1],"p95_ms":latency[math.ceil(len(latency)*.95)-1],
             "p99_ms":latency[math.ceil(len(latency)*.99)-1],"retries":sum(r["attempts"]-1 for r in records),
             "machine_before":before,"machine_after":after,

@@ -6,7 +6,7 @@ use crate::storage::{Deltas, Run, merge_rows};
 use crate::{Database, Error};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, VecDeque},
     io::{self, Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     path::Path,
@@ -120,8 +120,65 @@ impl Endpoint {
 }
 fn read_message(s: &mut TcpStream, members: &[u16]) -> io::Result<Message<Change>> {
     s.set_read_timeout(Some(Duration::from_secs(4)))?;
+    decode_message(s, members)
+}
+
+const SNAPSHOT_STREAM: u32 = u32::MAX;
+const CHUNK: usize = 64 * 1024;
+
+fn decode_message(s: &mut impl Read, members: &[u16]) -> io::Result<Message<Change>> {
     let mut size = [0; 4];
     s.read_exact(&mut size)?;
+    if u32::from_be_bytes(size) == SNAPSHOT_STREAM {
+        s.read_exact(&mut size)?;
+        let header_len = u32::from_be_bytes(size) as usize;
+        if header_len > CHUNK {
+            return Err(io::Error::other("oversized snapshot header"));
+        }
+        let mut header = vec![0; header_len];
+        s.read_exact(&mut header)?;
+        let (ports, from, to, term, index, last_term, voters, len, digest): (
+            Vec<u16>,
+            usize,
+            usize,
+            u64,
+            usize,
+            u64,
+            Option<Voters>,
+            u64,
+            [u8; 16],
+        ) = serde_json::from_slice(&header)?;
+        if ports != members {
+            return Err(io::Error::other("wrong snapshot cluster"));
+        }
+        let mut state = Vec::new();
+        while (state.len() as u64) < len {
+            s.read_exact(&mut size)?;
+            let n = u32::from_be_bytes(size) as usize;
+            if n == 0 || n > CHUNK || n as u64 > len - state.len() as u64 {
+                return Err(io::Error::other("invalid snapshot chunk"));
+            }
+            let start = state.len();
+            state.try_reserve(n).map_err(io::Error::other)?;
+            state.resize(start + n, 0);
+            s.read_exact(&mut state[start..])?;
+        }
+        if md5::compute(&state).0 != digest {
+            return Err(io::Error::other("snapshot checksum mismatch"));
+        }
+        let state = String::from_utf8(state).map_err(io::Error::other)?;
+        return Ok(Message {
+            from,
+            to,
+            term,
+            rpc: Rpc::InstallSnapshot(Arc::new(crate::raft::Snapshot {
+                index,
+                term: last_term,
+                voters,
+                state,
+            })),
+        });
+    }
     let len = u32::from_be_bytes(size) as usize;
     if len > LIMIT {
         return Err(io::Error::other("peer message too large"));
@@ -142,7 +199,31 @@ fn deliver(ports: &[u16], m: &Message<Change>, link: &mut Option<TcpStream>) -> 
         s.set_write_timeout(Some(Duration::from_millis(200)))?;
         *link = Some(s);
     }
-    let s = link.as_mut().unwrap();
+    encode_message(link.as_mut().unwrap(), ports, m)
+}
+fn encode_message(s: &mut impl Write, ports: &[u16], m: &Message<Change>) -> io::Result<()> {
+    if let Rpc::InstallSnapshot(snapshot) = &m.rpc {
+        let state = snapshot.state.as_bytes();
+        let header = serde_json::to_vec(&(
+            ports,
+            m.from,
+            m.to,
+            m.term,
+            snapshot.index,
+            snapshot.term,
+            &snapshot.voters,
+            state.len(),
+            md5::compute(state).0,
+        ))?;
+        s.write_all(&SNAPSHOT_STREAM.to_be_bytes())?;
+        s.write_all(&(header.len() as u32).to_be_bytes())?;
+        s.write_all(&header)?;
+        for chunk in state.chunks(CHUNK) {
+            s.write_all(&(chunk.len() as u32).to_be_bytes())?;
+            s.write_all(chunk)?;
+        }
+        return Ok(());
+    }
     let data = serde_json::to_vec(&(ports, m))?;
     if data.len() > LIMIT {
         return Err(io::Error::other("peer message too large"));
@@ -192,7 +273,7 @@ fn serve(
     let mut reads = BTreeMap::<u64, ReadRound>::new();
     let mut context = 0u64;
     let log_reads = std::env::var_os("SQLDB_LOG_READ_BARRIERS").is_some();
-    let mut deferred = None;
+    let mut deferred = VecDeque::new();
     loop {
         let now = Instant::now();
         reads.retain(|_, round| {
@@ -214,7 +295,7 @@ fn serve(
             node.elect()
         } else {
             match deferred
-                .take()
+                .pop_front()
                 .map(Ok)
                 .unwrap_or_else(|| events.recv_timeout(Duration::from_millis(10)))
             {
@@ -241,15 +322,20 @@ fn serve(
                         let _ = reply.send(Err(Error::Unavailable));
                         continue;
                     }
+                    let group_writes = change.is_some();
                     let mut clients = vec![(change, reply)];
-                    while clients.len() < 16 {
-                        match events.try_recv() {
-                            Ok(Event::Client(change, reply)) => clients.push((change, reply)),
-                            Ok(event) => {
-                                deferred = Some(event);
-                                break;
-                            }
-                            Err(_) => break,
+                    let close = Instant::now() + Duration::from_millis(3);
+                    while clients.len() < 16 && deferred.len() < 64 {
+                        let remaining = close.saturating_duration_since(Instant::now());
+                        let event = if group_writes && !remaining.is_zero() {
+                            events.recv_timeout(remaining).ok()
+                        } else {
+                            events.try_recv().ok()
+                        };
+                        match event {
+                            Some(Event::Client(change, reply)) => clients.push((change, reply)),
+                            Some(event) => deferred.push_back(event),
+                            None => break,
                         }
                     }
                     let first = node.hard.last() + 1;
@@ -283,7 +369,12 @@ fn serve(
                         messages.extend(node.read_probes(context));
                     }
                     if !requests.is_empty() {
-                        messages.extend(node.propose_batch(requests));
+                        // The leader already persisted its term and vote. Followers can
+                        // flush this suffix concurrently. Their acks stay in the queue
+                        // until our own sync and readback succeed below.
+                        for append in node.propose_batch(requests) {
+                            let _ = links[append.to].try_send(append);
+                        }
                     }
                     messages
                 }
@@ -398,15 +489,48 @@ fn serve(
         }
         if applied >= node.hard.base() + 128 {
             let state = serde_json::to_string(&(epoch, &schema_versions, &db.tables))?;
-            // Leave room for the JSON envelope of an InstallSnapshot message.
-            if state.len() < LIMIT / 8 {
-                node.compact(applied, state);
-                disk.persist(id, &ports, &node.hard)?;
-                node.dirty = false;
-            }
+            node.compact(applied, state);
+            disk.persist(id, &ports, &node.hard)?;
+            node.dirty = false;
         }
         for m in messages {
             let _ = links[m.to].try_send(m);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn snapshot_chunks_are_atomic_across_truncation_and_corruption() {
+        let ports = [100, 101, 102];
+        let state = "row π".repeat(LIMIT / 32);
+        assert!(state.len() > LIMIT / 8);
+        let snap = Arc::new(crate::raft::Snapshot {
+            index: 200,
+            term: 1,
+            state,
+            voters: None,
+        });
+        let message = Message {
+            from: 0,
+            to: 2,
+            term: 3,
+            rpc: Rpc::InstallSnapshot(snap.clone()),
+        };
+        let mut wire = Vec::new();
+        encode_message(&mut wire, &ports, &message).unwrap();
+        for end in [3, CHUNK, wire.len() - 1] {
+            assert!(decode_message(&mut &wire[..end], &ports).is_err());
+        }
+        let Rpc::InstallSnapshot(received) =
+            decode_message(&mut wire.as_slice(), &ports).unwrap().rpc
+        else {
+            panic!()
+        };
+        assert_eq!(snap, received);
+        *wire.last_mut().unwrap() ^= 1;
+        assert!(decode_message(&mut wire.as_slice(), &ports).is_err());
     }
 }
