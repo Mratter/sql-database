@@ -16,13 +16,17 @@ try {
     if ($LASTEXITCODE) { throw "Corpus verification failed" }
     cargo build --release --locked -j 6
     if ($LASTEXITCODE) { throw "Build failed" }
-    cargo test --release --locked -j 6
+    cargo test --release --locked -j 6 | Tee-Object -FilePath results/rust-tests.txt
     if ($LASTEXITCODE) { throw "Rust tests failed" }
     & ./target/release/slt.exe
     $corpusExit = $LASTEXITCODE
     python scripts/differential.py
     if ($LASTEXITCODE) { throw "SQLite differential check failed" }
     if ($corpusExit) { throw "Corpus runner failed" }
+    foreach ($suite in "oracles", "wire", "campaign", "live_cluster", "workloads") {
+        python "scripts/$suite.py"
+        if ($LASTEXITCODE) { throw "$suite failed" }
+    }
 } finally {
     foreach ($key in $savedEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($key, $savedEnvironment[$key])

@@ -1,5 +1,7 @@
 """Install pinned test tools in the ignored vendor directory on Windows."""
+import concurrent.futures
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -12,13 +14,48 @@ ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "vendor"
 
 
+def download(url,path):
+    # EDB can close a large transfer partway through. Check each range before appending it.
+    with urllib.request.urlopen(urllib.request.Request(url,method="HEAD"),timeout=45) as r:
+        size=int(r.headers["Content-Length"])
+    start=path.stat().st_size if path.exists() else 0
+    if start>=size:
+        start=0
+    chunk=4*1024*1024
+    def part(offset):
+        end=min(size,offset+chunk)-1
+        req=urllib.request.Request(url,headers={"Range":f"bytes={offset}-{end}"})
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req,timeout=90) as reply:
+                    if reply.headers.get("Content-Range")!=f"bytes {offset}-{end}/{size}":
+                        raise OSError("server returned the wrong archive range")
+                    data=reply.read()
+                    if len(data)!=end-offset+1:
+                        raise OSError("short download")
+                    return data
+            except OSError:
+                if attempt==3:
+                    raise
+    with path.open("ab" if start else "wb") as out, concurrent.futures.ThreadPoolExecutor(max_workers=3) as workers:
+        for data in workers.map(part,range(start,size,chunk)):
+            out.write(data)
+            out.flush()
+
+
 def archive(name, url, digest, exe, keep):
     if (VENDOR / exe).is_file():
         return
     path = VENDOR / name
-    if not path.exists() or hashlib.file_digest(path.open("rb"), "sha256").hexdigest() != digest:
-        with urllib.request.urlopen(url, timeout=120) as source, path.open("wb") as out:
-            shutil.copyfileobj(source, out)
+    def checksum():
+        with path.open("rb") as archive_file:
+            return hashlib.file_digest(archive_file,"sha256").hexdigest()
+    if not path.exists() or checksum()!=digest:
+        if name=="postgres.zip":
+            download(url,path)
+        else:
+            with urllib.request.urlopen(url, timeout=120) as source, path.open("wb") as out:
+                shutil.copyfileobj(source, out)
     with path.open("rb") as src:
         assert hashlib.file_digest(src, "sha256").hexdigest() == digest, name
     with zipfile.ZipFile(path) as z:
@@ -56,9 +93,15 @@ def drivers():
     if not (py / "psycopg-3.3.9.dist-info").exists():
         subprocess.run([sys.executable, "-m", "pip", "install", "--no-compile", "--no-cache-dir", "--disable-pip-version-check",
                         "--target", str(py), "psycopg[binary]==3.3.9"], check=True, env=env)
-    if not (VENDOR / "node_modules/pg/package.json").exists():
-        subprocess.run(["npm.cmd", "install", "--prefix", str(VENDOR), "--no-audit", "--no-fund",
-                        "--ignore-scripts", "pg@8.23.1"], check=True, env=env)
+    if not (VENDOR/"duckdb/duckdb-1.4.3.dist-info").exists():
+        subprocess.run([sys.executable,"-m","pip","install","--no-compile","--no-cache-dir","--disable-pip-version-check",
+                        "--target",str(VENDOR/"duckdb"),"duckdb==1.4.3"],check=True,env=env)
+    npm_version=VENDOR/"node_modules/pg/package.json"
+    if not npm_version.exists() or json.loads(npm_version.read_text())["version"]!="8.23.1":
+        for name in ("package.json","package-lock.json"):
+            shutil.copyfile(ROOT/"scripts/node"/name,VENDOR/name)
+        subprocess.run(["npm.cmd", "ci", "--prefix", str(VENDOR), "--no-audit", "--no-fund",
+                        "--ignore-scripts"], check=True, env=env)
 
 
 if __name__ == "__main__":

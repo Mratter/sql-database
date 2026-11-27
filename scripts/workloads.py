@@ -34,6 +34,10 @@ def equal(a, b):
 def tpch():
     db = duckdb.connect(config={"threads": 2, "extension_directory": str(VENDOR/"extensions")})
     db.execute("INSTALL tpch FROM core")
+    ext=VENDOR/"extensions/v1.4.3/windows_amd64/tpch.duckdb_extension"
+    with ext.open("rb") as src:
+        if hashlib.file_digest(src,"sha256").hexdigest()!="44b4097c6ca5ef07556ba81c2b2c9c25b997fa69ba272b837ed83590ade17f1f":
+            raise RuntimeError("unexpected TPC-H extension digest")
     db.execute("LOAD tpch")
     db.execute("CALL dbgen(sf=0.001)")
     report = {"oracle": "DuckDB " + duckdb.__version__, "scale_factor": 0.001, "tables": {}, "queries": []}
@@ -116,6 +120,14 @@ def main():
                 "| ---: | ---: | ---: | ---: | ---: | ---: |"])
     for r in report["order_entry"]:
         doc.append("| {nodes} | {transactions} | {transactions_per_wall_second:.1f} | {latency_ticks_p50} | {latency_ticks_p95} | {latency_ticks_p99} |".format(**r))
+    live=json.loads((ROOT/"results/live-cluster.json").read_text())
+    doc.extend(["\n## Separate Windows processes\n",
+                "A psycopg client submits new orders over the PostgreSQL protocol. Each commit writes two order lines, their stock balances and the district counter. "
+                "Latency includes reconnecting after a leader dies mid-transaction. After timing, the runner removes quorum, cold-restarts the cluster and verifies the totals.\n",
+                "| Nodes | Transactions | Transactions/second | p50 ms | p95 ms | Maximum ms |","| ---: | ---: | ---: | ---: | ---: | ---: |"])
+    for r in live:
+        doc.append("| {nodes} | {transactions} | {transactions_per_second:.2f} | {p50_ms:.2f} | {p95_ms:.2f} | {max_ms:.2f} |".format(**r))
+    doc.append("\n[Live samples](results/live-cluster.json) · [Cluster runner](scripts/live_cluster.py)")
     doc.append("\n[Raw measurements](results/workloads.json) · [Runner](scripts/workloads.py)")
     (ROOT/"BENCHMARKS.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
     return h["passed"] != len(h["queries"])
