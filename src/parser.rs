@@ -163,6 +163,8 @@ pub(crate) enum InsertSource {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Statement {
+    Explain(Box<Statement>),
+    PlannerSetting(String, bool),
     Create(String, Vec<Column>),
     View(String, Box<Statement>),
     DropView(String, bool),
@@ -757,7 +759,34 @@ impl Parser {
         Ok(Statement::Create(name, columns))
     }
     fn statement(&mut self) -> Result<Statement, Error> {
-        let stmt = if self.take("with") {
+        let stmt = if self.take("set") {
+            let name = self.ident()?;
+            if !matches!(
+                name.as_str(),
+                "enable_hashjoin" | "enable_join_reordering" | "enable_indexscan"
+            ) {
+                return Err(unsupported("session setting"));
+            }
+            if !self.take("to") {
+                self.need("=")?;
+            }
+            let enabled = if self.take("on") {
+                true
+            } else {
+                self.need("off")?;
+                false
+            };
+            Statement::PlannerSetting(name, enabled)
+        } else if self.take("explain") {
+            let query = self.statement()?;
+            if !matches!(
+                query,
+                Statement::Select { .. } | Statement::Derived(..) | Statement::Compound(..)
+            ) {
+                return Err(unsupported("EXPLAIN requires a query"));
+            }
+            Statement::Explain(Box::new(query))
+        } else if self.take("with") {
             let bindings = self.list(|p| {
                 let name = p.ident()?;
                 p.need("as")?;

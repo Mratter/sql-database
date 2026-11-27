@@ -20,7 +20,7 @@ Porcupine checked 16,384 operations from 132 seeds. The simulator counted 540,73
 
 ## Work in progress
 
-The SQL parser accepts parentheses around a leading join, inline UNIQUE, table-name IN operands and additional SQLite aggregates. The join executor uses filtered source cardinalities and equality hash probes. A focused replay is available with `target/release/slt.exe select4.test`. The full check refreshes the measured paragraph above.
+The SQL parser accepts parentheses around a leading join, inline UNIQUE, table-name IN operands and additional SQLite aggregates. The join executor streams rows through hash probes and uses distinct keys in secondary indexes to estimate fanout. All analytical queries produced nonempty results at the larger scale. The runner records separate SQLite and DuckDB times, the physical plans and smaller-scale measurements with individual planner options disabled. A focused replay is available with `target/release/slt.exe select4.test`. The full check refreshes the measured paragraph above.
 
 ## Decisions and dead ends
 
@@ -33,7 +33,7 @@ The SQL parser accepts parentheses around a leading join, inline UNIQUE, table-n
 
 ## Limits and next three steps
 
-The corpus still lists unsupported SQL. Some small-scale TPC-H queries produce empty results. Independent linearizability evidence covers the simulated SQL register. Physical power loss, an independent multi-key serializability check and cross-host operation remain unverified. The live service trusts local peers and clients. The Raft journal grows with cluster history.
+The corpus still lists unsupported SQL. The planner control uses a smaller scale than the three-engine benchmark. Independent linearizability evidence covers the simulated SQL register. Physical power loss, an independent multi-key serializability check and cross-host operation remain unverified. The live service trusts local peers and clients. The Raft journal grows with cluster history.
 
 1. Add Raft snapshot installation and journal prefix reclamation. Replay the existing regression seed and test a follower that returns after compaction.
 2. Replace whole-table write sets with durable row or page changes. Measure the effect on write amplification, aborts and order-entry latency.

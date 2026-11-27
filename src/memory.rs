@@ -49,10 +49,27 @@ impl Table {
         Ok(())
     }
 
-    fn lookup(&self, filter: &Bound) -> Option<&[usize]> {
+    fn distinct_count(&self, column: usize) -> usize {
+        self.indexes
+            .values()
+            .find_map(|index| {
+                (index.columns.len() == 1 && index.columns[0].0 == column)
+                    .then_some(index.entries.len())
+            })
+            .unwrap_or(1)
+            .max(1)
+    }
+
+    fn lookup(&self, filter: &Bound, start: usize) -> Option<&[usize]> {
         let Bound::Binary(op, left, right) = filter else {
             return None;
         };
+        if op == "and" {
+            return [self.lookup(left, start), self.lookup(right, start)]
+                .into_iter()
+                .flatten()
+                .min_by_key(|ids| ids.len());
+        }
         if !matches!(op.as_str(), "=" | "==") {
             return None;
         }
@@ -60,7 +77,8 @@ impl Table {
             (Bound::Slot(i), Bound::Value(v)) | (Bound::Value(v), Bound::Slot(i)) => (*i, v),
             _ => return None,
         };
-        let ty = self.columns[slot].ty.as_str();
+        let slot = slot.checked_sub(start)?;
+        let ty = self.columns.get(slot)?.ty.as_str();
         let comparable = match value {
             Value::Integer(_) | Value::Real(_) => {
                 matches!(ty, "integer" | "int" | "real" | "float" | "numeric")
@@ -110,6 +128,7 @@ enum Bound {
     Case(Option<Box<Bound>>, Vec<(Bound, Bound)>, Box<Bound>),
     Slot(usize),
     In(Box<Bound>, Vec<Bound>),
+    InSet(Box<Bound>, Arc<BTreeSet<Value>>),
     Unary(String, Box<Bound>),
     Binary(String, Box<Bound>, Box<Bound>),
     Between(Box<Bound>, Box<Bound>, Box<Bound>),
@@ -139,7 +158,17 @@ impl SubqueryKind {
             .map(|mut row| Bound::Value(row.remove(0)));
         Ok(match self {
             Self::Scalar => values.next().unwrap_or(Bound::Value(Value::Null)),
-            Self::In(v) => Bound::In(v.clone(), values.collect()),
+            Self::In(v) => Bound::InSet(
+                v.clone(),
+                Arc::new(
+                    values
+                        .map(|v| match v {
+                            Bound::Value(v) => v,
+                            _ => unreachable!(),
+                        })
+                        .collect(),
+                ),
+            ),
             Self::Exists => unreachable!(),
         })
     }
@@ -532,6 +561,10 @@ impl Bound {
         let Self::Binary(op, a, b) = self else {
             return None;
         };
+        if op == "or" {
+            let left = a.join_key(inner.clone(), filled)?;
+            return (b.join_key(inner, filled) == Some(left)).then_some(left);
+        }
         if op == "and" {
             return a
                 .join_key(inner.clone(), filled)
@@ -554,9 +587,11 @@ impl Bound {
             Self::Slot(i) => out.push(*i),
             Self::Value(_) => (),
             Self::Coalesce(v) => v.iter().for_each(|e| e.slots(out)),
-            Self::Abs(e) | Self::Cast(e, _) | Self::Unary(_, e) | Self::IsNull(e, _) => {
-                e.slots(out)
-            }
+            Self::Abs(e)
+            | Self::Cast(e, _)
+            | Self::Unary(_, e)
+            | Self::IsNull(e, _)
+            | Self::InSet(e, _) => e.slots(out),
             Self::NullIf(a, b) | Self::Binary(_, a, b) => {
                 a.slots(out);
                 b.slots(out);
@@ -662,6 +697,22 @@ impl Bound {
                 }
             }
             Self::Value(v) => Ok(v.clone()),
+            Self::InSet(v, items) => {
+                let needle = v.eval(row)?;
+                if items.is_empty() {
+                    return Ok(Value::Integer(0));
+                }
+                if needle == Value::Null {
+                    return Ok(Value::Null);
+                }
+                if items.contains(&needle) {
+                    return Ok(Value::Integer(1));
+                }
+                if items.contains(&Value::Null) {
+                    return Ok(Value::Null);
+                }
+                Ok(Value::Integer(0))
+            }
             Self::In(v, list) => {
                 let needle = v.eval(row)?;
                 let mut result = Value::Integer(0);
@@ -743,11 +794,75 @@ fn store(ty: &str, v: Value) -> Result<Value, Error> {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct PlannerOptions {
+    pub hash_join: bool,
+    pub join_order: bool,
+    pub index_scan: bool,
+}
+
+impl Default for PlannerOptions {
+    fn default() -> Self {
+        Self {
+            hash_join: true,
+            join_order: true,
+            index_scan: true,
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct Database {
+    pub(crate) planner: PlannerOptions,
     outer: Vec<Vec<(String, String, Value)>>,
     pub(crate) affected: usize,
     pub(crate) tables: BTreeMap<String, Arc<Table>>,
+}
+
+struct JoinStep<'a> {
+    source: &'a Table,
+    alias: String,
+    indexed: bool,
+    start: usize,
+    outer_key: Option<usize>,
+    buckets: HashMap<&'a Value, Vec<usize>>,
+    candidates: Vec<usize>,
+    on: Option<Bound>,
+    predicates: Vec<(Bound, Vec<usize>)>,
+    left: bool,
+}
+
+fn visit_join(
+    steps: &[JoinStep<'_>],
+    row: &mut [Value],
+    visit: &mut impl FnMut(&[Value]) -> Result<(), Error>,
+) -> Result<(), Error> {
+    let Some((step, remaining)) = steps.split_first() else {
+        return visit(row);
+    };
+    let ids = match step.outer_key {
+        Some(slot) => step.buckets.get(&row[slot]).map_or(&[][..], Vec::as_slice),
+        None => &step.candidates,
+    };
+    let range = step.start..step.start + step.source.columns.len();
+    let mut matched = false;
+    for &id in ids {
+        row[range.clone()].clone_from_slice(&step.source.rows[id]);
+        if let Some(on) = &step.on
+            && truth(&on.eval(row)?)? != Some(true)
+        {
+            continue;
+        }
+        if predicates_match(&step.predicates, row)? {
+            matched = true;
+            visit_join(remaining, row, visit)?;
+        }
+    }
+    if step.left && !matched {
+        row[range].fill(Value::Null);
+        visit_join(remaining, row, visit)?;
+    }
+    Ok(())
 }
 
 impl Database {
@@ -780,6 +895,8 @@ impl Database {
             return Err(sql("cannot modify a view"));
         }
         match stmt {
+            Statement::PlannerSetting(..) => return Err(unsupported("SET requires a session")),
+            Statement::Explain(query) => return Ok(Some(self.plan_select(*query, true)?)),
             Statement::View(name, query) => {
                 if self.name_taken(&name) {
                     return Err(sql("schema name already exists"));
@@ -1070,7 +1187,7 @@ impl Database {
         first: &(String, Option<String>),
         joins: Vec<Join>,
         filter: Option<&Expr>,
-    ) -> Result<Table, Error> {
+    ) -> Result<(Table, Vec<JoinStep<'_>>), Error> {
         let mut schema = Table::default();
         let mut sources = vec![];
         let reorder = joins.iter().all(|j| !j.left && j.on.is_none());
@@ -1093,7 +1210,7 @@ impl Database {
                 .on
                 .map(|e| e.bind_scalar(self, &schema, None))
                 .transpose()?;
-            sources.push((t, start, on, join.left, Vec::new()));
+            sources.push((t, start, on, join.left, Vec::new(), false));
         }
         // Evaluate each conjunct as soon as all its columns have been filled.
         let mut pending = vec![];
@@ -1116,13 +1233,24 @@ impl Database {
         // Count the surviving source rows once. This also avoids retesting
         // independent filters at every iteration of a nested loop.
         let mut scratch = vec![Value::Null; width];
-        for (table, start, _, _, candidates) in &mut sources {
+        for (table, start, _, _, candidates, used_index) in &mut sources {
             let range = *start..*start + table.columns.len();
             let (local, remaining): (Vec<_>, Vec<_>) = pending
                 .into_iter()
                 .partition(|(_, slots)| slots.iter().all(|i| range.contains(i)));
             pending = remaining;
-            for (id, row) in table.rows.iter().enumerate() {
+            let indexed = local
+                .iter()
+                .filter(|_| self.planner.index_scan)
+                .filter_map(|(expr, _)| table.lookup(expr, *start))
+                .min_by_key(|ids| ids.len());
+            *used_index = indexed.is_some();
+            let ids: Box<dyn Iterator<Item = usize>> = match indexed {
+                Some(ids) => Box::new(ids.iter().copied()),
+                None => Box::new(0..table.rows.len()),
+            };
+            for id in ids {
+                let row = &table.rows[id];
                 if !local.is_empty() {
                     scratch[range.clone()].clone_from_slice(row);
                     if !predicates_match(&local, &scratch)? {
@@ -1133,57 +1261,53 @@ impl Database {
             }
         }
         let mut filled = vec![false; width];
-        let mut rows = vec![vec![Value::Null; width]];
+        let mut steps = Vec::new();
         while !sources.is_empty() {
-            let score = |start: usize, len: usize| {
-                pending
-                    .iter()
-                    .filter(|(_, slots)| {
-                        slots
-                            .iter()
-                            .all(|i| filled[*i] || (start..start + len).contains(i))
-                    })
-                    .map(|(_, slots)| {
-                        if slots.iter().any(|i| filled[*i]) {
-                            100
-                        } else {
-                            1
-                        }
-                    })
-                    .sum::<usize>()
-            };
-            let choice = if reorder {
+            let choice = if reorder && self.planner.join_order {
                 (0..sources.len())
-                    .max_by_key(|&i| {
+                    .min_by_key(|&i| {
+                        let (table, start, _, _, ids, _) = &sources[i];
+                        let range = *start..*start + table.columns.len();
+                        let mut connects = false;
+                        let mut distinct = 1;
+                        for (term, slots) in &pending {
+                            if !slots.iter().all(|s| filled[*s] || range.contains(s)) {
+                                continue;
+                            }
+                            connects |= slots.iter().any(|s| filled[*s]);
+                            if let Some((inner, _)) = term.join_key(range.clone(), &filled) {
+                                distinct = distinct.max(table.distinct_count(inner - start));
+                            }
+                        }
+                        let has_edge = pending
+                            .iter()
+                            .any(|(_, slots)| slots.iter().any(|s| range.contains(s)));
                         (
-                            score(sources[i].1, sources[i].0.columns.len()),
-                            pending.iter().any(|(_, slots)| {
-                                slots.iter().any(|s| {
-                                    (sources[i].1..sources[i].1 + sources[i].0.columns.len())
-                                        .contains(s)
-                                })
-                            }),
-                            std::cmp::Reverse(sources[i].4.len()),
-                            std::cmp::Reverse(i),
+                            !connects,
+                            !has_edge,
+                            ids.len().div_ceil(distinct),
+                            ids.len(),
+                            i,
                         )
                     })
                     .unwrap()
             } else {
                 0
             };
-            let (t, start, on, left, candidates) = sources.remove(choice);
+            let (t, start, on, left, candidates, indexed) = sources.remove(choice);
             let end = start + t.columns.len();
             filled[start..end].fill(true);
             let (ready, later): (Vec<_>, Vec<_>) = pending
                 .into_iter()
                 .partition(|(_, slots)| slots.iter().all(|i| filled[*i]));
             pending = later;
-            let mut next = vec![];
             let key = ready
                 .iter()
                 .map(|(e, _)| e)
                 .chain(on.as_ref())
-                .find_map(|expr| expr.join_key(start..end, &filled));
+                .filter(|_| self.planner.hash_join)
+                .filter_map(|expr| expr.join_key(start..end, &filled))
+                .max_by_key(|(inner, _)| t.distinct_count(inner - start));
             let mut buckets = HashMap::<&Value, Vec<usize>>::new();
             if let Some((inner, _)) = key {
                 for &id in &candidates {
@@ -1193,39 +1317,20 @@ impl Database {
                     }
                 }
             }
-            for mut row in rows {
-                let mut matched = false;
-                let ids = match key {
-                    Some((_, outer)) => buckets.get(&row[outer]).map_or(&[][..], Vec::as_slice),
-                    None => &candidates,
-                };
-                for &id in ids {
-                    let right = &t.rows[id];
-                    row[start..end].clone_from_slice(right);
-                    if let Some(on) = &on
-                        && truth(&on.eval(&row)?)? != Some(true)
-                    {
-                        continue;
-                    }
-                    if predicates_match(&ready, &row)? {
-                        if (next.len() + 1).saturating_mul(width) > 1_000_000 {
-                            return Err(unsupported(
-                                "in-memory join intermediate exceeds one million cells",
-                            ));
-                        }
-                        next.push(row.clone());
-                        matched = true;
-                    }
-                }
-                if left && !matched {
-                    row[start..end].fill(Value::Null);
-                    next.push(row);
-                }
-            }
-            rows = next;
+            steps.push(JoinStep {
+                source: t,
+                alias: schema.qualifiers[start].clone(),
+                indexed,
+                start,
+                outer_key: key.map(|(_, o)| o),
+                buckets,
+                candidates,
+                on,
+                predicates: ready,
+                left,
+            });
         }
-        schema.rows = rows;
-        Ok(schema)
+        Ok((schema, steps))
     }
 
     fn output_columns(&self, stmt: &Statement) -> Result<Vec<Column>, Error> {
@@ -1257,6 +1362,7 @@ impl Database {
     }
     pub(crate) fn describe(&self, stmt: &Statement) -> Result<Vec<(String, u32)>, Error> {
         match stmt {
+            Statement::Explain(_) => return Ok(vec![("QUERY PLAN".into(), 25)]),
             Statement::Rename(names, stmt) => {
                 let fields = self.describe(stmt)?;
                 if names.len() != fields.len() {
@@ -1439,21 +1545,30 @@ impl Database {
     }
 
     fn select(&self, stmt: Statement) -> Result<QueryResult, Error> {
+        self.plan_select(stmt, false)
+    }
+    fn plan_select(&self, stmt: Statement, explain: bool) -> Result<QueryResult, Error> {
         match stmt {
-            Statement::Rename(_, stmt) => return self.select(*stmt),
+            Statement::Rename(_, stmt) => return self.plan_select(*stmt, explain),
             Statement::Derived(bindings, main) => {
                 let mut db = self.clone();
                 for (name, q) in bindings {
                     let t = db.materialize(q)?;
                     db.tables.insert(name, Arc::new(t));
                 }
-                return db.select(*main);
+                return db.plan_select(*main, explain);
             }
             Statement::Compound(left, op, right) => {
                 if let Statement::Select { order, limit, .. } = right.as_ref()
                     && (!order.is_empty() || limit.is_some())
                 {
                     return Err(unsupported("ordered or limited compound query"));
+                }
+                if explain {
+                    let mut left = self.plan_select(*left, true)?;
+                    left.rows.extend(self.plan_select(*right, true)?.rows);
+                    left.rows.push(vec![Value::Text(op)]);
+                    return Ok(left);
                 }
                 let mut a = self.select(*left)?;
                 let b = self.select(*right)?;
@@ -1499,7 +1614,7 @@ impl Database {
                         let t = db.materialize((**q).clone())?;
                         db.tables.insert(name, Arc::new(t));
                     }
-                    return db.select(stmt);
+                    return db.plan_select(stmt, explain);
                 }
             }
             _ => unreachable!(),
@@ -1525,10 +1640,13 @@ impl Database {
             .as_ref()
             .map(|(name, alias)| alias.as_ref().unwrap_or(name).as_str());
         let joined;
+        let steps;
+        let pushed = !joins.is_empty() && joins.iter().all(|j| !j.left && j.on.is_none());
         let t = if !joins.is_empty() {
-            joined = self.join(table.as_ref().unwrap(), joins, filter.as_ref())?;
+            (joined, steps) = self.join(table.as_ref().unwrap(), joins, filter.as_ref())?;
             &joined
         } else {
+            steps = Vec::new();
             match &table {
                 Some((name, _)) => self.tables.get(name).ok_or_else(|| sql("unknown table"))?,
                 None => &constant,
@@ -1571,6 +1689,7 @@ impl Database {
             None => return Err(sql("star requires a table")),
         };
         let filter = filter
+            .filter(|_| !pushed)
             .map(|e| e.bind_scalar(db, t, qualifier))
             .transpose()?;
         let mut keys = vec![];
@@ -1614,21 +1733,52 @@ impl Database {
         if aggregate_query && group.is_empty() && binding.bare_column {
             return Err(unsupported("bare column in aggregate query"));
         }
-        let one = [vec![]];
-        let input = if table.is_some() {
-            t.rows.as_slice()
-        } else {
-            &one
-        };
-        let mut matches = Vec::new();
-        let candidates = filter
-            .as_ref()
-            .filter(|_| !not_indexed)
-            .and_then(|p| t.lookup(p));
-        let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
-            Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
-            None => Box::new(input.iter()),
-        };
+        if explain {
+            let mut plan = Vec::new();
+            if steps.is_empty() {
+                if let Some((name, _)) = &table {
+                    let indexed =
+                        !not_indexed && filter.as_ref().and_then(|f| t.lookup(f, 0)).is_some();
+                    plan.push(format!(
+                        "{} {name}",
+                        if indexed { "Index scan" } else { "Table scan" }
+                    ));
+                } else {
+                    plan.push("Constant row".into());
+                }
+            }
+            for (i, step) in steps.iter().enumerate() {
+                let method = if i == 0 {
+                    "Scan"
+                } else if step.outer_key.is_some() {
+                    "Hash join"
+                } else {
+                    "Nested loop"
+                };
+                let access = if step.indexed { "index" } else { "table" };
+                plan.push(format!(
+                    "{method} {} ({access}, {} candidate rows)",
+                    step.alias,
+                    step.candidates.len()
+                ));
+            }
+            if aggregate_query {
+                plan.push("Group aggregate".into());
+            }
+            if distinct {
+                plan.push("Distinct".into());
+            }
+            if !keys.is_empty() {
+                plan.push("Sort".into());
+            }
+            if limit.is_some() {
+                plan.push("Limit".into());
+            }
+            return Ok(QueryResult {
+                columns: 1,
+                rows: plan.into_iter().map(|p| vec![Value::Text(p)]).collect(),
+            });
+        }
         let mut groups = BTreeMap::new();
         if aggregate_query && group.is_empty() {
             groups.insert(
@@ -1639,49 +1789,15 @@ impl Database {
                 ),
             );
         }
-        for row in scan {
-            if let Some(pred) = &filter
-                && truth(&pred.eval(row)?)? != Some(true)
-            {
-                continue;
-            }
-            if aggregate_query {
-                let key = group
-                    .iter()
-                    .map(|e| e.eval(row))
-                    .collect::<Result<Vec<_>, _>>()?;
-                let (_, aggs) = groups
-                    .entry(key)
-                    .or_insert_with(|| (row.clone(), binding.aggregates.clone()));
-                for agg in aggs {
-                    agg.step(row)?;
-                }
-            } else {
-                matches.push(row);
-            }
-        }
-        let mut aggregate_rows = Vec::new();
-        for (_, (mut row, aggs)) in groups {
-            for agg in aggs {
-                row.push(agg.finish()?);
-            }
-            if let Some(h) = &having
-                && truth(&h.eval(&row)?)? != Some(true)
-            {
-                continue;
-            }
-            aggregate_rows.push(row);
-        }
-        matches.extend(aggregate_rows.iter());
         let mut result = vec![];
         let mut seen = BTreeSet::new();
-        for row in matches {
+        let mut project = |row: &[Value]| -> Result<(), Error> {
             let values = projection
                 .iter()
                 .map(|e| e.eval(row))
                 .collect::<Result<Vec<_>, _>>()?;
             if distinct && !seen.insert(values.clone()) {
-                continue;
+                return Ok(());
             }
             let sort_keys = keys
                 .iter()
@@ -1691,6 +1807,61 @@ impl Database {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             result.push((sort_keys, values));
+            Ok(())
+        };
+        let mut visit = |row: &[Value]| -> Result<(), Error> {
+            if let Some(pred) = &filter
+                && truth(&pred.eval(row)?)? != Some(true)
+            {
+                return Ok(());
+            }
+            if aggregate_query {
+                let key = group
+                    .iter()
+                    .map(|e| e.eval(row))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let (_, aggs) = groups
+                    .entry(key)
+                    .or_insert_with(|| (row.to_vec(), binding.aggregates.clone()));
+                for agg in aggs {
+                    agg.step(row)?;
+                }
+            } else {
+                project(row)?;
+            }
+            Ok(())
+        };
+        if steps.is_empty() {
+            let one = [vec![]];
+            let input = if table.is_some() {
+                t.rows.as_slice()
+            } else {
+                &one
+            };
+            let candidates = filter
+                .as_ref()
+                .filter(|_| self.planner.index_scan && !not_indexed)
+                .and_then(|p| t.lookup(p, 0));
+            let scan: Box<dyn Iterator<Item = &Vec<Value>>> = match candidates {
+                Some(ids) => Box::new(ids.iter().map(|id| &t.rows[*id])),
+                None => Box::new(input.iter()),
+            };
+            for row in scan {
+                visit(row)?;
+            }
+        } else {
+            visit_join(&steps, &mut vec![Value::Null; t.columns.len()], &mut visit)?;
+        }
+        for (_, (mut row, aggs)) in groups {
+            for agg in aggs {
+                row.push(agg.finish()?);
+            }
+            if let Some(h) = &having
+                && truth(&h.eval(&row)?)? != Some(true)
+            {
+                continue;
+            }
+            project(&row)?;
         }
         if !keys.is_empty() {
             result.sort_by(|(a, _), (b, _)| {

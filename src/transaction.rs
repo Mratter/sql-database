@@ -32,6 +32,7 @@ pub struct Session {
     engine: Engine,
     tx: Option<Transaction>,
     pub affected: usize,
+    planner: crate::memory::PlannerOptions,
 }
 
 impl Engine {
@@ -57,6 +58,7 @@ impl Engine {
             engine: self.clone(),
             tx: None,
             affected: 0,
+            planner: Default::default(),
         }
     }
     fn begin(&self, serializable: bool) -> Result<Transaction, Error> {
@@ -185,6 +187,7 @@ impl Session {
         if !matches!(
             stmt,
             Statement::Select { .. }
+                | Statement::Explain(..)
                 | Statement::Compound(..)
                 | Statement::Derived(..)
                 | Statement::Rename(..)
@@ -226,6 +229,15 @@ impl Session {
                 Ok(None)
             }
             _ if self.tx.as_ref().is_some_and(|t| t.failed) => Err(Error::Aborted),
+            Statement::PlannerSetting(name, enabled) => {
+                match name.as_str() {
+                    "enable_hashjoin" => self.planner.hash_join = enabled,
+                    "enable_join_reordering" => self.planner.join_order = enabled,
+                    "enable_indexscan" => self.planner.index_scan = enabled,
+                    _ => unreachable!(),
+                }
+                Ok(None)
+            }
             Statement::Begin(serializable) => {
                 if self.tx.is_some() {
                     return Err(Error::Sql("transaction already active".into()));
@@ -239,6 +251,7 @@ impl Session {
                     self.tx = Some(self.engine.begin(true)?);
                 }
                 let tx = self.tx.as_mut().unwrap();
+                tx.working.planner = self.planner;
                 tx.schema_write |= matches!(
                     stmt,
                     Statement::Create(..)

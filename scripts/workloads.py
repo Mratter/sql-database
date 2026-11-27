@@ -4,6 +4,8 @@ import decimal
 import hashlib
 import json
 import math
+import re
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -31,7 +33,17 @@ def equal(a, b):
     return a == b
 
 
-def tpch():
+def sqlite_query(query):
+    """Translate the upstream date and SQL-standard syntax that SQLite lacks."""
+    query = re.sub(r"CAST\(('[-0-9]+') AS date\)", r"date(\1)", query, flags=re.I)
+    query = re.sub(r"date ('[-0-9]+')", r"date(\1)", query, flags=re.I)
+    query = re.sub(r"extract\(year FROM (\w+)\)", r"CAST(strftime('%Y',\1) AS integer)", query, flags=re.I)
+    query = re.sub(r"substring\((\w+) FROM (\d+) FOR (\d+)\)", r"substr(\1,\2,\3)", query, flags=re.I)
+    # SQLite accepts output aliases in the SELECT list of a derived table.
+    query = re.sub(r"count\(o_orderkey\)(\s+FROM)", r"count(o_orderkey) AS c_count\1", query, flags=re.I)
+    return re.sub(r"AS c_orders\s*\(c_custkey,\s*c_count\)", "AS c_orders", query, flags=re.I)
+
+def tpch(scale=0.1, compare_plans=False):
     db = duckdb.connect(config={"threads": 2, "extension_directory": str(VENDOR/"extensions")})
     db.execute("INSTALL tpch FROM core")
     ext=VENDOR/"extensions/v1.4.3/windows_amd64/tpch.duckdb_extension"
@@ -39,8 +51,9 @@ def tpch():
         if hashlib.file_digest(src,"sha256").hexdigest()!="44b4097c6ca5ef07556ba81c2b2c9c25b997fa69ba272b837ed83590ade17f1f":
             raise RuntimeError("unexpected TPC-H extension digest")
     db.execute("LOAD tpch")
-    db.execute("CALL dbgen(sf=0.001)")
-    report = {"oracle": "DuckDB " + duckdb.__version__, "scale_factor": 0.001, "tables": {}, "queries": []}
+    db.execute("CALL dbgen(sf=?)", [scale])
+    sqlite = sqlite3.connect(":memory:")
+    report = {"oracle": "DuckDB " + duckdb.__version__, "scale_factor": scale, "sqlite_version": sqlite3.sqlite_version, "indexes": [], "tables": {}, "queries": []}
     proc = subprocess.Popen([ROOT/"target/release/sql.exe"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             text=True, encoding="utf-8")
 
@@ -50,26 +63,66 @@ def tpch():
         return json.loads(proc.stdout.readline())
 
     try:
+        assert run("begin") == {"ok": True}
         for name, in db.execute("show tables").fetchall():
             cols = db.execute(f"describe {name}").fetchall()
             types = {"BIGINT":"INTEGER","INTEGER":"INTEGER","VARCHAR":"TEXT","DATE":"TEXT"}
             decl = ", ".join(f"{c} {types.get(t, 'REAL')}" for c,t,*_ in cols)
             assert run(f"CREATE TABLE {name}({decl})") == {"ok": True}
-            rows = db.execute(f"select * from {name}").fetchall()
-            report["tables"][name] = len(rows)
-            for i in range(0, len(rows), 256):
-                values = ",".join("(" + ",".join(map(literal, row)) + ")" for row in rows[i:i+256])
+            sqlite.execute(f"CREATE TABLE {name}({decl})")
+            cursor = db.execute(f"select * from {name}")
+            report["tables"][name] = 0
+            while rows := cursor.fetchmany(2048):
+                report["tables"][name] += len(rows)
+                values = ",".join("(" + ",".join(map(literal, row)) + ")" for row in rows)
                 assert run(f"INSERT INTO {name} VALUES {values}") == {"ok": True}
+                sqlite.executemany(f"INSERT INTO {name} VALUES ({','.join('?' for _ in cols)})",
+                                   [tuple(str(v) if isinstance(v, (decimal.Decimal, datetime.date)) else v for v in row) for row in rows])
+            print(f"Loaded {name} ({report['tables'][name]} rows)", flush=True)
+        for name, in db.execute("show tables").fetchall():
+            for column, *_ in db.execute(f"describe {name}").fetchall():
+                if column.endswith("key"):
+                    ddl = f"CREATE INDEX ix_{column} ON {name}({column})"
+                    assert run(ddl) == {"ok": True}
+                    sqlite.execute(ddl)
+                    report["indexes"].append(ddl)
+        assert run("commit") == {"ok": True}
+        sqlite.commit()
+        sqlite.execute("analyze")
         for number, sql in db.execute("select * from tpch_queries() order by query_nr").fetchall():
+            start = time.perf_counter_ns()
             expected = db.execute(sql).fetchall()
+            duck_ms = (time.perf_counter_ns() - start) / 1e6
+            translated = sqlite_query(sql)
+            start = time.perf_counter_ns()
+            sqlite_rows = sqlite.execute(translated).fetchall()
+            sqlite_ms = (time.perf_counter_ns() - start) / 1e6
             start = time.perf_counter_ns()
             result = run(sql)
             ms = (time.perf_counter_ns()-start) / 1e6
             actual = result.get("rows")
             passed = actual is not None and len(actual) == len(expected) and all(
                 len(a)==len(b) and all(equal(x,y) for x,y in zip(a,b)) for a,b in zip(actual,expected))
-            record = {"query":number,"sql_sha256":hashlib.sha256(sql.encode()).hexdigest(),
+            sqlite_match = len(sqlite_rows) == len(expected) and all(
+                len(a)==len(b) and all(equal(x,y) for x,y in zip(a,b)) for a,b in zip(sqlite_rows,expected))
+            plan = run("EXPLAIN " + sql)["rows"]
+            record = {"plan":[row[0] for row in plan], "sqlite_sql": translated, "sqlite_ms": round(sqlite_ms,3), "duckdb_ms": round(duck_ms,3),
+                      "sqlite_matches_duckdb": sqlite_match, "query":number,"sql_sha256":hashlib.sha256(sql.encode()).hexdigest(),
                       "ms":round(ms,3),"passed":passed,"expected":expected,"actual":result}
+            if compare_plans:
+                controls = {}
+                for setting in ("enable_hashjoin", "enable_join_reordering", "enable_indexscan"):
+                    assert run(f"set {setting}=off") == {"ok": True}
+                    start = time.perf_counter_ns()
+                    measured = run(sql)
+                    elapsed = (time.perf_counter_ns() - start) / 1e6
+                    rows = measured.get("rows")
+                    correct = rows is not None and len(rows) == len(expected) and all(
+                        len(a) == len(b) and all(equal(x,y) for x,y in zip(a,b)) for a,b in zip(rows,expected))
+                    if not correct: raise RuntimeError(f"Q{number}: {setting}=off changed results")
+                    controls[setting] = round(elapsed, 3)
+                    assert run(f"set {setting}=on") == {"ok": True}
+                record["disabled_ms"] = controls
             report["queries"].append(record)
             print(f"Q{number} {round(ms,1)} ms {len(expected)} rows " +
                   ("passed" if passed else str(result)[:150]), flush=True)
@@ -77,6 +130,7 @@ def tpch():
         proc.stdin.close()
         proc.wait(timeout=20)
         db.close()
+        sqlite.close()
     report["passed"] = sum(q["passed"] for q in report["queries"])
     return report
 
@@ -100,17 +154,26 @@ def orders():
 
 
 def main():
-    report = {"tpch":tpch(), "order_entry":orders()}
+    report = {"tpch":tpch(), "planner":tpch(0.001, compare_plans=True), "order_entry":orders()}
     (ROOT/"results/workloads.json").write_text(json.dumps(report, default=str,indent=2)+"\n")
     h = report["tpch"]
     doc = [f"# Workloads\n", f"## TPC-H\n",
            f"{h['passed']} of {len(h['queries'])} queries matched {h['oracle']} at scale factor {h['scale_factor']}. "
            "The runner loads the same generated rows into both engines and sends each upstream SQL string unchanged. "
            "Dates use ISO text and decimal columns use binary floating point. The comparison checks row order, "
-           "NULLs and every value. Numeric tolerances are in the runner. Each time is one local SQL round trip.\n",
-           "| Query | Expected rows | Result | Milliseconds |", "| --- | ---: | --- | ---: |"]
+           "NULLs and every value. Numeric tolerances are in the runner. Each time includes fetching the result. Engine time includes local JSON transport. SQLite uses equivalent date and substring syntax. The raw report lists the indexes built on the engine and SQLite. DuckDB uses its generated schema.\n",
+           "| Query | Expected rows | Result | Engine ms | SQLite ms | DuckDB ms | SQLite agrees |", "| --- | ---: | --- | ---: | ---: | ---: | --- |"]
     for q in h["queries"]:
-        doc.append(f"| Q{q['query']} | {len(q['expected'])} | {'pass' if q['passed'] else 'mismatch'} | {q['ms']:.3f} |")
+        doc.append(f"| Q{q['query']} | {len(q['expected'])} | {'pass' if q['passed'] else 'mismatch'} | {q['ms']:.3f} | {q['sqlite_ms']:.3f} | {q['duckdb_ms']:.3f} | {q['sqlite_matches_duckdb']} |")
+    doc.extend(["\n## Planner comparisons\n",
+                f"Each column times the same upstream query at scale {report['planner']['scale_factor']}. "
+                "The smaller data set lets the nested-loop control finish. Each control disables one option. "
+                "The runner checks every variant against DuckDB. Each cell is one measurement in milliseconds.\n",
+                "| Query | All enabled | Hash join off | Join reordering off | Index scan off |",
+                "| --- | ---: | ---: | ---: | ---: |"])
+    for q in report["planner"]["queries"]:
+        doc.append(f"| Q{q['query']} | {q['ms']:.3f} | " +
+                   " | ".join(f"{v:.3f}" for v in q["disabled_ms"].values()) + " |")
     doc.extend(["\n## Order entry under faults\n",
                 "Each transaction inserts an order, decrements stock and advances the district order number. "
                 "Replicas validate all three totals after the network heals. The run uses simulated nodes in one process. "
@@ -130,7 +193,7 @@ def main():
     doc.append("\n[Live samples](results/live-cluster.json) · [Cluster runner](scripts/live_cluster.py)")
     doc.append("\n[Raw measurements](results/workloads.json) · [Runner](scripts/workloads.py)")
     (ROOT/"BENCHMARKS.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
-    return h["passed"] != len(h["queries"])
+    return h["passed"] != len(h["queries"]) or any(not q["expected"] or not q["sqlite_matches_duckdb"] for q in h["queries"])
 
 
 if __name__ == "__main__":
