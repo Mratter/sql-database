@@ -71,6 +71,58 @@ class Cluster:
         raise RuntimeError("no leader served a quorum read")
 
 
+def isolation_checks(cluster):
+    leader, a = cluster.leader()
+    checked = []
+    with a, cluster.connect(leader) as b:
+        a.execute("create table balances(k integer primary key,v integer)")
+        a.execute("insert into balances values(1,10),(2,20)")
+        a.execute("begin")
+        assert a.execute("select v from balances where k=1").fetchone() == (10,)
+        b.execute("begin")
+        b.execute("update balances set v=11 where k=1")
+        b.execute("update balances set v=19 where k=2")
+        assert a.execute("select v from balances where k=2").fetchone() == (20,)
+        checked.append("dirty read")
+        b.execute("commit")
+        assert a.execute("select v from balances where k=2").fetchone() == (20,)
+        assert a.execute("select v from balances where k=1").fetchone() == (10,)
+        a.execute("commit")
+        checked.extend(["read skew","nonrepeatable read"])
+        a.execute("begin")
+        a.execute("update balances set v=40 where k=1")
+        b.execute("update balances set v=50 where k=1")
+        a.execute("rollback")
+        assert b.execute("select v from balances where k=1").fetchone() == (50,)
+        checked.append("dirty write rollback")
+        for begin,allow_skew in (("begin",False),("begin isolation level snapshot",True)):
+            a.execute("update balances set v=1")
+            a.execute(begin)
+            b.execute(begin)
+            for conn,key in ((a,1),(b,2)):
+                assert conn.execute("select sum(v) from balances").fetchone() == (2,)
+                conn.execute("update balances set v=0 where k=%s",(key,))
+            a.execute("commit")
+            try:
+                b.execute("commit")
+                assert allow_skew
+            except psycopg.Error as exc:
+                assert exc.sqlstate == "40001" and not allow_skew,exc
+            assert a.execute("select sum(v) from balances").fetchone() == (0 if allow_skew else 1,)
+            checked.append("snapshot write skew admitted" if allow_skew else "serializable write skew rejected")
+        a.execute("begin")
+        assert a.execute("select v from balances where v>99").fetchall() == []
+        b.execute("insert into balances values(3,100)")
+        a.execute("update balances set v=7 where k=1")
+        try:
+            a.execute("commit")
+            raise AssertionError("certified a stale predicate")
+        except psycopg.Error as exc:
+            assert exc.sqlstate == "40001",exc
+        checked.append("predicate phantom rejected")
+    return checked
+
+
 def transaction_history(cluster, nodes):
     leader, conn = cluster.leader()
     with conn:
@@ -202,7 +254,8 @@ def exercise(root,n,log_reads=False):
                 "faults":["killed leader with uncommitted insert","restarted old leader","removed quorum","cold restarted every node"],
                 "isolated_read_rejected":True, "log_read_barriers":log_reads,
                 "recovered_totals":list(map(int,rows)), "mix":mixed,
-                "history":transaction_history(cluster,n) if not log_reads else None}
+                "history":transaction_history(cluster,n) if not log_reads else None,
+                "isolation_checks":isolation_checks(cluster) if not log_reads else []}
     finally:
         if conn:
             conn.close()
