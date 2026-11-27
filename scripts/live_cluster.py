@@ -10,6 +10,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from contextlib import ExitStack
 
@@ -174,6 +175,78 @@ def transaction_history(cluster, nodes):
             "aborted":sorted((op for _,failed in histories for op in failed),key=lambda op:op["call"])}
 
 
+def predicate_history(cluster, nodes):
+    leader, conn = cluster.leader()
+    with conn:
+        conn.execute("create table range_kv(k integer primary key, v integer)")
+    gate = threading.Barrier(2)
+
+    def scan(conn, lo, hi):
+        rows = conn.execute("select k,v from range_kv where k between %s and %s order by k",
+                            (lo, hi)).fetchall()
+        return {"range":[lo, hi], "rows":rows}
+
+    def writer(client):
+        operations, aborted = [], []
+        with cluster.connect(leader) as conn:
+            for step in range(3):
+                key = 2*step+client
+                for attempt in range(20):
+                    op = {"client":client,"call":time.perf_counter_ns(),"transaction":[]}
+                    actions = op["transaction"]
+                    conn.execute("begin")
+                    actions.append(scan(conn, 2*step, 2*step+1))
+                    if step == attempt == 0:
+                        gate.wait(timeout=15)
+                    conn.execute("insert into range_kv values(%s,%s)", (key, 10+key))
+                    actions.append({"key":key,"write":10+key})
+                    actions.append(scan(conn, 0, key))
+                    try:
+                        conn.execute("commit")
+                    except psycopg.Error as exc:
+                        if exc.sqlstate != "40001": raise
+                        op.update(ret=time.perf_counter_ns(),sqlstate=exc.sqlstate)
+                        aborted.append(op)
+                        conn.execute("rollback")
+                        continue
+                    op["ret"] = time.perf_counter_ns()
+                    operations.append(op)
+                    break
+                else:
+                    raise RuntimeError("range writer exhausted retries")
+        return operations, aborted
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        histories = list(pool.map(writer,range(2)))
+    ops = [op for ok,_ in histories for op in ok]
+    aborted = [op for _,failed in histories for op in failed]
+    assert aborted, "overlapping empty predicates should force a retry"
+    conn = cluster.connect(leader)
+    try:
+        op = {"client":2, "call":time.perf_counter_ns(), "unknown":True,"transaction":[]}
+        conn.execute("begin")
+        for key in (6,7):
+            conn.execute("insert into range_kv values(%s,%s)", (key, 10+key))
+            op["transaction"].append({"key":key, "write":10+key})
+        # Submit COMMIT, flush the client socket and kill the leader before
+        # consuming its reply. Only subsequent SQL observations constrain it.
+        conn.pgconn.send_query(b"COMMIT")
+        while conn.pgconn.flush(): time.sleep(.001)
+        cluster.stop(leader)
+        op["ret"] = time.perf_counter_ns()
+        ops.append(op)
+    finally:
+        conn.close()
+    _,conn = cluster.leader()
+    with conn:
+        call = time.perf_counter_ns()
+        observed = scan(conn,0,7)
+        ops.append({"client":3,"call":call,"ret":time.perf_counter_ns(),"transaction":[observed]})
+    cluster.start(leader)
+    return {"seed":100+nodes,"nodes":nodes,"operations":sorted(ops,key=lambda o:o["call"]),
+            "aborted":aborted}
+
+
 def exercise(root,n,log_reads=False):
     cluster = Cluster(root,n,log_reads)
     conn = None
@@ -254,6 +327,7 @@ def exercise(root,n,log_reads=False):
                 "faults":["killed leader with uncommitted insert","restarted old leader","removed quorum","cold restarted every node"],
                 "isolated_read_rejected":True, "log_read_barriers":log_reads,
                 "recovered_totals":list(map(int,rows)), "mix":mixed,
+                "predicate_history":predicate_history(cluster,n) if not log_reads else None,
                 "history":transaction_history(cluster,n) if not log_reads else None,
                 "isolation_checks":isolation_checks(cluster) if not log_reads else []}
     finally:
@@ -273,12 +347,26 @@ def main():
             runs.append(current)
             print(f"{n} nodes: logged vs quorum reads, mixed tx/s {base['mix']['transactions_per_second']:.2f} vs {current['mix']['transactions_per_second']:.2f}", flush=True)
     with checkers() as (check, negative):
+        # A lost reply permits either complete outcome. Reading only one of
+        # its two inserts must still fail the bounded range model.
+        control = {"seed":-2,"operations":[
+            {"client":0,"call":1,"ret":2,"unknown":True,
+             "transaction":[{"key":0,"write":10},{"key":1,"write":11}]},
+            {"client":1,"call":3,"ret":4,"transaction":[{"range":[0,1],"rows":[]}]}]}
+        controls = []
+        for rows, possible in (([], True), ([[0,10],[1,11]],True), ([[0,10]],False)):
+            control["operations"][1]["transaction"][0]["rows"] = rows
+            verdict = check(json.dumps(control).encode(), control["seed"])
+            if verdict["porcupine"] != possible or (not possible and verdict["valid"] is not False):
+                raise RuntimeError(f"range/unknown control {rows}: {verdict}")
+            controls.append({"observed":rows,"possible":possible,"verdict":verdict})
         for run in runs:
-            history = run["history"]
-            verdict = check(json.dumps(history).encode(), history["seed"])
-            history.update(verdict=verdict,negative_control=negative)
+            run["predicate_history"]["checker_controls"] = controls
+            for history in (run["history"],run["predicate_history"]):
+                verdict = check(json.dumps(history).encode(), history["seed"])
+                history.update(verdict=verdict,negative_control=negative)
     (ROOT/"results/live-cluster.json").write_text(json.dumps(runs,indent=2)+"\n")
-    if any(r["history"]["verdict"]["valid"] is not True or not r["history"]["verdict"]["porcupine"] for r in runs):
+    if any(h["verdict"]["valid"] is not True or not h["verdict"]["porcupine"] for r in runs for h in (r["history"],r["predicate_history"])):
         raise RuntimeError("independent checker rejected a live SQL history")
     for r in runs:
         print(f"{r['nodes']} processes: {r['transactions']} committed, {r['transactions_per_second']:.2f} tx/s, p95 {r['p95_ms']:.1f} ms")

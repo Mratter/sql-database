@@ -26,7 +26,7 @@ try {
     python scripts/differential.py
     if ($LASTEXITCODE) { throw "SQLite differential check failed" }
     # Complete the independent judges even when the pinned expectations disagree with SQLite.
-    foreach ($suite in "oracles", "wire", "storage_scale", "campaign", "transactions", "live_cluster", "workloads", "status") {
+    foreach ($suite in "oracles", "wire", "storage_scale", "campaign", "transactions", "live_cluster", "throughput", "workloads", "status") {
         python "scripts/$suite.py"
         if ($LASTEXITCODE) { throw "$suite failed" }
     }

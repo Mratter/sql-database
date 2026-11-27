@@ -85,6 +85,23 @@ def main():
     report={"sqlite_version":sqlite3.sqlite_version,"corpus_revision":revision,"records":reports,
             "upstream_reference_adapter":upstream(revision, files) if files else []}
     (ROOT/"results/corpus-oracle.json").write_text(json.dumps(report,indent=2)+"\n")
+    note = [f"# SQLite replay at `{revision}`", ""]
+    for r in reports:
+        note.extend([f"**{r['file']}, line {r['line']}.** The pinned query is", "",
+                     "```sql", r["query"], "```", "",
+                     f"The fixture expects `{r['expected']}`. Python SQLite {sqlite3.sqlite_version} "
+                     f"returns `{r['sqlite']}`. The engine reports `{r['engine']}`.", ""])
+    if any(r["file"]=="evidence/slt_lang_aggfunc.test" and r["sqlite"].get("error")=="integer overflow" for r in reports):
+        note.extend(["The fixture inserts `1<<63` twice and drops the index before evaluating the sum. "
+                     "The comment immediately above the inserts identifies integer overflow as the behavior under test.",
+                     "", "In the pinned adapter, `sqliteQuery` in `src/slt_sqlite.c` collects values while "
+                     "`sqlite3_step` returns `SQLITE_ROW`. An error ends that loop. The adapter discards "
+                     "the return from `sqlite3_finalize` and returns success with the values collected so far. "
+                     "An overflow before the first result thus verifies against an empty expectation.",
+                     "", "The strict runner records the SQL error as a failed record. "
+                     "The JSON contains the unmodified adapter's output for the same file. "
+                     "Reproduce with `python scripts/corpus_oracle.py`. [Raw replay](corpus-oracle.json)", ""])
+    (ROOT/"results/corpus-discrepancy.md").write_text("\n".join(note),encoding="utf-8")
     print(f"Replayed {len(reports)} reported query errors with SQLite")
 
 
