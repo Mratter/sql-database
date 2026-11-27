@@ -1,0 +1,2317 @@
+{
+  "tpch": {
+    "oracle": "DuckDB 1.4.3",
+    "scale_factor": 0.001,
+    "tables": {
+      "customer": 150,
+      "lineitem": 6005,
+      "nation": 25,
+      "orders": 1500,
+      "part": 200,
+      "partsupp": 800,
+      "region": 5,
+      "supplier": 10
+    },
+    "queries": [
+      {
+        "query": 1,
+        "sql_sha256": "8aefe77a1c97459bc69acbbcdaf3b8637d8ea22dfc3ac7be732d4446da83b69b",
+        "ms": 3.095,
+        "passed": true,
+        "expected": [
+          [
+            "A",
+            "F",
+            "37474.00",
+            "37569624.64",
+            "35676192.0970",
+            "37101416.222424",
+            25.354533152909337,
+            25419.231826792962,
+            0.0508660351826793,
+            1478
+          ],
+          [
+            "N",
+            "F",
+            "1041.00",
+            "1041301.07",
+            "999060.8980",
+            "1036450.802280",
+            27.394736842105264,
+            27402.659736842106,
+            0.04289473684210526,
+            38
+          ],
+          [
+            "N",
+            "O",
+            "75168.00",
+            "75384955.37",
+            "71653166.3034",
+            "74498798.133073",
+            25.558653519211152,
+            25632.42277116627,
+            0.049697381842910573,
+            2941
+          ],
+          [
+            "R",
+            "F",
+            "36511.00",
+            "36570841.24",
+            "34738472.8758",
+            "36169060.112193",
+            25.059025394646532,
+            25100.09693891558,
+            0.05002745367192862,
+            1457
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              "A",
+              "F",
+              37474.0,
+              37569624.63999998,
+              35676192.096999995,
+              37101416.22242404,
+              25.354533152909337,
+              25419.231826792948,
+              0.050866035182679493,
+              1478
+            ],
+            [
+              "N",
+              "F",
+              1041.0,
+              1041301.07,
+              999060.8979999998,
+              1036450.80228,
+              27.394736842105264,
+              27402.659736842103,
+              0.042894736842105284,
+              38
+            ],
+            [
+              "N",
+              "O",
+              75168.0,
+              75384955.36999969,
+              71653166.30340016,
+              74498798.13307281,
+              25.558653519211152,
+              25632.422771166166,
+              0.04969738184291069,
+              2941
+            ],
+            [
+              "R",
+              "F",
+              36511.0,
+              36570841.24,
+              34738472.87580004,
+              36169060.11219294,
+              25.059025394646532,
+              25100.09693891558,
+              0.050027453671928686,
+              1457
+            ]
+          ]
+        }
+      },
+      {
+        "query": 2,
+        "sql_sha256": "a2219893f952dd2a2586ab297d909ec2d440faabb5e692f24880158aa6877344",
+        "ms": 0.515,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 3,
+        "sql_sha256": "1f120d790d4914652cbf3fbc0fa28ed6573e4adee61ae7164a8c3d99b7c6b7fe",
+        "ms": 273.373,
+        "passed": true,
+        "expected": [
+          [
+            1637,
+            "164224.9253",
+            "1995-02-08",
+            0
+          ],
+          [
+            5191,
+            "49378.3094",
+            "1994-12-11",
+            0
+          ],
+          [
+            742,
+            "43728.0480",
+            "1994-12-23",
+            0
+          ],
+          [
+            3492,
+            "43716.0724",
+            "1994-11-24",
+            0
+          ],
+          [
+            2883,
+            "36666.9612",
+            "1995-01-23",
+            0
+          ],
+          [
+            998,
+            "11785.5486",
+            "1994-11-26",
+            0
+          ],
+          [
+            3430,
+            "4726.6775",
+            "1994-12-12",
+            0
+          ],
+          [
+            4423,
+            "3055.9365",
+            "1995-02-17",
+            0
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              1637,
+              164224.9253,
+              "1995-02-08",
+              0
+            ],
+            [
+              5191,
+              49378.309400000006,
+              "1994-12-11",
+              0
+            ],
+            [
+              742,
+              43728.048,
+              "1994-12-23",
+              0
+            ],
+            [
+              3492,
+              43716.072400000005,
+              "1994-11-24",
+              0
+            ],
+            [
+              2883,
+              36666.9612,
+              "1995-01-23",
+              0
+            ],
+            [
+              998,
+              11785.548600000002,
+              "1994-11-26",
+              0
+            ],
+            [
+              3430,
+              4726.6775,
+              "1994-12-12",
+              0
+            ],
+            [
+              4423,
+              3055.9365,
+              "1995-02-17",
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "query": 4,
+        "sql_sha256": "2a2be89752fc917bc71e1a59168ead9d00d40c40ea0bbe646206e414b372f888",
+        "ms": 12.293,
+        "passed": true,
+        "expected": [
+          [
+            "1-URGENT",
+            9
+          ],
+          [
+            "2-HIGH",
+            7
+          ],
+          [
+            "3-MEDIUM",
+            9
+          ],
+          [
+            "4-NOT SPECIFIED",
+            8
+          ],
+          [
+            "5-LOW",
+            12
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              "1-URGENT",
+              9
+            ],
+            [
+              "2-HIGH",
+              7
+            ],
+            [
+              "3-MEDIUM",
+              9
+            ],
+            [
+              "4-NOT SPECIFIED",
+              8
+            ],
+            [
+              "5-LOW",
+              12
+            ]
+          ]
+        }
+      },
+      {
+        "query": 5,
+        "sql_sha256": "495def7debb02ab1def31da07fbc88b4796813b754832ce15d54a35dcb104577",
+        "ms": 133.402,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 6,
+        "sql_sha256": "3638535fb92a6026b3359a2ad9e6ed7da9ad9080152513e6fd3818d1a853c29f",
+        "ms": 1.283,
+        "passed": true,
+        "expected": [
+          [
+            "77949.9186"
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              77949.9186
+            ]
+          ]
+        }
+      },
+      {
+        "query": 7,
+        "sql_sha256": "5e8077121a42ca8ebf5ff54e5842a614e839da945b0331e3b63d9ccad2361201",
+        "ms": 24.953,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 8,
+        "sql_sha256": "948338f54b97a2c49aea15f8c4d609ecf244d00ad7754edcea60b4748504a1ce",
+        "ms": 195.269,
+        "passed": true,
+        "expected": [
+          [
+            1995,
+            0.0
+          ],
+          [
+            1996,
+            0.0
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              1995,
+              0.0
+            ],
+            [
+              1996,
+              0.0
+            ]
+          ]
+        }
+      },
+      {
+        "query": 9,
+        "sql_sha256": "af90ccbe30ece396209e6627c10c0086ed54208100357922ee404de8bb867e56",
+        "ms": 185.043,
+        "passed": true,
+        "expected": [
+          [
+            "ARGENTINA",
+            1998,
+            "17779.0697"
+          ],
+          [
+            "ARGENTINA",
+            1997,
+            "13943.9538"
+          ],
+          [
+            "ARGENTINA",
+            1996,
+            "7641.4227"
+          ],
+          [
+            "ARGENTINA",
+            1995,
+            "20892.7525"
+          ],
+          [
+            "ARGENTINA",
+            1994,
+            "15088.3526"
+          ],
+          [
+            "ARGENTINA",
+            1993,
+            "17586.3446"
+          ],
+          [
+            "ARGENTINA",
+            1992,
+            "28732.4615"
+          ],
+          [
+            "ETHIOPIA",
+            1998,
+            "28217.1600"
+          ],
+          [
+            "ETHIOPIA",
+            1996,
+            "33970.6500"
+          ],
+          [
+            "ETHIOPIA",
+            1995,
+            "37720.3500"
+          ],
+          [
+            "ETHIOPIA",
+            1994,
+            "37251.0100"
+          ],
+          [
+            "ETHIOPIA",
+            1993,
+            "23782.6100"
+          ],
+          [
+            "IRAN",
+            1997,
+            "23590.0080"
+          ],
+          [
+            "IRAN",
+            1996,
+            "7428.2325"
+          ],
+          [
+            "IRAN",
+            1995,
+            "21000.9965"
+          ],
+          [
+            "IRAN",
+            1994,
+            "29408.1300"
+          ],
+          [
+            "IRAN",
+            1993,
+            "49876.4150"
+          ],
+          [
+            "IRAN",
+            1992,
+            "52064.2400"
+          ],
+          [
+            "IRAQ",
+            1998,
+            "11619.9604"
+          ],
+          [
+            "IRAQ",
+            1997,
+            "47910.2460"
+          ],
+          [
+            "IRAQ",
+            1996,
+            "18459.5675"
+          ],
+          [
+            "IRAQ",
+            1995,
+            "32782.3701"
+          ],
+          [
+            "IRAQ",
+            1994,
+            "9041.2317"
+          ],
+          [
+            "IRAQ",
+            1993,
+            "30687.2625"
+          ],
+          [
+            "IRAQ",
+            1992,
+            "29098.2557"
+          ],
+          [
+            "KENYA",
+            1998,
+            "33148.3345"
+          ],
+          [
+            "KENYA",
+            1997,
+            "54355.0165"
+          ],
+          [
+            "KENYA",
+            1996,
+            "53607.4854"
+          ],
+          [
+            "KENYA",
+            1995,
+            "85354.8738"
+          ],
+          [
+            "KENYA",
+            1994,
+            "102904.2511"
+          ],
+          [
+            "KENYA",
+            1993,
+            "109310.8084"
+          ],
+          [
+            "KENYA",
+            1992,
+            "138534.1210"
+          ],
+          [
+            "MOROCCO",
+            1998,
+            "157058.2328"
+          ],
+          [
+            "MOROCCO",
+            1997,
+            "88669.9610"
+          ],
+          [
+            "MOROCCO",
+            1996,
+            "236833.6672"
+          ],
+          [
+            "MOROCCO",
+            1995,
+            "381575.8668"
+          ],
+          [
+            "MOROCCO",
+            1994,
+            "243523.4336"
+          ],
+          [
+            "MOROCCO",
+            1993,
+            "232196.7803"
+          ],
+          [
+            "MOROCCO",
+            1992,
+            "347434.1452"
+          ],
+          [
+            "PERU",
+            1998,
+            "101109.0196"
+          ],
+          [
+            "PERU",
+            1997,
+            "58073.0866"
+          ],
+          [
+            "PERU",
+            1996,
+            "30360.5218"
+          ],
+          [
+            "PERU",
+            1995,
+            "138451.7800"
+          ],
+          [
+            "PERU",
+            1994,
+            "55023.0632"
+          ],
+          [
+            "PERU",
+            1993,
+            "110409.0863"
+          ],
+          [
+            "PERU",
+            1992,
+            "70946.1916"
+          ],
+          [
+            "UNITED KINGDOM",
+            1998,
+            "139685.0440"
+          ],
+          [
+            "UNITED KINGDOM",
+            1997,
+            "183502.0498"
+          ],
+          [
+            "UNITED KINGDOM",
+            1996,
+            "374085.2884"
+          ],
+          [
+            "UNITED KINGDOM",
+            1995,
+            "548356.7984"
+          ],
+          [
+            "UNITED KINGDOM",
+            1994,
+            "266982.7680"
+          ],
+          [
+            "UNITED KINGDOM",
+            1993,
+            "717309.4640"
+          ],
+          [
+            "UNITED KINGDOM",
+            1992,
+            "79540.6016"
+          ],
+          [
+            "UNITED STATES",
+            1998,
+            "32847.9600"
+          ],
+          [
+            "UNITED STATES",
+            1997,
+            "30849.5000"
+          ],
+          [
+            "UNITED STATES",
+            1996,
+            "56125.4600"
+          ],
+          [
+            "UNITED STATES",
+            1995,
+            "15961.7977"
+          ],
+          [
+            "UNITED STATES",
+            1994,
+            "31671.2000"
+          ],
+          [
+            "UNITED STATES",
+            1993,
+            "55057.4690"
+          ],
+          [
+            "UNITED STATES",
+            1992,
+            "51970.2300"
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              "ARGENTINA",
+              1998,
+              17779.069700000007
+            ],
+            [
+              "ARGENTINA",
+              1997,
+              13943.953800000003
+            ],
+            [
+              "ARGENTINA",
+              1996,
+              7641.422700000003
+            ],
+            [
+              "ARGENTINA",
+              1995,
+              20892.7525
+            ],
+            [
+              "ARGENTINA",
+              1994,
+              15088.352599999998
+            ],
+            [
+              "ARGENTINA",
+              1993,
+              17586.344600000004
+            ],
+            [
+              "ARGENTINA",
+              1992,
+              28732.461499999994
+            ],
+            [
+              "ETHIOPIA",
+              1998,
+              28217.159999999996
+            ],
+            [
+              "ETHIOPIA",
+              1996,
+              33970.65
+            ],
+            [
+              "ETHIOPIA",
+              1995,
+              37720.35
+            ],
+            [
+              "ETHIOPIA",
+              1994,
+              37251.01
+            ],
+            [
+              "ETHIOPIA",
+              1993,
+              23782.61
+            ],
+            [
+              "IRAN",
+              1997,
+              23590.007999999998
+            ],
+            [
+              "IRAN",
+              1996,
+              7428.232500000005
+            ],
+            [
+              "IRAN",
+              1995,
+              21000.996499999994
+            ],
+            [
+              "IRAN",
+              1994,
+              29408.13
+            ],
+            [
+              "IRAN",
+              1993,
+              49876.41499999999
+            ],
+            [
+              "IRAN",
+              1992,
+              52064.24
+            ],
+            [
+              "IRAQ",
+              1998,
+              11619.960399999996
+            ],
+            [
+              "IRAQ",
+              1997,
+              47910.246
+            ],
+            [
+              "IRAQ",
+              1996,
+              18459.567499999997
+            ],
+            [
+              "IRAQ",
+              1995,
+              32782.37010000001
+            ],
+            [
+              "IRAQ",
+              1994,
+              9041.2317
+            ],
+            [
+              "IRAQ",
+              1993,
+              30687.2625
+            ],
+            [
+              "IRAQ",
+              1992,
+              29098.2557
+            ],
+            [
+              "KENYA",
+              1998,
+              33148.3345
+            ],
+            [
+              "KENYA",
+              1997,
+              54355.016500000005
+            ],
+            [
+              "KENYA",
+              1996,
+              53607.4854
+            ],
+            [
+              "KENYA",
+              1995,
+              85354.8738
+            ],
+            [
+              "KENYA",
+              1994,
+              102904.2511
+            ],
+            [
+              "KENYA",
+              1993,
+              109310.80840000001
+            ],
+            [
+              "KENYA",
+              1992,
+              138534.121
+            ],
+            [
+              "MOROCCO",
+              1998,
+              157058.2328
+            ],
+            [
+              "MOROCCO",
+              1997,
+              88669.96099999998
+            ],
+            [
+              "MOROCCO",
+              1996,
+              236833.66719999994
+            ],
+            [
+              "MOROCCO",
+              1995,
+              381575.86679999996
+            ],
+            [
+              "MOROCCO",
+              1994,
+              243523.4336
+            ],
+            [
+              "MOROCCO",
+              1993,
+              232196.78029999995
+            ],
+            [
+              "MOROCCO",
+              1992,
+              347434.14520000014
+            ],
+            [
+              "PERU",
+              1998,
+              101109.01959999997
+            ],
+            [
+              "PERU",
+              1997,
+              58073.086599999995
+            ],
+            [
+              "PERU",
+              1996,
+              30360.521799999995
+            ],
+            [
+              "PERU",
+              1995,
+              138451.77999999997
+            ],
+            [
+              "PERU",
+              1994,
+              55023.063200000004
+            ],
+            [
+              "PERU",
+              1993,
+              110409.08629999998
+            ],
+            [
+              "PERU",
+              1992,
+              70946.1916
+            ],
+            [
+              "UNITED KINGDOM",
+              1998,
+              139685.044
+            ],
+            [
+              "UNITED KINGDOM",
+              1997,
+              183502.04979999998
+            ],
+            [
+              "UNITED KINGDOM",
+              1996,
+              374085.28839999996
+            ],
+            [
+              "UNITED KINGDOM",
+              1995,
+              548356.7983999999
+            ],
+            [
+              "UNITED KINGDOM",
+              1994,
+              266982.7679999999
+            ],
+            [
+              "UNITED KINGDOM",
+              1993,
+              717309.4640000002
+            ],
+            [
+              "UNITED KINGDOM",
+              1992,
+              79540.60160000001
+            ],
+            [
+              "UNITED STATES",
+              1998,
+              32847.96
+            ],
+            [
+              "UNITED STATES",
+              1997,
+              30849.5
+            ],
+            [
+              "UNITED STATES",
+              1996,
+              56125.46000000001
+            ],
+            [
+              "UNITED STATES",
+              1995,
+              15961.7977
+            ],
+            [
+              "UNITED STATES",
+              1994,
+              31671.2
+            ],
+            [
+              "UNITED STATES",
+              1993,
+              55057.469
+            ],
+            [
+              "UNITED STATES",
+              1992,
+              51970.23
+            ]
+          ]
+        }
+      },
+      {
+        "query": 10,
+        "sql_sha256": "0b48b00cffa3776b32e67e9041191dea25095e2a952ee5251990b9c8585031ed",
+        "ms": 139.859,
+        "passed": true,
+        "expected": [
+          [
+            121,
+            "Customer#000000121",
+            "282635.1719",
+            "6428.32",
+            "PERU",
+            "zwrDoaY2gxCkdTXFaxNc",
+            "27-411-990-2959",
+            "he unusual, unusual deposits nag quickly instructions. slyly "
+          ],
+          [
+            124,
+            "Customer#000000124",
+            "222182.5188",
+            "1842.49",
+            "CHINA",
+            "R7Pt5r4VyoO0w,Rd",
+            "28-183-750-7809",
+            "ing requests haggle. quickly regular dep"
+          ],
+          [
+            106,
+            "Customer#000000106",
+            "190241.3334",
+            "3288.42",
+            "ARGENTINA",
+            "vkocmr6H6dl",
+            "11-751-989-4627",
+            "ns are furiously final foxes. slyly even accounts thrash fluffily. slyly regular accounts across the u"
+          ],
+          [
+            16,
+            "Customer#000000016",
+            "161422.0461",
+            "4681.03",
+            "IRAN",
+            "P2IQMff18ercaYrO,40",
+            "20-781-609-3107",
+            "ests cajole. pinto beans detect slyly. final packages cajole slyly "
+          ],
+          [
+            44,
+            "Customer#000000044",
+            "149364.5652",
+            "7315.94",
+            "MOZAMBIQUE",
+            "dI0Nc9bvnxXHCWu10bSVn,NEJ2kwdyqvI",
+            "26-190-260-5375",
+            "fily regular asymptotes. ironic, pend"
+          ],
+          [
+            71,
+            "Customer#000000071",
+            "129481.0245",
+            "-611.19",
+            "GERMANY",
+            "8FkQFLN34pFe50URKft43ntisSegsO3SKF0wUyZp",
+            "17-710-812-5403",
+            "e slyly about the slyly bold theodolites. furiously regular deposits a"
+          ],
+          [
+            89,
+            "Customer#000000089",
+            "121663.1243",
+            "1530.76",
+            "KENYA",
+            "Oy90ruRha47cUlCimutBTvJc6",
+            "24-394-451-5404",
+            "theodolites x-ray carefully even pinto beans. carefully final requests dazzle"
+          ],
+          [
+            112,
+            "Customer#000000112",
+            "111137.7141",
+            "2953.35",
+            "ROMANIA",
+            "aOLKkYPcTaNoDLHBh7Z",
+            "29-233-262-8382",
+            "uickly. express, ironic accounts are carefully. courts sleep along the blithely i"
+          ],
+          [
+            62,
+            "Customer#000000062",
+            "106368.0153",
+            "595.61",
+            "GERMANY",
+            "yBhgYoDvZX1",
+            "17-361-978-7059",
+            "e carefully final requests. fluffily regular deposits haggle among the ironic warhors"
+          ],
+          [
+            146,
+            "Customer#000000146",
+            "103265.9888",
+            "3328.68",
+            "CANADA",
+            "lNuGN4kRxTJtiZ01tVyAX1t Ont",
+            "13-835-723-3223",
+            "ptotes sleep carefully across the accounts. pending pinto be"
+          ],
+          [
+            19,
+            "Customer#000000019",
+            "99306.0127",
+            "8914.71",
+            "CHINA",
+            "yO0XPkiuSWk0vN FfcH5 IA3oBYy ",
+            "28-396-526-5053",
+            "ly final pinto beans boost carefully. furiously unusual requests boost furiously"
+          ],
+          [
+            145,
+            "Customer#000000145",
+            "99256.9018",
+            "9748.93",
+            "JORDAN",
+            "HaHjEzYGOMPrOtXKLeJRVRx",
+            "23-562-444-8454",
+            "kly alongside of the slyly final packages. carefully e"
+          ],
+          [
+            103,
+            "Customer#000000103",
+            "97311.7724",
+            "2757.45",
+            "INDONESIA",
+            "Tgiza4WfhTbezHUo yly4x,D6nN50SR",
+            "19-216-107-2107",
+            "ending accounts along the packages use according to the sly, special ideas. instructions above the carefull"
+          ],
+          [
+            136,
+            "Customer#000000136",
+            "95855.3980",
+            "-842.39",
+            "GERMANY",
+            "bCfzh0xVoZjaPJ0o8Z",
+            "17-501-210-4726",
+            "ng to the regular, regular theodolites. final theodolites alongside of the carefully"
+          ],
+          [
+            53,
+            "Customer#000000053",
+            "92568.9124",
+            "4113.64",
+            "MOROCCO",
+            "kDQujt7Ll72zSexpBht7Q1WToFWvlcdKIP",
+            "25-168-852-5363",
+            "ts. carefully regular ideas across the blithely final packages cajole car"
+          ],
+          [
+            49,
+            "Customer#000000049",
+            "90965.7262",
+            "4573.94",
+            "IRAN",
+            "PdKqM4TlA OLTjaeRmvH7QWDu80USfslgqutF",
+            "20-908-631-4424",
+            "quests haggle! furiously unusual theodolites cajole carefully. t"
+          ],
+          [
+            37,
+            "Customer#000000037",
+            "88065.7458",
+            "-917.75",
+            "INDIA",
+            "Um5WbwJ0X8QCOy75y",
+            "18-385-235-7162",
+            "above the slyly regular accounts sleep along the carefull"
+          ],
+          [
+            82,
+            "Customer#000000082",
+            "86998.9644",
+            "9468.34",
+            "CHINA",
+            "tJkXm2PQBWPRRYkIXPg0YdM03E",
+            "28-159-442-5305",
+            "old requests. slyly bold courts sleep carefully packag"
+          ],
+          [
+            125,
+            "Customer#000000125",
+            "84808.0680",
+            "-234.12",
+            "ROMANIA",
+            "1v813O59ruviiLESzSi7ufFXGLH7U6p,Tk203",
+            "29-261-996-3120",
+            "lose ideas snooze. packages cajole final foxes. furi"
+          ],
+          [
+            59,
+            "Customer#000000059",
+            "84655.5711",
+            "3458.60",
+            "ARGENTINA",
+            "tfcob0wJRYdypIJLzBckGW",
+            "11-355-584-3112",
+            "s asymptotes wake. slyly ironic deposits haggle furiously; slyly regula"
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              121,
+              "Customer#000000121",
+              282635.17189999996,
+              6428.32,
+              "PERU",
+              "zwrDoaY2gxCkdTXFaxNc",
+              "27-411-990-2959",
+              "he unusual, unusual deposits nag quickly instructions. slyly "
+            ],
+            [
+              124,
+              "Customer#000000124",
+              222182.5188,
+              1842.49,
+              "CHINA",
+              "R7Pt5r4VyoO0w,Rd",
+              "28-183-750-7809",
+              "ing requests haggle. quickly regular dep"
+            ],
+            [
+              106,
+              "Customer#000000106",
+              190241.3334,
+              3288.42,
+              "ARGENTINA",
+              "vkocmr6H6dl",
+              "11-751-989-4627",
+              "ns are furiously final foxes. slyly even accounts thrash fluffily. slyly regular accounts across the u"
+            ],
+            [
+              16,
+              "Customer#000000016",
+              161422.0461,
+              4681.03,
+              "IRAN",
+              "P2IQMff18ercaYrO,40",
+              "20-781-609-3107",
+              "ests cajole. pinto beans detect slyly. final packages cajole slyly "
+            ],
+            [
+              44,
+              "Customer#000000044",
+              149364.56519999998,
+              7315.94,
+              "MOZAMBIQUE",
+              "dI0Nc9bvnxXHCWu10bSVn,NEJ2kwdyqvI",
+              "26-190-260-5375",
+              "fily regular asymptotes. ironic, pend"
+            ],
+            [
+              71,
+              "Customer#000000071",
+              129481.02450000001,
+              -611.19,
+              "GERMANY",
+              "8FkQFLN34pFe50URKft43ntisSegsO3SKF0wUyZp",
+              "17-710-812-5403",
+              "e slyly about the slyly bold theodolites. furiously regular deposits a"
+            ],
+            [
+              89,
+              "Customer#000000089",
+              121663.1243,
+              1530.76,
+              "KENYA",
+              "Oy90ruRha47cUlCimutBTvJc6",
+              "24-394-451-5404",
+              "theodolites x-ray carefully even pinto beans. carefully final requests dazzle"
+            ],
+            [
+              112,
+              "Customer#000000112",
+              111137.71409999998,
+              2953.35,
+              "ROMANIA",
+              "aOLKkYPcTaNoDLHBh7Z",
+              "29-233-262-8382",
+              "uickly. express, ironic accounts are carefully. courts sleep along the blithely i"
+            ],
+            [
+              62,
+              "Customer#000000062",
+              106368.0153,
+              595.61,
+              "GERMANY",
+              "yBhgYoDvZX1",
+              "17-361-978-7059",
+              "e carefully final requests. fluffily regular deposits haggle among the ironic warhors"
+            ],
+            [
+              146,
+              "Customer#000000146",
+              103265.98879999999,
+              3328.68,
+              "CANADA",
+              "lNuGN4kRxTJtiZ01tVyAX1t Ont",
+              "13-835-723-3223",
+              "ptotes sleep carefully across the accounts. pending pinto be"
+            ],
+            [
+              19,
+              "Customer#000000019",
+              99306.01270000002,
+              8914.71,
+              "CHINA",
+              "yO0XPkiuSWk0vN FfcH5 IA3oBYy ",
+              "28-396-526-5053",
+              "ly final pinto beans boost carefully. furiously unusual requests boost furiously"
+            ],
+            [
+              145,
+              "Customer#000000145",
+              99256.9018,
+              9748.93,
+              "JORDAN",
+              "HaHjEzYGOMPrOtXKLeJRVRx",
+              "23-562-444-8454",
+              "kly alongside of the slyly final packages. carefully e"
+            ],
+            [
+              103,
+              "Customer#000000103",
+              97311.77240000002,
+              2757.45,
+              "INDONESIA",
+              "Tgiza4WfhTbezHUo yly4x,D6nN50SR",
+              "19-216-107-2107",
+              "ending accounts along the packages use according to the sly, special ideas. instructions above the carefull"
+            ],
+            [
+              136,
+              "Customer#000000136",
+              95855.39799999999,
+              -842.39,
+              "GERMANY",
+              "bCfzh0xVoZjaPJ0o8Z",
+              "17-501-210-4726",
+              "ng to the regular, regular theodolites. final theodolites alongside of the carefully"
+            ],
+            [
+              53,
+              "Customer#000000053",
+              92568.9124,
+              4113.64,
+              "MOROCCO",
+              "kDQujt7Ll72zSexpBht7Q1WToFWvlcdKIP",
+              "25-168-852-5363",
+              "ts. carefully regular ideas across the blithely final packages cajole car"
+            ],
+            [
+              49,
+              "Customer#000000049",
+              90965.7262,
+              4573.94,
+              "IRAN",
+              "PdKqM4TlA OLTjaeRmvH7QWDu80USfslgqutF",
+              "20-908-631-4424",
+              "quests haggle! furiously unusual theodolites cajole carefully. t"
+            ],
+            [
+              37,
+              "Customer#000000037",
+              88065.74579999999,
+              -917.75,
+              "INDIA",
+              "Um5WbwJ0X8QCOy75y",
+              "18-385-235-7162",
+              "above the slyly regular accounts sleep along the carefull"
+            ],
+            [
+              82,
+              "Customer#000000082",
+              86998.9644,
+              9468.34,
+              "CHINA",
+              "tJkXm2PQBWPRRYkIXPg0YdM03E",
+              "28-159-442-5305",
+              "old requests. slyly bold courts sleep carefully packag"
+            ],
+            [
+              125,
+              "Customer#000000125",
+              84808.068,
+              -234.12,
+              "ROMANIA",
+              "1v813O59ruviiLESzSi7ufFXGLH7U6p,Tk203",
+              "29-261-996-3120",
+              "lose ideas snooze. packages cajole final foxes. furi"
+            ],
+            [
+              59,
+              "Customer#000000059",
+              84655.5711,
+              3458.6,
+              "ARGENTINA",
+              "tfcob0wJRYdypIJLzBckGW",
+              "11-355-584-3112",
+              "s asymptotes wake. slyly ironic deposits haggle furiously; slyly regula"
+            ]
+          ]
+        }
+      },
+      {
+        "query": 11,
+        "sql_sha256": "f313c766fac507c1204fb6f2bacd35719a61a11c0f69601302555150dddeda78",
+        "ms": 0.219,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 12,
+        "sql_sha256": "3814c9f4b7a476ee894c477d43cedb299603b1ed0f5315790d52839c8da355bf",
+        "ms": 12.013,
+        "passed": true,
+        "expected": [
+          [
+            "MAIL",
+            5,
+            5
+          ],
+          [
+            "SHIP",
+            5,
+            10
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              "MAIL",
+              5,
+              5
+            ],
+            [
+              "SHIP",
+              5,
+              10
+            ]
+          ]
+        }
+      },
+      {
+        "query": 13,
+        "sql_sha256": "4a4a0b2c5646b2cad8f220a8f4b73ccb9f0acd45542353d63c18a69227bc20a3",
+        "ms": 44.274,
+        "passed": true,
+        "expected": [
+          [
+            0,
+            50
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            22,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            23,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            28,
+            2
+          ],
+          [
+            26,
+            2
+          ],
+          [
+            25,
+            2
+          ],
+          [
+            24,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            30,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            3,
+            1
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              0,
+              50
+            ],
+            [
+              17,
+              7
+            ],
+            [
+              16,
+              7
+            ],
+            [
+              12,
+              7
+            ],
+            [
+              20,
+              6
+            ],
+            [
+              13,
+              6
+            ],
+            [
+              22,
+              5
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              10,
+              5
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              21,
+              4
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              11,
+              4
+            ],
+            [
+              9,
+              4
+            ],
+            [
+              7,
+              4
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              23,
+              3
+            ],
+            [
+              19,
+              3
+            ],
+            [
+              28,
+              2
+            ],
+            [
+              26,
+              2
+            ],
+            [
+              25,
+              2
+            ],
+            [
+              24,
+              2
+            ],
+            [
+              18,
+              2
+            ],
+            [
+              30,
+              1
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "query": 14,
+        "sql_sha256": "e7ec7960a4c49219fc76dc03495a1530aeb30c796413dd1dc9d501b86934f222",
+        "ms": 6.175,
+        "passed": true,
+        "expected": [
+          [
+            15.23021261159725
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              15.230212611597254
+            ]
+          ]
+        }
+      },
+      {
+        "query": 15,
+        "sql_sha256": "1cb57383eeff60261a1b4b2a141c71d8672729d743a7dfa74d9a4bcaf69c44d4",
+        "ms": 1.333,
+        "passed": true,
+        "expected": [
+          [
+            10,
+            "Supplier#000000010",
+            "9QtKQKXK24fBTYIsb2",
+            "34-852-489-8585",
+            "797313.3838"
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              10,
+              "Supplier#000000010",
+              "9QtKQKXK24fBTYIsb2",
+              "34-852-489-8585",
+              797313.3838
+            ]
+          ]
+        }
+      },
+      {
+        "query": 16,
+        "sql_sha256": "45085e7672cb1500e625e048156fc55369e7a9bc91fd3647c3f7735a870c3ef8",
+        "ms": 3.034,
+        "passed": true,
+        "expected": [
+          [
+            "Brand#11",
+            "PROMO ANODIZED TIN",
+            45,
+            4
+          ],
+          [
+            "Brand#11",
+            "SMALL PLATED COPPER",
+            45,
+            4
+          ],
+          [
+            "Brand#11",
+            "STANDARD POLISHED TIN",
+            45,
+            4
+          ],
+          [
+            "Brand#13",
+            "MEDIUM ANODIZED STEEL",
+            36,
+            4
+          ],
+          [
+            "Brand#14",
+            "SMALL ANODIZED NICKEL",
+            45,
+            4
+          ],
+          [
+            "Brand#15",
+            "LARGE ANODIZED BRASS",
+            45,
+            4
+          ],
+          [
+            "Brand#21",
+            "LARGE BURNISHED COPPER",
+            19,
+            4
+          ],
+          [
+            "Brand#23",
+            "ECONOMY BRUSHED COPPER",
+            9,
+            4
+          ],
+          [
+            "Brand#25",
+            "MEDIUM PLATED BRASS",
+            45,
+            4
+          ],
+          [
+            "Brand#31",
+            "ECONOMY PLATED STEEL",
+            23,
+            4
+          ],
+          [
+            "Brand#31",
+            "PROMO POLISHED TIN",
+            23,
+            4
+          ],
+          [
+            "Brand#32",
+            "MEDIUM BURNISHED BRASS",
+            49,
+            4
+          ],
+          [
+            "Brand#33",
+            "LARGE BRUSHED TIN",
+            36,
+            4
+          ],
+          [
+            "Brand#33",
+            "SMALL BURNISHED NICKEL",
+            3,
+            4
+          ],
+          [
+            "Brand#34",
+            "LARGE PLATED BRASS",
+            45,
+            4
+          ],
+          [
+            "Brand#34",
+            "MEDIUM BRUSHED COPPER",
+            9,
+            4
+          ],
+          [
+            "Brand#34",
+            "SMALL PLATED BRASS",
+            14,
+            4
+          ],
+          [
+            "Brand#35",
+            "STANDARD ANODIZED STEEL",
+            23,
+            4
+          ],
+          [
+            "Brand#43",
+            "PROMO POLISHED BRASS",
+            19,
+            4
+          ],
+          [
+            "Brand#43",
+            "SMALL BRUSHED NICKEL",
+            9,
+            4
+          ],
+          [
+            "Brand#44",
+            "SMALL PLATED COPPER",
+            19,
+            4
+          ],
+          [
+            "Brand#52",
+            "MEDIUM BURNISHED TIN",
+            45,
+            4
+          ],
+          [
+            "Brand#52",
+            "SMALL BURNISHED NICKEL",
+            14,
+            4
+          ],
+          [
+            "Brand#53",
+            "MEDIUM BRUSHED COPPER",
+            3,
+            4
+          ],
+          [
+            "Brand#55",
+            "STANDARD ANODIZED BRASS",
+            36,
+            4
+          ],
+          [
+            "Brand#55",
+            "STANDARD BRUSHED COPPER",
+            3,
+            4
+          ],
+          [
+            "Brand#13",
+            "SMALL BRUSHED NICKEL",
+            19,
+            2
+          ],
+          [
+            "Brand#25",
+            "SMALL BURNISHED COPPER",
+            3,
+            2
+          ],
+          [
+            "Brand#43",
+            "MEDIUM ANODIZED BRASS",
+            14,
+            2
+          ],
+          [
+            "Brand#53",
+            "STANDARD PLATED STEEL",
+            45,
+            2
+          ],
+          [
+            "Brand#24",
+            "MEDIUM PLATED STEEL",
+            19,
+            1
+          ],
+          [
+            "Brand#51",
+            "ECONOMY POLISHED STEEL",
+            49,
+            1
+          ],
+          [
+            "Brand#53",
+            "LARGE BURNISHED NICKEL",
+            23,
+            1
+          ],
+          [
+            "Brand#54",
+            "ECONOMY ANODIZED BRASS",
+            9,
+            1
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              "Brand#11",
+              "PROMO ANODIZED TIN",
+              45,
+              4
+            ],
+            [
+              "Brand#11",
+              "SMALL PLATED COPPER",
+              45,
+              4
+            ],
+            [
+              "Brand#11",
+              "STANDARD POLISHED TIN",
+              45,
+              4
+            ],
+            [
+              "Brand#13",
+              "MEDIUM ANODIZED STEEL",
+              36,
+              4
+            ],
+            [
+              "Brand#14",
+              "SMALL ANODIZED NICKEL",
+              45,
+              4
+            ],
+            [
+              "Brand#15",
+              "LARGE ANODIZED BRASS",
+              45,
+              4
+            ],
+            [
+              "Brand#21",
+              "LARGE BURNISHED COPPER",
+              19,
+              4
+            ],
+            [
+              "Brand#23",
+              "ECONOMY BRUSHED COPPER",
+              9,
+              4
+            ],
+            [
+              "Brand#25",
+              "MEDIUM PLATED BRASS",
+              45,
+              4
+            ],
+            [
+              "Brand#31",
+              "ECONOMY PLATED STEEL",
+              23,
+              4
+            ],
+            [
+              "Brand#31",
+              "PROMO POLISHED TIN",
+              23,
+              4
+            ],
+            [
+              "Brand#32",
+              "MEDIUM BURNISHED BRASS",
+              49,
+              4
+            ],
+            [
+              "Brand#33",
+              "LARGE BRUSHED TIN",
+              36,
+              4
+            ],
+            [
+              "Brand#33",
+              "SMALL BURNISHED NICKEL",
+              3,
+              4
+            ],
+            [
+              "Brand#34",
+              "LARGE PLATED BRASS",
+              45,
+              4
+            ],
+            [
+              "Brand#34",
+              "MEDIUM BRUSHED COPPER",
+              9,
+              4
+            ],
+            [
+              "Brand#34",
+              "SMALL PLATED BRASS",
+              14,
+              4
+            ],
+            [
+              "Brand#35",
+              "STANDARD ANODIZED STEEL",
+              23,
+              4
+            ],
+            [
+              "Brand#43",
+              "PROMO POLISHED BRASS",
+              19,
+              4
+            ],
+            [
+              "Brand#43",
+              "SMALL BRUSHED NICKEL",
+              9,
+              4
+            ],
+            [
+              "Brand#44",
+              "SMALL PLATED COPPER",
+              19,
+              4
+            ],
+            [
+              "Brand#52",
+              "MEDIUM BURNISHED TIN",
+              45,
+              4
+            ],
+            [
+              "Brand#52",
+              "SMALL BURNISHED NICKEL",
+              14,
+              4
+            ],
+            [
+              "Brand#53",
+              "MEDIUM BRUSHED COPPER",
+              3,
+              4
+            ],
+            [
+              "Brand#55",
+              "STANDARD ANODIZED BRASS",
+              36,
+              4
+            ],
+            [
+              "Brand#55",
+              "STANDARD BRUSHED COPPER",
+              3,
+              4
+            ],
+            [
+              "Brand#13",
+              "SMALL BRUSHED NICKEL",
+              19,
+              2
+            ],
+            [
+              "Brand#25",
+              "SMALL BURNISHED COPPER",
+              3,
+              2
+            ],
+            [
+              "Brand#43",
+              "MEDIUM ANODIZED BRASS",
+              14,
+              2
+            ],
+            [
+              "Brand#53",
+              "STANDARD PLATED STEEL",
+              45,
+              2
+            ],
+            [
+              "Brand#24",
+              "MEDIUM PLATED STEEL",
+              19,
+              1
+            ],
+            [
+              "Brand#51",
+              "ECONOMY POLISHED STEEL",
+              49,
+              1
+            ],
+            [
+              "Brand#53",
+              "LARGE BURNISHED NICKEL",
+              23,
+              1
+            ],
+            [
+              "Brand#54",
+              "ECONOMY ANODIZED BRASS",
+              9,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "query": 17,
+        "sql_sha256": "dfc7f00ac8a500c2ac2735b05b41b462bbe4af9ce7cd6c37e42d1bb9df4a02e1",
+        "ms": 0.966,
+        "passed": true,
+        "expected": [
+          [
+            null
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              null
+            ]
+          ]
+        }
+      },
+      {
+        "query": 18,
+        "sql_sha256": "8c5076061727d974f96708f0da930fc58843eac297a80c7ad658d64d152a19bb",
+        "ms": 5.907,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 19,
+        "sql_sha256": "341f97d1f74deb30aca2a8b0ee849772a3b0e098a06cf12266c63573cb985478",
+        "ms": 706.004,
+        "passed": true,
+        "expected": [
+          [
+            null
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              null
+            ]
+          ]
+        }
+      },
+      {
+        "query": 20,
+        "sql_sha256": "fa96ad5cb897bf31ec9b96a6b2a0d1f7132e71e2f481321e6db16628bc3e5fd5",
+        "ms": 6.331,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 21,
+        "sql_sha256": "b29463f30a64e45a795047ee6e557e6c3c1f01fc612acc997873594048e74b59",
+        "ms": 4.041,
+        "passed": true,
+        "expected": [],
+        "actual": {
+          "rows": []
+        }
+      },
+      {
+        "query": 22,
+        "sql_sha256": "d8ed6332e75f9193391000ba071e17adcf735a2d99c5a4da0f7c13d695ccbd42",
+        "ms": 1.743,
+        "passed": true,
+        "expected": [
+          [
+            "13",
+            1,
+            "5679.84"
+          ],
+          [
+            "17",
+            1,
+            "9127.27"
+          ],
+          [
+            "18",
+            2,
+            "14647.99"
+          ],
+          [
+            "23",
+            1,
+            "9255.67"
+          ],
+          [
+            "29",
+            2,
+            "17195.08"
+          ],
+          [
+            "30",
+            1,
+            "7638.57"
+          ],
+          [
+            "31",
+            1,
+            "9331.13"
+          ]
+        ],
+        "actual": {
+          "rows": [
+            [
+              "13",
+              1,
+              5679.84
+            ],
+            [
+              "17",
+              1,
+              9127.27
+            ],
+            [
+              "18",
+              2,
+              14647.99
+            ],
+            [
+              "23",
+              1,
+              9255.67
+            ],
+            [
+              "29",
+              2,
+              17195.08
+            ],
+            [
+              "30",
+              1,
+              7638.57
+            ],
+            [
+              "31",
+              1,
+              9331.13
+            ]
+          ]
+        }
+      }
+    ],
+    "passed": 22
+  },
+  "order_entry": [
+    {
+      "nodes": 3,
+      "seed": 42,
+      "transactions": 200,
+      "wall_seconds": 0.15428099999553524,
+      "transactions_per_wall_second": 1296.3359065976226,
+      "latency_ticks_p50": 10,
+      "latency_ticks_p95": 72,
+      "latency_ticks_p99": 212,
+      "faults": {
+        "clock_skew": 78,
+        "corrupt_write": 1,
+        "crash": 41,
+        "delay": 2439,
+        "duplication": 154,
+        "failed_fsync": 1,
+        "message_loss": 221,
+        "partition": 27,
+        "reordering": 1469,
+        "restart": 41,
+        "torn_write": 1
+      }
+    },
+    {
+      "nodes": 5,
+      "seed": 42,
+      "transactions": 200,
+      "wall_seconds": 0.1639361999987159,
+      "transactions_per_wall_second": 1219.986799752383,
+      "latency_ticks_p50": 10,
+      "latency_ticks_p95": 49,
+      "latency_ticks_p99": 66,
+      "faults": {
+        "clock_skew": 62,
+        "corrupt_write": 5,
+        "crash": 43,
+        "delay": 4194,
+        "duplication": 254,
+        "failed_fsync": 4,
+        "message_loss": 427,
+        "partition": 22,
+        "reordering": 3195,
+        "restart": 43,
+        "torn_write": 4
+      }
+    }
+  ]
+}
