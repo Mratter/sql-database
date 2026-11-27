@@ -37,7 +37,11 @@ fn render(v: &Value, ty: u8) -> String {
     match (v, ty) {
         (Value::Null, _) => "NULL".into(),
         (Value::Integer(i), b'R') => format!("{i}.000"),
+        (Value::Integer(i), b'I') => (*i as i32).to_string(),
         (Value::Integer(i), _) => i.to_string(),
+        (Value::Real(r), b'R') => format!("{:.3}", r.get()),
+        (Value::Real(r), b'I') => (r.get() as i64 as i32).to_string(),
+        (Value::Real(r), _) => r.get().to_string(),
         (Value::Text(t), b'T') if t.is_empty() => "(empty)".into(),
         (Value::Text(t), b'T') => t
             .bytes()

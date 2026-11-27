@@ -55,6 +55,15 @@ def cases(seed):
     yield f"SELECT COUNT(DISTINCT s),MIN(s),MAX(s) FROM {text_table}"
 
 
+    yield "CREATE TABLE measures (x FLOAT, i INTEGER)"
+    for _ in range(8):
+        rate = rng.randint(-72, 72) / 8
+        yield f"INSERT INTO measures VALUES({rate}, {rng.randint(-6,6)})"
+    yield "SELECT x, i, x+i, x/i, i%x FROM measures ORDER BY x,i"
+    yield "SELECT x BETWEEN i AND i+5, i IN (x, NULL) FROM measures ORDER BY 1,2"
+    yield "SELECT 9007199254740993 > 9007199254740992.0, 3e1 = 30, -.5 < 0"
+
+
 def compare(statements):
     with sqlite3.connect(":memory:") as oracle:
         expected = []
@@ -62,11 +71,11 @@ def compare(statements):
             cursor = oracle.execute(sql)
             expected.append({"rows": [list(row) for row in cursor]} if cursor.description else {"ok": True})
     data = "".join(json.dumps(sql) + "\n" for sql in statements)
-    out = subprocess.run([EXE], input=data, text=True, capture_output=True, check=True)
+    out = subprocess.run([EXE], input=data, encoding="utf-8", capture_output=True, check=True)
     actual = [json.loads(line) for line in out.stdout.splitlines()]
     if len(actual) != len(expected):
         raise RuntimeError("engine returned the wrong number of responses")
-    return next(((i, e, a) for i, (e, a) in enumerate(zip(expected, actual)) if e != a), None)
+    return next(((i, e, a) for i, (e, a) in enumerate(zip(expected, actual)) if json.dumps(e) != json.dumps(a)), None)
 
 
 def minimize(statements):

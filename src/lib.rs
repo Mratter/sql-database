@@ -4,12 +4,8 @@ pub enum Error {
     Sql(String),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Value {
-    Null,
-    Integer(i64),
-    Text(String),
-}
+mod value;
+pub use value::{Real, Value};
 
 pub type Rows = Vec<Vec<Value>>;
 

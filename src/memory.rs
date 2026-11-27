@@ -149,6 +149,7 @@ fn truth(v: &Value) -> Result<Option<bool>, Error> {
     match v {
         Value::Null => Ok(None),
         Value::Integer(i) => Ok(Some(*i != 0)),
+        Value::Real(r) => Ok(Some(r.get() != 0.0)),
         _ => Err(unsupported("text used as a boolean")),
     }
 }
@@ -184,26 +185,48 @@ fn binary(op: &str, l: Value, r: Value) -> Result<Value, Error> {
         _ => None,
     };
     if let Some(b) = cmp {
-        if std::mem::discriminant(&l) != std::mem::discriminant(&r) {
+        if matches!(l, Value::Text(_)) != matches!(r, Value::Text(_)) {
             return Err(unsupported("mixed-type comparison affinity"));
         }
         return Ok(Value::Integer(b as i64));
     }
-    let (Value::Integer(a), Value::Integer(b)) = (l, r) else {
+    if let (Value::Integer(a), Value::Integer(b)) = (&l, &r) {
+        let result = match op {
+            "+" => a.checked_add(*b),
+            "-" => a.checked_sub(*b),
+            "*" => a.checked_mul(*b),
+            "/" | "%" if *b == 0 => return Ok(Value::Null),
+            "/" => a.checked_div(*b),
+            "%" => Some(a.wrapping_rem(*b)),
+            _ => unreachable!(),
+        };
+        if let Some(i) = result {
+            return Ok(Value::Integer(i));
+        }
+    }
+    let (Some(a), Some(b)) = (l.number(), r.number()) else {
         return Err(unsupported("text arithmetic"));
     };
-    let result = match op {
-        "+" => a.checked_add(b),
-        "-" => a.checked_sub(b),
-        "*" => a.checked_mul(b),
-        "/" | "%" if b == 0 => return Ok(Value::Null),
-        "/" => a.checked_div(b),
-        "%" => Some(a.wrapping_rem(b)),
+    Value::real(match op {
+        "+" => a + b,
+        "-" => a - b,
+        "*" => a * b,
+        "/" if b != 0.0 => a / b,
+        "%" => {
+            let as_int = |v: Value| match v {
+                Value::Integer(i) => i,
+                Value::Real(r) => r.get() as i64,
+                _ => unreachable!(),
+            };
+            let divisor = as_int(r);
+            if divisor == 0 {
+                return Ok(Value::Null);
+            }
+            as_int(l).wrapping_rem(divisor) as f64
+        }
+        "/" => return Ok(Value::Null),
         _ => unreachable!(),
-    };
-    result
-        .map(Value::Integer)
-        .ok_or_else(|| unsupported("real-valued overflow result"))
+    })
 }
 
 impl Bound {
@@ -251,6 +274,15 @@ impl Bound {
 fn store(ty: &str, v: Value) -> Result<Value, Error> {
     match (ty, v) {
         ("text" | "varchar", Value::Integer(i)) => Ok(Value::Text(i.to_string())),
+        ("text" | "varchar", Value::Real(_)) => Err(unsupported("real to text affinity")),
+        ("int" | "integer" | "numeric", Value::Real(r)) => {
+            let n = r.get();
+            if n.fract() == 0.0 && (i64::MIN as f64..-(i64::MIN as f64)).contains(&n) {
+                Ok(Value::Integer(n as i64))
+            } else {
+                Ok(Value::Real(r))
+            }
+        }
         ("int" | "integer" | "numeric", Value::Text(s)) => {
             if let Ok(i) = s.trim().parse::<i64>() {
                 Ok(Value::Integer(i))
@@ -260,9 +292,8 @@ fn store(ty: &str, v: Value) -> Result<Value, Error> {
                 Ok(Value::Text(s))
             }
         }
-        ("real" | "float", Value::Integer(_) | Value::Text(_)) => {
-            Err(unsupported("real column affinity"))
-        }
+        ("real" | "float", Value::Integer(i)) => Value::real(i as f64),
+        ("real" | "float", Value::Text(_)) => Err(unsupported("real column affinity")),
         (_, v) => Ok(v),
     }
 }

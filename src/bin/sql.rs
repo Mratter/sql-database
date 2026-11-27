@@ -11,7 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Ok(None) => json!({"ok":true}),
             Ok(Some(result)) => {
                 json!({"rows":result.rows.into_iter().map(|row|row.into_iter().map(|v|match v {
-                Value::Null=>serde_json::Value::Null,Value::Integer(i)=>json!(i),Value::Text(s)=>json!(s),
+                Value::Null=>serde_json::Value::Null,Value::Integer(i)=>json!(i),Value::Real(r)=>json!(r.get()),Value::Text(s)=>json!(s),
             }).collect::<Vec<_>>()).collect::<Vec<_>>()})
             }
             Err(Error::Sql(why)) => json!({"error":why}),

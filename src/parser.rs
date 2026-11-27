@@ -39,17 +39,37 @@ fn lex(sql: &str) -> Result<Vec<Token>, Error> {
             }
             '\'' => Token::Literal(Value::Text(quoted(&mut chars, c)?)),
             '"' => Token::Quoted(quoted(&mut chars, c)?.to_ascii_lowercase()),
-            '0'..='9' => {
+            c if c.is_ascii_digit()
+                || (c == '.' && chars.peek().is_some_and(char::is_ascii_digit)) =>
+            {
                 let mut number = String::from(c);
                 while let Some(d) = chars.next_if(char::is_ascii_digit) {
                     number.push(d);
                 }
-                if chars.peek().is_some_and(|c| matches!(c, '.' | 'e' | 'E')) {
-                    return Err(unsupported("real literal"));
+                if c != '.' && chars.next_if_eq(&'.').is_some() {
+                    number.push('.');
+                    while let Some(d) = chars.next_if(char::is_ascii_digit) {
+                        number.push(d);
+                    }
                 }
-                Token::Literal(Value::Integer(
-                    number.parse().map_err(|_| unsupported("large integer"))?,
-                ))
+                if let Some(e) = chars.next_if(|c| matches!(c, 'e' | 'E')) {
+                    number.push(e);
+                    if let Some(sign) = chars.next_if(|c| matches!(c, '+' | '-')) {
+                        number.push(sign);
+                    }
+                    while let Some(d) = chars.next_if(char::is_ascii_digit) {
+                        number.push(d);
+                    }
+                }
+                Token::Literal(if let Ok(i) = number.parse::<i64>() {
+                    Value::Integer(i)
+                } else {
+                    Value::real(
+                        number
+                            .parse()
+                            .map_err(|_| Error::Sql("invalid number".into()))?,
+                    )?
+                })
             }
             c if c == '_' || c.is_ascii_alphabetic() => {
                 let mut word = String::from(c);
