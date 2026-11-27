@@ -1,0 +1,25 @@
+{
+  "sqlite_version": "3.49.1",
+  "corpus_revision": "ab599cbdd0976a63c5cfc7755588f716a7621f27",
+  "records": [
+    {
+      "file": "evidence/slt_lang_aggfunc.test",
+      "line": 480,
+      "query": "SELECT sum(x) FROM t1",
+      "expected": [],
+      "engine": "query error: integer overflow in SUM",
+      "sqlite": {
+        "error": "integer overflow",
+        "code": "SQLITE_ERROR"
+      }
+    }
+  ],
+  "upstream_reference_adapter": [
+    {
+      "file": "evidence/slt_lang_aggfunc.test",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "0 errors out of 80 tests in E:\\Flagships\\sqldb\\vendor\\corpus\\test\\evidence\\slt_lang_aggfunc.test - 1 skipped."
+    }
+  ]
+}

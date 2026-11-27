@@ -32,129 +32,24 @@
       "total": 14583
     },
     "SQLite-applicable": {
-      "failed": 0,
-      "passed": 5936359,
+      "failed": 1,
+      "passed": 5939878,
       "reasons": [
         {
-          "count": 2,
-          "first": "evidence/slt_lang_aggfunc.test:105",
-          "reason": "SUM of non-integer input"
-        },
-        {
-          "count": 8,
-          "first": "evidence/in1.test:69",
-          "reason": "expected ("
-        },
-        {
           "count": 1,
-          "first": "evidence/in1.test:160",
-          "reason": "expected )"
-        },
-        {
-          "count": 3,
-          "first": "evidence/slt_lang_createtrigger.test:24",
-          "reason": "expected index"
-        },
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_replace.test:37",
-          "reason": "expected into"
-        },
-        {
-          "count": 3232,
-          "first": "index/random/10/slt_good_11.test:56011",
-          "reason": "expected select"
-        },
-        {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:58",
-          "reason": "function group_concat"
-        },
-        {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:43",
-          "reason": "function total"
-        },
-        {
-          "count": 2,
-          "first": "evidence/slt_lang_aggfunc.test:232",
-          "reason": "identifier syntax"
-        },
-        {
-          "count": 8,
-          "first": "select4.test:46368",
-          "reason": "in-memory join intermediate exceeds one million cells"
-        },
-        {
-          "count": 4,
-          "first": "evidence/slt_lang_aggfunc.test:295",
-          "reason": "infix NOT operator"
-        },
-        {
-          "count": 240,
-          "first": "evidence/in1.test:163",
-          "reason": "prior statement left database state unverified"
-        },
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_reindex.test:37",
-          "reason": "statement type"
+          "first": "evidence/slt_lang_aggfunc.test:480",
+          "reason": "query error: integer overflow in SUM"
         }
       ],
-      "skipped": 3520,
+      "skipped": 0,
       "total": 5939879
     }
   },
   "families": {
     "evidence": {
-      "failed": 0,
-      "passed": 209,
+      "failed": 1,
+      "passed": 488,
       "reasons": [
-        {
-          "count": 2,
-          "first": "evidence/slt_lang_aggfunc.test:105",
-          "reason": "SUM of non-integer input"
-        },
-        {
-          "count": 8,
-          "first": "evidence/in1.test:69",
-          "reason": "expected ("
-        },
-        {
-          "count": 1,
-          "first": "evidence/in1.test:160",
-          "reason": "expected )"
-        },
-        {
-          "count": 3,
-          "first": "evidence/slt_lang_createtrigger.test:24",
-          "reason": "expected index"
-        },
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_replace.test:37",
-          "reason": "expected into"
-        },
-        {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:58",
-          "reason": "function group_concat"
-        },
-        {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:43",
-          "reason": "function total"
-        },
-        {
-          "count": 2,
-          "first": "evidence/slt_lang_aggfunc.test:232",
-          "reason": "identifier syntax"
-        },
-        {
-          "count": 4,
-          "first": "evidence/slt_lang_aggfunc.test:295",
-          "reason": "infix NOT operator"
-        },
         {
           "count": 2,
           "first": "evidence/slt_lang_createview.test:72",
@@ -171,28 +66,18 @@
           "reason": "onlyif oracle"
         },
         {
-          "count": 240,
-          "first": "evidence/in1.test:163",
-          "reason": "prior statement left database state unverified"
-        },
-        {
           "count": 1,
-          "first": "evidence/slt_lang_reindex.test:37",
-          "reason": "statement type"
+          "first": "evidence/slt_lang_aggfunc.test:480",
+          "reason": "query error: integer overflow in SUM"
         }
       ],
-      "skipped": 285,
+      "skipped": 5,
       "total": 494
     },
     "index": {
       "failed": 0,
-      "passed": 2058302,
+      "passed": 2058307,
       "reasons": [
-        {
-          "count": 5,
-          "first": "index/random/10/slt_good_11.test:56011",
-          "reason": "expected select"
-        },
         {
           "count": 14580,
           "first": "index/view/10/slt_good_1.test:111",
@@ -204,68 +89,42 @@
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 55960,
+      "skipped": 55955,
       "total": 2114262
     },
     "random": {
       "failed": 0,
-      "passed": 3867150,
+      "passed": 3870377,
       "reasons": [
-        {
-          "count": 3227,
-          "first": "random/aggregates/slt_good_0.test:80",
-          "reason": "expected select"
-        },
         {
           "count": 1424874,
           "first": "random/aggregates/slt_good_0.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 1428101,
+      "skipped": 1424874,
       "total": 5295251
     },
     "select": {
       "failed": 0,
-      "passed": 10698,
-      "reasons": [
-        {
-          "count": 8,
-          "first": "select4.test:46368",
-          "reason": "in-memory join intermediate exceeds one million cells"
-        }
-      ],
-      "skipped": 8,
+      "passed": 10706,
+      "reasons": [],
+      "skipped": 0,
       "total": 10706
     }
   },
   "files": {
     "evidence/in1.test": {
       "failed": 0,
-      "passed": 18,
+      "passed": 214,
       "reasons": [
-        {
-          "count": 8,
-          "first": "evidence/in1.test:69",
-          "reason": "expected ("
-        },
-        {
-          "count": 1,
-          "first": "evidence/in1.test:160",
-          "reason": "expected )"
-        },
         {
           "count": 2,
           "first": "evidence/in1.test:402",
           "reason": "onlyif mysql"
-        },
-        {
-          "count": 187,
-          "first": "evidence/in1.test:163",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 198,
+      "skipped": 2,
       "total": 216
     },
     "evidence/in2.test": {
@@ -282,82 +141,36 @@
       "total": 54
     },
     "evidence/slt_lang_aggfunc.test": {
-      "failed": 0,
-      "passed": 48,
+      "failed": 1,
+      "passed": 79,
       "reasons": [
         {
-          "count": 2,
-          "first": "evidence/slt_lang_aggfunc.test:105",
-          "reason": "SUM of non-integer input"
-        },
-        {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:58",
-          "reason": "function group_concat"
-        },
-        {
-          "count": 9,
-          "first": "evidence/slt_lang_aggfunc.test:43",
-          "reason": "function total"
-        },
-        {
-          "count": 2,
-          "first": "evidence/slt_lang_aggfunc.test:232",
-          "reason": "identifier syntax"
-        },
-        {
-          "count": 4,
-          "first": "evidence/slt_lang_aggfunc.test:295",
-          "reason": "infix NOT operator"
-        },
-        {
-          "count": 6,
-          "first": "evidence/slt_lang_aggfunc.test:473",
-          "reason": "prior statement left database state unverified"
+          "count": 1,
+          "first": "evidence/slt_lang_aggfunc.test:480",
+          "reason": "query error: integer overflow in SUM"
         }
       ],
-      "skipped": 32,
+      "skipped": 0,
       "total": 80
     },
     "evidence/slt_lang_createtrigger.test": {
       "failed": 0,
-      "passed": 5,
-      "reasons": [
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_createtrigger.test:24",
-          "reason": "expected index"
-        },
-        {
-          "count": 20,
-          "first": "evidence/slt_lang_createtrigger.test:28",
-          "reason": "prior statement left database state unverified"
-        }
-      ],
-      "skipped": 21,
+      "passed": 26,
+      "reasons": [],
+      "skipped": 0,
       "total": 26
     },
     "evidence/slt_lang_createview.test": {
       "failed": 0,
-      "passed": 9,
+      "passed": 23,
       "reasons": [
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_createview.test:47",
-          "reason": "expected index"
-        },
         {
           "count": 2,
           "first": "evidence/slt_lang_createview.test:72",
           "reason": "onlyif mssql"
-        },
-        {
-          "count": 13,
-          "first": "evidence/slt_lang_createview.test:51",
-          "reason": "prior statement left database state unverified"
         }
       ],
-      "skipped": 16,
+      "skipped": 2,
       "total": 25
     },
     "evidence/slt_lang_dropindex.test": {
@@ -376,20 +189,9 @@
     },
     "evidence/slt_lang_droptrigger.test": {
       "failed": 0,
-      "passed": 5,
-      "reasons": [
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_droptrigger.test:24",
-          "reason": "expected index"
-        },
-        {
-          "count": 6,
-          "first": "evidence/slt_lang_droptrigger.test:27",
-          "reason": "prior statement left database state unverified"
-        }
-      ],
-      "skipped": 7,
+      "passed": 12,
+      "reasons": [],
+      "skipped": 0,
       "total": 12
     },
     "evidence/slt_lang_dropview.test": {
@@ -401,38 +203,16 @@
     },
     "evidence/slt_lang_reindex.test": {
       "failed": 0,
-      "passed": 5,
-      "reasons": [
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_reindex.test:40",
-          "reason": "prior statement left database state unverified"
-        },
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_reindex.test:37",
-          "reason": "statement type"
-        }
-      ],
-      "skipped": 2,
+      "passed": 7,
+      "reasons": [],
+      "skipped": 0,
       "total": 7
     },
     "evidence/slt_lang_replace.test": {
       "failed": 0,
-      "passed": 6,
-      "reasons": [
-        {
-          "count": 1,
-          "first": "evidence/slt_lang_replace.test:37",
-          "reason": "expected into"
-        },
-        {
-          "count": 7,
-          "first": "evidence/slt_lang_replace.test:41",
-          "reason": "prior statement left database state unverified"
-        }
-      ],
-      "skipped": 8,
+      "passed": 14,
+      "reasons": [],
+      "skipped": 0,
       "total": 14
     },
     "evidence/slt_lang_update.test": {
@@ -1687,20 +1467,15 @@
     },
     "index/random/10/slt_good_11.test": {
       "failed": 0,
-      "passed": 10026,
+      "passed": 10031,
       "reasons": [
-        {
-          "count": 5,
-          "first": "index/random/10/slt_good_11.test:56011",
-          "reason": "expected select"
-        },
         {
           "count": 2220,
           "first": "index/random/10/slt_good_11.test:241",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 2225,
+      "skipped": 2220,
       "total": 12251
     },
     "index/random/10/slt_good_12.test": {
@@ -2181,2342 +1956,1692 @@
     },
     "random/aggregates/slt_good_0.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_0.test:80",
-          "reason": "expected select"
-        },
         {
           "count": 3910,
           "first": "random/aggregates/slt_good_0.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3939,
+      "skipped": 3910,
       "total": 13922
     },
     "random/aggregates/slt_good_1.test": {
       "failed": 0,
-      "passed": 9977,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 35,
-          "first": "random/aggregates/slt_good_1.test:1002",
-          "reason": "expected select"
-        },
         {
           "count": 4116,
           "first": "random/aggregates/slt_good_1.test:51",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4151,
+      "skipped": 4116,
       "total": 14128
     },
     "random/aggregates/slt_good_10.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_10.test:665",
-          "reason": "expected select"
-        },
         {
           "count": 4055,
           "first": "random/aggregates/slt_good_10.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4077,
+      "skipped": 4055,
       "total": 14067
     },
     "random/aggregates/slt_good_100.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_100.test:12307",
-          "reason": "expected select"
-        },
         {
           "count": 3939,
           "first": "random/aggregates/slt_good_100.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3963,
+      "skipped": 3939,
       "total": 13951
     },
     "random/aggregates/slt_good_101.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_101.test:5731",
-          "reason": "expected select"
-        },
         {
           "count": 3956,
           "first": "random/aggregates/slt_good_101.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3981,
+      "skipped": 3956,
       "total": 13968
     },
     "random/aggregates/slt_good_102.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_102.test:1687",
-          "reason": "expected select"
-        },
         {
           "count": 3870,
           "first": "random/aggregates/slt_good_102.test:92",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3891,
+      "skipped": 3870,
       "total": 13882
     },
     "random/aggregates/slt_good_103.test": {
       "failed": 0,
-      "passed": 9977,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 35,
-          "first": "random/aggregates/slt_good_103.test:9282",
-          "reason": "expected select"
-        },
         {
           "count": 3911,
           "first": "random/aggregates/slt_good_103.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3946,
+      "skipped": 3911,
       "total": 13923
     },
     "random/aggregates/slt_good_104.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_104.test:10863",
-          "reason": "expected select"
-        },
         {
           "count": 3926,
           "first": "random/aggregates/slt_good_104.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3950,
+      "skipped": 3926,
       "total": 13938
     },
     "random/aggregates/slt_good_105.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_105.test:1154",
-          "reason": "expected select"
-        },
         {
           "count": 4030,
           "first": "random/aggregates/slt_good_105.test:52",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4059,
+      "skipped": 4030,
       "total": 14042
     },
     "random/aggregates/slt_good_106.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_106.test:2435",
-          "reason": "expected select"
-        },
         {
           "count": 3959,
           "first": "random/aggregates/slt_good_106.test:44",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3988,
+      "skipped": 3959,
       "total": 13971
     },
     "random/aggregates/slt_good_107.test": {
       "failed": 0,
-      "passed": 9992,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 20,
-          "first": "random/aggregates/slt_good_107.test:930",
-          "reason": "expected select"
-        },
         {
           "count": 4048,
           "first": "random/aggregates/slt_good_107.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4068,
+      "skipped": 4048,
       "total": 14060
     },
     "random/aggregates/slt_good_108.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_108.test:1520",
-          "reason": "expected select"
-        },
         {
           "count": 3940,
           "first": "random/aggregates/slt_good_108.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3968,
+      "skipped": 3940,
       "total": 13952
     },
     "random/aggregates/slt_good_109.test": {
       "failed": 0,
-      "passed": 9980,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 32,
-          "first": "random/aggregates/slt_good_109.test:442",
-          "reason": "expected select"
-        },
         {
           "count": 3982,
           "first": "random/aggregates/slt_good_109.test:54",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4014,
+      "skipped": 3982,
       "total": 13994
     },
     "random/aggregates/slt_good_11.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_11.test:4509",
-          "reason": "expected select"
-        },
         {
           "count": 3934,
           "first": "random/aggregates/slt_good_11.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3961,
+      "skipped": 3934,
       "total": 13946
     },
     "random/aggregates/slt_good_110.test": {
       "failed": 0,
-      "passed": 9993,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 19,
-          "first": "random/aggregates/slt_good_110.test:1006",
-          "reason": "expected select"
-        },
         {
           "count": 3939,
           "first": "random/aggregates/slt_good_110.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3958,
+      "skipped": 3939,
       "total": 13951
     },
     "random/aggregates/slt_good_111.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_111.test:1307",
-          "reason": "expected select"
-        },
         {
           "count": 3934,
           "first": "random/aggregates/slt_good_111.test:54",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3956,
+      "skipped": 3934,
       "total": 13946
     },
     "random/aggregates/slt_good_112.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_112.test:447",
-          "reason": "expected select"
-        },
         {
           "count": 3945,
           "first": "random/aggregates/slt_good_112.test:58",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3970,
+      "skipped": 3945,
       "total": 13957
     },
     "random/aggregates/slt_good_113.test": {
       "failed": 0,
-      "passed": 9978,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 34,
-          "first": "random/aggregates/slt_good_113.test:1183",
-          "reason": "expected select"
-        },
         {
           "count": 3961,
           "first": "random/aggregates/slt_good_113.test:51",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3995,
+      "skipped": 3961,
       "total": 13973
     },
     "random/aggregates/slt_good_114.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_114.test:2055",
-          "reason": "expected select"
-        },
         {
           "count": 3988,
           "first": "random/aggregates/slt_good_114.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4019,
+      "skipped": 3988,
       "total": 14000
     },
     "random/aggregates/slt_good_115.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_115.test:5294",
-          "reason": "expected select"
-        },
         {
           "count": 3972,
           "first": "random/aggregates/slt_good_115.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3993,
+      "skipped": 3972,
       "total": 13984
     },
     "random/aggregates/slt_good_116.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_116.test:1042",
-          "reason": "expected select"
-        },
         {
           "count": 4012,
           "first": "random/aggregates/slt_good_116.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4037,
+      "skipped": 4012,
       "total": 14024
     },
     "random/aggregates/slt_good_117.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_117.test:4252",
-          "reason": "expected select"
-        },
         {
           "count": 4063,
           "first": "random/aggregates/slt_good_117.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4091,
+      "skipped": 4063,
       "total": 14075
     },
     "random/aggregates/slt_good_118.test": {
       "failed": 0,
-      "passed": 9982,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 30,
-          "first": "random/aggregates/slt_good_118.test:916",
-          "reason": "expected select"
-        },
         {
           "count": 4028,
           "first": "random/aggregates/slt_good_118.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4058,
+      "skipped": 4028,
       "total": 14040
     },
     "random/aggregates/slt_good_119.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_119.test:66",
-          "reason": "expected select"
-        },
         {
           "count": 3917,
           "first": "random/aggregates/slt_good_119.test:54",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3945,
+      "skipped": 3917,
       "total": 13929
     },
     "random/aggregates/slt_good_12.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_12.test:2780",
-          "reason": "expected select"
-        },
         {
           "count": 3985,
           "first": "random/aggregates/slt_good_12.test:53",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4008,
+      "skipped": 3985,
       "total": 13997
     },
     "random/aggregates/slt_good_120.test": {
       "failed": 0,
-      "passed": 9982,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 30,
-          "first": "random/aggregates/slt_good_120.test:2136",
-          "reason": "expected select"
-        },
         {
           "count": 3931,
           "first": "random/aggregates/slt_good_120.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3961,
+      "skipped": 3931,
       "total": 13943
     },
     "random/aggregates/slt_good_121.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_121.test:1697",
-          "reason": "expected select"
-        },
         {
           "count": 3915,
           "first": "random/aggregates/slt_good_121.test:88",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3936,
+      "skipped": 3915,
       "total": 13927
     },
     "random/aggregates/slt_good_122.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_122.test:2083",
-          "reason": "expected select"
-        },
         {
           "count": 3980,
           "first": "random/aggregates/slt_good_122.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4007,
+      "skipped": 3980,
       "total": 13992
     },
     "random/aggregates/slt_good_123.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_123.test:790",
-          "reason": "expected select"
-        },
         {
           "count": 4091,
           "first": "random/aggregates/slt_good_123.test:85",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4114,
+      "skipped": 4091,
       "total": 14103
     },
     "random/aggregates/slt_good_124.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_124.test:6989",
-          "reason": "expected select"
-        },
         {
           "count": 3934,
           "first": "random/aggregates/slt_good_124.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3961,
+      "skipped": 3934,
       "total": 13946
     },
     "random/aggregates/slt_good_125.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_125.test:1820",
-          "reason": "expected select"
-        },
         {
           "count": 3981,
           "first": "random/aggregates/slt_good_125.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4012,
+      "skipped": 3981,
       "total": 13993
     },
     "random/aggregates/slt_good_126.test": {
       "failed": 0,
-      "passed": 9979,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 33,
-          "first": "random/aggregates/slt_good_126.test:6441",
-          "reason": "expected select"
-        },
         {
           "count": 3921,
           "first": "random/aggregates/slt_good_126.test:47",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3954,
+      "skipped": 3921,
       "total": 13933
     },
     "random/aggregates/slt_good_127.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_127.test:425",
-          "reason": "expected select"
-        },
         {
           "count": 3994,
           "first": "random/aggregates/slt_good_127.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4018,
+      "skipped": 3994,
       "total": 14006
     },
     "random/aggregates/slt_good_128.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_128.test:1672",
-          "reason": "expected select"
-        },
         {
           "count": 3928,
           "first": "random/aggregates/slt_good_128.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3955,
+      "skipped": 3928,
       "total": 13940
     },
     "random/aggregates/slt_good_129.test": {
       "failed": 0,
-      "passed": 800,
+      "passed": 802,
       "reasons": [
-        {
-          "count": 2,
-          "first": "random/aggregates/slt_good_129.test:5403",
-          "reason": "expected select"
-        },
         {
           "count": 344,
           "first": "random/aggregates/slt_good_129.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 346,
+      "skipped": 344,
       "total": 1146
     },
     "random/aggregates/slt_good_13.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_13.test:3177",
-          "reason": "expected select"
-        },
         {
           "count": 4036,
           "first": "random/aggregates/slt_good_13.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4065,
+      "skipped": 4036,
       "total": 14048
     },
     "random/aggregates/slt_good_14.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_14.test:2814",
-          "reason": "expected select"
-        },
         {
           "count": 3921,
           "first": "random/aggregates/slt_good_14.test:52",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3946,
+      "skipped": 3921,
       "total": 13933
     },
     "random/aggregates/slt_good_15.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_15.test:5897",
-          "reason": "expected select"
-        },
         {
           "count": 3853,
           "first": "random/aggregates/slt_good_15.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3880,
+      "skipped": 3853,
       "total": 13865
     },
     "random/aggregates/slt_good_16.test": {
       "failed": 0,
-      "passed": 9993,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 19,
-          "first": "random/aggregates/slt_good_16.test:1482",
-          "reason": "expected select"
-        },
         {
           "count": 3943,
           "first": "random/aggregates/slt_good_16.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3962,
+      "skipped": 3943,
       "total": 13955
     },
     "random/aggregates/slt_good_17.test": {
       "failed": 0,
-      "passed": 9975,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 37,
-          "first": "random/aggregates/slt_good_17.test:625",
-          "reason": "expected select"
-        },
         {
           "count": 3922,
           "first": "random/aggregates/slt_good_17.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3959,
+      "skipped": 3922,
       "total": 13934
     },
     "random/aggregates/slt_good_18.test": {
       "failed": 0,
-      "passed": 9995,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 17,
-          "first": "random/aggregates/slt_good_18.test:6822",
-          "reason": "expected select"
-        },
         {
           "count": 3941,
           "first": "random/aggregates/slt_good_18.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3958,
+      "skipped": 3941,
       "total": 13953
     },
     "random/aggregates/slt_good_19.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_19.test:927",
-          "reason": "expected select"
-        },
         {
           "count": 3924,
           "first": "random/aggregates/slt_good_19.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3948,
+      "skipped": 3924,
       "total": 13936
     },
     "random/aggregates/slt_good_2.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_2.test:5023",
-          "reason": "expected select"
-        },
         {
           "count": 4038,
           "first": "random/aggregates/slt_good_2.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4062,
+      "skipped": 4038,
       "total": 14050
     },
     "random/aggregates/slt_good_20.test": {
       "failed": 0,
-      "passed": 9982,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 30,
-          "first": "random/aggregates/slt_good_20.test:1995",
-          "reason": "expected select"
-        },
         {
           "count": 3943,
           "first": "random/aggregates/slt_good_20.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3973,
+      "skipped": 3943,
       "total": 13955
     },
     "random/aggregates/slt_good_21.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_21.test:17551",
-          "reason": "expected select"
-        },
         {
           "count": 3917,
           "first": "random/aggregates/slt_good_21.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3940,
+      "skipped": 3917,
       "total": 13929
     },
     "random/aggregates/slt_good_22.test": {
       "failed": 0,
-      "passed": 9980,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 32,
-          "first": "random/aggregates/slt_good_22.test:4329",
-          "reason": "expected select"
-        },
         {
           "count": 3965,
           "first": "random/aggregates/slt_good_22.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3997,
+      "skipped": 3965,
       "total": 13977
     },
     "random/aggregates/slt_good_23.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_23.test:8602",
-          "reason": "expected select"
-        },
         {
           "count": 3988,
           "first": "random/aggregates/slt_good_23.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4012,
+      "skipped": 3988,
       "total": 14000
     },
     "random/aggregates/slt_good_24.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_24.test:3483",
-          "reason": "expected select"
-        },
         {
           "count": 4026,
           "first": "random/aggregates/slt_good_24.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4053,
+      "skipped": 4026,
       "total": 14038
     },
     "random/aggregates/slt_good_25.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_25.test:1429",
-          "reason": "expected select"
-        },
         {
           "count": 4161,
           "first": "random/aggregates/slt_good_25.test:56",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4186,
+      "skipped": 4161,
       "total": 14173
     },
     "random/aggregates/slt_good_26.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_26.test:2522",
-          "reason": "expected select"
-        },
         {
           "count": 3955,
           "first": "random/aggregates/slt_good_26.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3980,
+      "skipped": 3955,
       "total": 13967
     },
     "random/aggregates/slt_good_27.test": {
       "failed": 0,
-      "passed": 9978,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 34,
-          "first": "random/aggregates/slt_good_27.test:12271",
-          "reason": "expected select"
-        },
         {
           "count": 3966,
           "first": "random/aggregates/slt_good_27.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4000,
+      "skipped": 3966,
       "total": 13978
     },
     "random/aggregates/slt_good_28.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_28.test:889",
-          "reason": "expected select"
-        },
         {
           "count": 3994,
           "first": "random/aggregates/slt_good_28.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4015,
+      "skipped": 3994,
       "total": 14006
     },
     "random/aggregates/slt_good_29.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_29.test:1787",
-          "reason": "expected select"
-        },
         {
           "count": 4011,
           "first": "random/aggregates/slt_good_29.test:44",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4036,
+      "skipped": 4011,
       "total": 14023
     },
     "random/aggregates/slt_good_3.test": {
       "failed": 0,
-      "passed": 9997,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 15,
-          "first": "random/aggregates/slt_good_3.test:4573",
-          "reason": "expected select"
-        },
         {
           "count": 3897,
           "first": "random/aggregates/slt_good_3.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3912,
+      "skipped": 3897,
       "total": 13909
     },
     "random/aggregates/slt_good_30.test": {
       "failed": 0,
-      "passed": 9992,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 20,
-          "first": "random/aggregates/slt_good_30.test:2987",
-          "reason": "expected select"
-        },
         {
           "count": 4078,
           "first": "random/aggregates/slt_good_30.test:45",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4098,
+      "skipped": 4078,
       "total": 14090
     },
     "random/aggregates/slt_good_31.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_31.test:3347",
-          "reason": "expected select"
-        },
         {
           "count": 4049,
           "first": "random/aggregates/slt_good_31.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4071,
+      "skipped": 4049,
       "total": 14061
     },
     "random/aggregates/slt_good_32.test": {
       "failed": 0,
-      "passed": 9995,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 17,
-          "first": "random/aggregates/slt_good_32.test:7708",
-          "reason": "expected select"
-        },
         {
           "count": 3993,
           "first": "random/aggregates/slt_good_32.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4010,
+      "skipped": 3993,
       "total": 14005
     },
     "random/aggregates/slt_good_33.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_33.test:1307",
-          "reason": "expected select"
-        },
         {
           "count": 4069,
           "first": "random/aggregates/slt_good_33.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4097,
+      "skipped": 4069,
       "total": 14081
     },
     "random/aggregates/slt_good_34.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_34.test:21960",
-          "reason": "expected select"
-        },
         {
           "count": 3899,
           "first": "random/aggregates/slt_good_34.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3923,
+      "skipped": 3899,
       "total": 13911
     },
     "random/aggregates/slt_good_35.test": {
       "failed": 0,
-      "passed": 9986,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 26,
-          "first": "random/aggregates/slt_good_35.test:4291",
-          "reason": "expected select"
-        },
         {
           "count": 4019,
           "first": "random/aggregates/slt_good_35.test:57",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4045,
+      "skipped": 4019,
       "total": 14031
     },
     "random/aggregates/slt_good_36.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_36.test:7352",
-          "reason": "expected select"
-        },
         {
           "count": 3898,
           "first": "random/aggregates/slt_good_36.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3923,
+      "skipped": 3898,
       "total": 13910
     },
     "random/aggregates/slt_good_37.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_37.test:563",
-          "reason": "expected select"
-        },
         {
           "count": 3957,
           "first": "random/aggregates/slt_good_37.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3988,
+      "skipped": 3957,
       "total": 13969
     },
     "random/aggregates/slt_good_38.test": {
       "failed": 0,
-      "passed": 9977,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 35,
-          "first": "random/aggregates/slt_good_38.test:1504",
-          "reason": "expected select"
-        },
         {
           "count": 4000,
           "first": "random/aggregates/slt_good_38.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4035,
+      "skipped": 4000,
       "total": 14012
     },
     "random/aggregates/slt_good_39.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_39.test:2285",
-          "reason": "expected select"
-        },
         {
           "count": 3903,
           "first": "random/aggregates/slt_good_39.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3928,
+      "skipped": 3903,
       "total": 13915
     },
     "random/aggregates/slt_good_4.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_4.test:6506",
-          "reason": "expected select"
-        },
         {
           "count": 3913,
           "first": "random/aggregates/slt_good_4.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3935,
+      "skipped": 3913,
       "total": 13925
     },
     "random/aggregates/slt_good_40.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_40.test:6581",
-          "reason": "expected select"
-        },
         {
           "count": 4000,
           "first": "random/aggregates/slt_good_40.test:54",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4024,
+      "skipped": 4000,
       "total": 14012
     },
     "random/aggregates/slt_good_41.test": {
       "failed": 0,
-      "passed": 9982,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 30,
-          "first": "random/aggregates/slt_good_41.test:241",
-          "reason": "expected select"
-        },
         {
           "count": 3881,
           "first": "random/aggregates/slt_good_41.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3911,
+      "skipped": 3881,
       "total": 13893
     },
     "random/aggregates/slt_good_42.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_42.test:1922",
-          "reason": "expected select"
-        },
         {
           "count": 3951,
           "first": "random/aggregates/slt_good_42.test:61",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3980,
+      "skipped": 3951,
       "total": 13963
     },
     "random/aggregates/slt_good_43.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_43.test:2284",
-          "reason": "expected select"
-        },
         {
           "count": 3870,
           "first": "random/aggregates/slt_good_43.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3898,
+      "skipped": 3870,
       "total": 13882
     },
     "random/aggregates/slt_good_44.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_44.test:9559",
-          "reason": "expected select"
-        },
         {
           "count": 3880,
           "first": "random/aggregates/slt_good_44.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3904,
+      "skipped": 3880,
       "total": 13892
     },
     "random/aggregates/slt_good_45.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_45.test:933",
-          "reason": "expected select"
-        },
         {
           "count": 3958,
           "first": "random/aggregates/slt_good_45.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3986,
+      "skipped": 3958,
       "total": 13970
     },
     "random/aggregates/slt_good_46.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_46.test:3391",
-          "reason": "expected select"
-        },
         {
           "count": 3963,
           "first": "random/aggregates/slt_good_46.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3987,
+      "skipped": 3963,
       "total": 13975
     },
     "random/aggregates/slt_good_47.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_47.test:837",
-          "reason": "expected select"
-        },
         {
           "count": 3902,
           "first": "random/aggregates/slt_good_47.test:64",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3929,
+      "skipped": 3902,
       "total": 13914
     },
     "random/aggregates/slt_good_48.test": {
       "failed": 0,
-      "passed": 9994,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 18,
-          "first": "random/aggregates/slt_good_48.test:4071",
-          "reason": "expected select"
-        },
         {
           "count": 3891,
           "first": "random/aggregates/slt_good_48.test:72",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3909,
+      "skipped": 3891,
       "total": 13903
     },
     "random/aggregates/slt_good_49.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_49.test:1549",
-          "reason": "expected select"
-        },
         {
           "count": 3894,
           "first": "random/aggregates/slt_good_49.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3922,
+      "skipped": 3894,
       "total": 13906
     },
     "random/aggregates/slt_good_5.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_5.test:2184",
-          "reason": "expected select"
-        },
         {
           "count": 3941,
           "first": "random/aggregates/slt_good_5.test:61",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3963,
+      "skipped": 3941,
       "total": 13953
     },
     "random/aggregates/slt_good_50.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_50.test:1601",
-          "reason": "expected select"
-        },
         {
           "count": 3860,
           "first": "random/aggregates/slt_good_50.test:74",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3891,
+      "skipped": 3860,
       "total": 13872
     },
     "random/aggregates/slt_good_51.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_51.test:12541",
-          "reason": "expected select"
-        },
         {
           "count": 3940,
           "first": "random/aggregates/slt_good_51.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3965,
+      "skipped": 3940,
       "total": 13952
     },
     "random/aggregates/slt_good_52.test": {
       "failed": 0,
-      "passed": 9995,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 17,
-          "first": "random/aggregates/slt_good_52.test:8060",
-          "reason": "expected select"
-        },
         {
           "count": 3941,
           "first": "random/aggregates/slt_good_52.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3958,
+      "skipped": 3941,
       "total": 13953
     },
     "random/aggregates/slt_good_53.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_53.test:422",
-          "reason": "expected select"
-        },
         {
           "count": 3884,
           "first": "random/aggregates/slt_good_53.test:65",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3915,
+      "skipped": 3884,
       "total": 13896
     },
     "random/aggregates/slt_good_54.test": {
       "failed": 0,
-      "passed": 9996,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 16,
-          "first": "random/aggregates/slt_good_54.test:490",
-          "reason": "expected select"
-        },
         {
           "count": 3856,
           "first": "random/aggregates/slt_good_54.test:57",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3872,
+      "skipped": 3856,
       "total": 13868
     },
     "random/aggregates/slt_good_55.test": {
       "failed": 0,
-      "passed": 9998,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 14,
-          "first": "random/aggregates/slt_good_55.test:1484",
-          "reason": "expected select"
-        },
         {
           "count": 3873,
           "first": "random/aggregates/slt_good_55.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3887,
+      "skipped": 3873,
       "total": 13885
     },
     "random/aggregates/slt_good_56.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_56.test:61",
-          "reason": "expected select"
-        },
         {
           "count": 3925,
           "first": "random/aggregates/slt_good_56.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3950,
+      "skipped": 3925,
       "total": 13937
     },
     "random/aggregates/slt_good_57.test": {
       "failed": 0,
-      "passed": 9994,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 18,
-          "first": "random/aggregates/slt_good_57.test:1363",
-          "reason": "expected select"
-        },
         {
           "count": 3996,
           "first": "random/aggregates/slt_good_57.test:44",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4014,
+      "skipped": 3996,
       "total": 14008
     },
     "random/aggregates/slt_good_58.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_58.test:1371",
-          "reason": "expected select"
-        },
         {
           "count": 3878,
           "first": "random/aggregates/slt_good_58.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3907,
+      "skipped": 3878,
       "total": 13890
     },
     "random/aggregates/slt_good_59.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_59.test:586",
-          "reason": "expected select"
-        },
         {
           "count": 3963,
           "first": "random/aggregates/slt_good_59.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3986,
+      "skipped": 3963,
       "total": 13975
     },
     "random/aggregates/slt_good_6.test": {
       "failed": 0,
-      "passed": 9980,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 32,
-          "first": "random/aggregates/slt_good_6.test:750",
-          "reason": "expected select"
-        },
         {
           "count": 3937,
           "first": "random/aggregates/slt_good_6.test:67",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3969,
+      "skipped": 3937,
       "total": 13949
     },
     "random/aggregates/slt_good_60.test": {
       "failed": 0,
-      "passed": 9994,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 18,
-          "first": "random/aggregates/slt_good_60.test:12201",
-          "reason": "expected select"
-        },
         {
           "count": 3971,
           "first": "random/aggregates/slt_good_60.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3989,
+      "skipped": 3971,
       "total": 13983
     },
     "random/aggregates/slt_good_61.test": {
       "failed": 0,
-      "passed": 9986,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 26,
-          "first": "random/aggregates/slt_good_61.test:9137",
-          "reason": "expected select"
-        },
         {
           "count": 3940,
           "first": "random/aggregates/slt_good_61.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3966,
+      "skipped": 3940,
       "total": 13952
     },
     "random/aggregates/slt_good_62.test": {
       "failed": 0,
-      "passed": 9979,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 33,
-          "first": "random/aggregates/slt_good_62.test:3063",
-          "reason": "expected select"
-        },
         {
           "count": 3897,
           "first": "random/aggregates/slt_good_62.test:74",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3930,
+      "skipped": 3897,
       "total": 13909
     },
     "random/aggregates/slt_good_63.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_63.test:6610",
-          "reason": "expected select"
-        },
         {
           "count": 4010,
           "first": "random/aggregates/slt_good_63.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4041,
+      "skipped": 4010,
       "total": 14022
     },
     "random/aggregates/slt_good_64.test": {
       "failed": 0,
-      "passed": 9986,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 26,
-          "first": "random/aggregates/slt_good_64.test:5379",
-          "reason": "expected select"
-        },
         {
           "count": 3905,
           "first": "random/aggregates/slt_good_64.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3931,
+      "skipped": 3905,
       "total": 13917
     },
     "random/aggregates/slt_good_65.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_65.test:8608",
-          "reason": "expected select"
-        },
         {
           "count": 3969,
           "first": "random/aggregates/slt_good_65.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3990,
+      "skipped": 3969,
       "total": 13981
     },
     "random/aggregates/slt_good_66.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_66.test:2487",
-          "reason": "expected select"
-        },
         {
           "count": 3908,
           "first": "random/aggregates/slt_good_66.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3932,
+      "skipped": 3908,
       "total": 13920
     },
     "random/aggregates/slt_good_67.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_67.test:580",
-          "reason": "expected select"
-        },
         {
           "count": 3967,
           "first": "random/aggregates/slt_good_67.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3990,
+      "skipped": 3967,
       "total": 13979
     },
     "random/aggregates/slt_good_68.test": {
       "failed": 0,
-      "passed": 10000,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 12,
-          "first": "random/aggregates/slt_good_68.test:1413",
-          "reason": "expected select"
-        },
         {
           "count": 4017,
           "first": "random/aggregates/slt_good_68.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4029,
+      "skipped": 4017,
       "total": 14029
     },
     "random/aggregates/slt_good_69.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_69.test:1877",
-          "reason": "expected select"
-        },
         {
           "count": 3957,
           "first": "random/aggregates/slt_good_69.test:54",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3986,
+      "skipped": 3957,
       "total": 13969
     },
     "random/aggregates/slt_good_7.test": {
       "failed": 0,
-      "passed": 9995,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 17,
-          "first": "random/aggregates/slt_good_7.test:4867",
-          "reason": "expected select"
-        },
         {
           "count": 3878,
           "first": "random/aggregates/slt_good_7.test:62",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3895,
+      "skipped": 3878,
       "total": 13890
     },
     "random/aggregates/slt_good_70.test": {
       "failed": 0,
-      "passed": 9986,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 26,
-          "first": "random/aggregates/slt_good_70.test:4503",
-          "reason": "expected select"
-        },
         {
           "count": 3884,
           "first": "random/aggregates/slt_good_70.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3910,
+      "skipped": 3884,
       "total": 13896
     },
     "random/aggregates/slt_good_71.test": {
       "failed": 0,
-      "passed": 9996,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 16,
-          "first": "random/aggregates/slt_good_71.test:1001",
-          "reason": "expected select"
-        },
         {
           "count": 3979,
           "first": "random/aggregates/slt_good_71.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3995,
+      "skipped": 3979,
       "total": 13991
     },
     "random/aggregates/slt_good_72.test": {
       "failed": 0,
-      "passed": 9981,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 31,
-          "first": "random/aggregates/slt_good_72.test:6812",
-          "reason": "expected select"
-        },
         {
           "count": 3960,
           "first": "random/aggregates/slt_good_72.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3991,
+      "skipped": 3960,
       "total": 13972
     },
     "random/aggregates/slt_good_73.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_73.test:2096",
-          "reason": "expected select"
-        },
         {
           "count": 4008,
           "first": "random/aggregates/slt_good_73.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4032,
+      "skipped": 4008,
       "total": 14020
     },
     "random/aggregates/slt_good_74.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_74.test:1843",
-          "reason": "expected select"
-        },
         {
           "count": 4018,
           "first": "random/aggregates/slt_good_74.test:47",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4043,
+      "skipped": 4018,
       "total": 14030
     },
     "random/aggregates/slt_good_75.test": {
       "failed": 0,
-      "passed": 9988,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 24,
-          "first": "random/aggregates/slt_good_75.test:1189",
-          "reason": "expected select"
-        },
         {
           "count": 4099,
           "first": "random/aggregates/slt_good_75.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4123,
+      "skipped": 4099,
       "total": 14111
     },
     "random/aggregates/slt_good_76.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_76.test:3958",
-          "reason": "expected select"
-        },
         {
           "count": 3968,
           "first": "random/aggregates/slt_good_76.test:73",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3995,
+      "skipped": 3968,
       "total": 13980
     },
     "random/aggregates/slt_good_77.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_77.test:4638",
-          "reason": "expected select"
-        },
         {
           "count": 3968,
           "first": "random/aggregates/slt_good_77.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3991,
+      "skipped": 3968,
       "total": 13980
     },
     "random/aggregates/slt_good_78.test": {
       "failed": 0,
-      "passed": 9992,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 20,
-          "first": "random/aggregates/slt_good_78.test:1503",
-          "reason": "expected select"
-        },
         {
           "count": 4022,
           "first": "random/aggregates/slt_good_78.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4042,
+      "skipped": 4022,
       "total": 14034
     },
     "random/aggregates/slt_good_79.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_79.test:137",
-          "reason": "expected select"
-        },
         {
           "count": 3948,
           "first": "random/aggregates/slt_good_79.test:65",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3976,
+      "skipped": 3948,
       "total": 13960
     },
     "random/aggregates/slt_good_8.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_8.test:3919",
-          "reason": "expected select"
-        },
         {
           "count": 3896,
           "first": "random/aggregates/slt_good_8.test:43",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3917,
+      "skipped": 3896,
       "total": 13908
     },
     "random/aggregates/slt_good_80.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_80.test:2558",
-          "reason": "expected select"
-        },
         {
           "count": 4006,
           "first": "random/aggregates/slt_good_80.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4027,
+      "skipped": 4006,
       "total": 14018
     },
     "random/aggregates/slt_good_81.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_81.test:6276",
-          "reason": "expected select"
-        },
         {
           "count": 3927,
           "first": "random/aggregates/slt_good_81.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3955,
+      "skipped": 3927,
       "total": 13939
     },
     "random/aggregates/slt_good_82.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_82.test:8520",
-          "reason": "expected select"
-        },
         {
           "count": 3940,
           "first": "random/aggregates/slt_good_82.test:55",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3961,
+      "skipped": 3940,
       "total": 13952
     },
     "random/aggregates/slt_good_83.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_83.test:5835",
-          "reason": "expected select"
-        },
         {
           "count": 3924,
           "first": "random/aggregates/slt_good_83.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3946,
+      "skipped": 3924,
       "total": 13936
     },
     "random/aggregates/slt_good_84.test": {
       "failed": 0,
-      "passed": 9996,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 16,
-          "first": "random/aggregates/slt_good_84.test:65",
-          "reason": "expected select"
-        },
         {
           "count": 3893,
           "first": "random/aggregates/slt_good_84.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3909,
+      "skipped": 3893,
       "total": 13905
     },
     "random/aggregates/slt_good_85.test": {
       "failed": 0,
-      "passed": 9993,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 19,
-          "first": "random/aggregates/slt_good_85.test:3688",
-          "reason": "expected select"
-        },
         {
           "count": 3902,
           "first": "random/aggregates/slt_good_85.test:56",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3921,
+      "skipped": 3902,
       "total": 13914
     },
     "random/aggregates/slt_good_86.test": {
       "failed": 0,
-      "passed": 9985,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 27,
-          "first": "random/aggregates/slt_good_86.test:281",
-          "reason": "expected select"
-        },
         {
           "count": 3893,
           "first": "random/aggregates/slt_good_86.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3920,
+      "skipped": 3893,
       "total": 13905
     },
     "random/aggregates/slt_good_87.test": {
       "failed": 0,
-      "passed": 9986,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 26,
-          "first": "random/aggregates/slt_good_87.test:690",
-          "reason": "expected select"
-        },
         {
           "count": 3945,
           "first": "random/aggregates/slt_good_87.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3971,
+      "skipped": 3945,
       "total": 13957
     },
     "random/aggregates/slt_good_88.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_88.test:3220",
-          "reason": "expected select"
-        },
         {
           "count": 3918,
           "first": "random/aggregates/slt_good_88.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3940,
+      "skipped": 3918,
       "total": 13930
     },
     "random/aggregates/slt_good_89.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_89.test:650",
-          "reason": "expected select"
-        },
         {
           "count": 4016,
           "first": "random/aggregates/slt_good_89.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4045,
+      "skipped": 4016,
       "total": 14028
     },
     "random/aggregates/slt_good_9.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_9.test:1809",
-          "reason": "expected select"
-        },
         {
           "count": 3828,
           "first": "random/aggregates/slt_good_9.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3856,
+      "skipped": 3828,
       "total": 13840
     },
     "random/aggregates/slt_good_90.test": {
       "failed": 0,
-      "passed": 9995,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 17,
-          "first": "random/aggregates/slt_good_90.test:5103",
-          "reason": "expected select"
-        },
         {
           "count": 3941,
           "first": "random/aggregates/slt_good_90.test:70",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3958,
+      "skipped": 3941,
       "total": 13953
     },
     "random/aggregates/slt_good_91.test": {
       "failed": 0,
-      "passed": 9987,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 25,
-          "first": "random/aggregates/slt_good_91.test:9274",
-          "reason": "expected select"
-        },
         {
           "count": 3909,
           "first": "random/aggregates/slt_good_91.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3934,
+      "skipped": 3909,
       "total": 13921
     },
     "random/aggregates/slt_good_92.test": {
       "failed": 0,
-      "passed": 9982,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 30,
-          "first": "random/aggregates/slt_good_92.test:1628",
-          "reason": "expected select"
-        },
         {
           "count": 3881,
           "first": "random/aggregates/slt_good_92.test:54",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3911,
+      "skipped": 3881,
       "total": 13893
     },
     "random/aggregates/slt_good_93.test": {
       "failed": 0,
-      "passed": 9990,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 22,
-          "first": "random/aggregates/slt_good_93.test:1449",
-          "reason": "expected select"
-        },
         {
           "count": 3856,
           "first": "random/aggregates/slt_good_93.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3878,
+      "skipped": 3856,
       "total": 13868
     },
     "random/aggregates/slt_good_94.test": {
       "failed": 0,
-      "passed": 9984,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 28,
-          "first": "random/aggregates/slt_good_94.test:327",
-          "reason": "expected select"
-        },
         {
           "count": 3886,
           "first": "random/aggregates/slt_good_94.test:39",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3914,
+      "skipped": 3886,
       "total": 13898
     },
     "random/aggregates/slt_good_95.test": {
       "failed": 0,
-      "passed": 9989,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 23,
-          "first": "random/aggregates/slt_good_95.test:346",
-          "reason": "expected select"
-        },
         {
           "count": 3871,
           "first": "random/aggregates/slt_good_95.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3894,
+      "skipped": 3871,
       "total": 13883
     },
     "random/aggregates/slt_good_96.test": {
       "failed": 0,
-      "passed": 9991,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 21,
-          "first": "random/aggregates/slt_good_96.test:2173",
-          "reason": "expected select"
-        },
         {
           "count": 4006,
           "first": "random/aggregates/slt_good_96.test:46",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4027,
+      "skipped": 4006,
       "total": 14018
     },
     "random/aggregates/slt_good_97.test": {
       "failed": 0,
-      "passed": 9993,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 19,
-          "first": "random/aggregates/slt_good_97.test:752",
-          "reason": "expected select"
-        },
         {
           "count": 4000,
           "first": "random/aggregates/slt_good_97.test:50",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 4019,
+      "skipped": 4000,
       "total": 14012
     },
     "random/aggregates/slt_good_98.test": {
       "failed": 0,
-      "passed": 9983,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 29,
-          "first": "random/aggregates/slt_good_98.test:1154",
-          "reason": "expected select"
-        },
         {
           "count": 3888,
           "first": "random/aggregates/slt_good_98.test:47",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3917,
+      "skipped": 3888,
       "total": 13900
     },
     "random/aggregates/slt_good_99.test": {
       "failed": 0,
-      "passed": 9995,
+      "passed": 10012,
       "reasons": [
-        {
-          "count": 17,
-          "first": "random/aggregates/slt_good_99.test:5744",
-          "reason": "expected select"
-        },
         {
           "count": 3902,
           "first": "random/aggregates/slt_good_99.test:49",
           "reason": "onlyif mysql"
         }
       ],
-      "skipped": 3919,
+      "skipped": 3902,
       "total": 13914
     },
     "random/expr/slt_good_0.test": {
@@ -7923,15 +7048,9 @@
     },
     "select4.test": {
       "failed": 0,
-      "passed": 3849,
-      "reasons": [
-        {
-          "count": 8,
-          "first": "select4.test:46368",
-          "reason": "in-memory join intermediate exceeds one million cells"
-        }
-      ],
-      "skipped": 8,
+      "passed": 3857,
+      "reasons": [],
+      "skipped": 0,
       "total": 3857
     },
     "select5.test": {
@@ -7948,64 +7067,9 @@
     "tree_sha256": "4b4b6e26360da618a6261ee688b298f4b333293e50a5bbb31acaf54702c2b06e"
   },
   "total": {
-    "failed": 0,
-    "passed": 5936359,
+    "failed": 1,
+    "passed": 5939878,
     "reasons": [
-      {
-        "count": 2,
-        "first": "evidence/slt_lang_aggfunc.test:105",
-        "reason": "SUM of non-integer input"
-      },
-      {
-        "count": 8,
-        "first": "evidence/in1.test:69",
-        "reason": "expected ("
-      },
-      {
-        "count": 1,
-        "first": "evidence/in1.test:160",
-        "reason": "expected )"
-      },
-      {
-        "count": 3,
-        "first": "evidence/slt_lang_createtrigger.test:24",
-        "reason": "expected index"
-      },
-      {
-        "count": 1,
-        "first": "evidence/slt_lang_replace.test:37",
-        "reason": "expected into"
-      },
-      {
-        "count": 3232,
-        "first": "index/random/10/slt_good_11.test:56011",
-        "reason": "expected select"
-      },
-      {
-        "count": 9,
-        "first": "evidence/slt_lang_aggfunc.test:58",
-        "reason": "function group_concat"
-      },
-      {
-        "count": 9,
-        "first": "evidence/slt_lang_aggfunc.test:43",
-        "reason": "function total"
-      },
-      {
-        "count": 2,
-        "first": "evidence/slt_lang_aggfunc.test:232",
-        "reason": "identifier syntax"
-      },
-      {
-        "count": 8,
-        "first": "select4.test:46368",
-        "reason": "in-memory join intermediate exceeds one million cells"
-      },
-      {
-        "count": 4,
-        "first": "evidence/slt_lang_aggfunc.test:295",
-        "reason": "infix NOT operator"
-      },
       {
         "count": 14582,
         "first": "evidence/slt_lang_createview.test:72",
@@ -8022,17 +7086,12 @@
         "reason": "onlyif oracle"
       },
       {
-        "count": 240,
-        "first": "evidence/in1.test:163",
-        "reason": "prior statement left database state unverified"
-      },
-      {
         "count": 1,
-        "first": "evidence/slt_lang_reindex.test:37",
-        "reason": "statement type"
+        "first": "evidence/slt_lang_aggfunc.test:480",
+        "reason": "query error: integer overflow in SUM"
       }
     ],
-    "skipped": 1484354,
+    "skipped": 1480834,
     "total": 7420713
   }
 }
