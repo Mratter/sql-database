@@ -45,12 +45,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_returnflag,\n    l_linestatus,\n    sum(l_quantity) AS sum_qty,\n    sum(l_extendedprice) AS sum_base_price,\n    sum(l_extendedprice * (1 - l_discount)) AS sum_disc_price,\n    sum(l_extendedprice * (1 - l_discount) * (1 + l_tax)) AS sum_charge,\n    avg(l_quantity) AS avg_qty,\n    avg(l_extendedprice) AS avg_price,\n    avg(l_discount) AS avg_disc,\n    count(*) AS count_order\nFROM\n    lineitem\nWHERE\n    l_shipdate <= date('1998-09-02')\nGROUP BY\n    l_returnflag,\n    l_linestatus\nORDER BY\n    l_returnflag,\n    l_linestatus;\n",
-        "sqlite_ms": 377.029,
-        "duckdb_ms": 471.887,
+        "sqlite_ms": 348.869,
+        "duckdb_ms": 10.898,
         "sqlite_matches_duckdb": true,
         "query": 1,
         "sql_sha256": "8aefe77a1c97459bc69acbbcdaf3b8637d8ea22dfc3ac7be732d4446da83b69b",
-        "ms": 316.929,
+        "ms": 296.35,
         "passed": true,
         "expected": [
           [
@@ -159,11 +159,11 @@
         "join_profile_us": [
           [
             "candidates",
-            3891
+            3696
           ],
           [
             "build",
-            219
+            188
           ],
           [
             "probe_and_consume",
@@ -171,23 +171,11 @@
           ],
           [
             "candidates",
-            7777
+            7540
           ],
           [
             "build",
-            4782
-          ],
-          [
-            "candidates",
-            13
-          ],
-          [
-            "build",
-            88
-          ],
-          [
-            "probe_and_consume",
-            18
+            4124
           ],
           [
             "candidates",
@@ -195,15 +183,183 @@
           ],
           [
             "build",
-            52
+            56
           ],
           [
             "probe_and_consume",
-            12
+            13
           ],
           [
             "candidates",
-            6
+            7
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            31
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            33
+          ],
+          [
+            "probe_and_consume",
+            11
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            33
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            39
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            31
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            34
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            31
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            33
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            31
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
           ],
           [
             "build",
@@ -219,7 +375,7 @@
           ],
           [
             "build",
-            32
+            33
           ],
           [
             "probe_and_consume",
@@ -227,23 +383,11 @@
           ],
           [
             "candidates",
-            5
+            4
           ],
           [
             "build",
-            34
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            35
+            31
           ],
           [
             "probe_and_consume",
@@ -259,135 +403,135 @@
           ],
           [
             "probe_and_consume",
-            28
-          ],
-          [
-            "candidates",
-            11
-          ],
-          [
-            "build",
-            75
-          ],
-          [
-            "probe_and_consume",
-            25
-          ],
-          [
-            "candidates",
             10
           ],
           [
-            "build",
-            56
-          ],
-          [
-            "probe_and_consume",
-            15
-          ],
-          [
             "candidates",
-            7
+            5
           ],
           [
             "build",
-            57
+            31
           ],
           [
             "probe_and_consume",
-            22
+            10
           ],
           [
             "candidates",
-            8
+            4
           ],
           [
             "build",
-            60
+            30
           ],
           [
             "probe_and_consume",
-            18
+            10
           ],
           [
             "candidates",
-            8
+            4
           ],
           [
             "build",
-            49
+            31
           ],
           [
             "probe_and_consume",
-            14
+            10
           ],
           [
             "candidates",
-            7
+            4
           ],
           [
             "build",
-            59
+            32
           ],
           [
             "probe_and_consume",
-            17
+            10
           ],
           [
             "candidates",
+            4
+          ],
+          [
+            "build",
+            31
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            38
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            5
+          ],
+          [
+            "build",
+            37
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
             9
           ],
           [
-            "build",
-            57
-          ],
-          [
-            "probe_and_consume",
-            18
-          ],
-          [
             "candidates",
-            8
+            5
           ],
           [
             "build",
-            56
-          ],
-          [
-            "probe_and_consume",
-            15
-          ],
-          [
-            "candidates",
-            7
-          ],
-          [
-            "build",
-            102
-          ],
-          [
-            "probe_and_consume",
-            17
-          ],
-          [
-            "candidates",
-            12
-          ],
-          [
-            "build",
-            55
-          ],
-          [
-            "probe_and_consume",
-            11
-          ],
-          [
-            "candidates",
-            6
-          ],
-          [
-            "build",
-            39
+            34
           ],
           [
             "probe_and_consume",
@@ -395,23 +539,23 @@
           ],
           [
             "candidates",
-            8
+            5
           ],
           [
             "build",
-            59
+            33
           ],
           [
             "probe_and_consume",
-            14
+            10
           ],
           [
             "candidates",
-            6
+            5
           ],
           [
             "build",
-            36
+            31
           ],
           [
             "probe_and_consume",
@@ -423,186 +567,6 @@
           ],
           [
             "build",
-            34
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            33
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            38
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            33
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            34
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            6
-          ],
-          [
-            "build",
-            41
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            34
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            35
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            35
-          ],
-          [
-            "probe_and_consume",
-            20
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            34
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            35
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            33
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
             31
           ],
           [
@@ -611,7 +575,7 @@
           ],
           [
             "candidates",
-            5
+            4
           ],
           [
             "build",
@@ -623,11 +587,11 @@
           ],
           [
             "candidates",
-            6
+            5
           ],
           [
             "build",
-            36
+            30
           ],
           [
             "probe_and_consume",
@@ -635,11 +599,59 @@
           ],
           [
             "candidates",
-            5
+            4
           ],
           [
             "build",
-            31
+            29
+          ],
+          [
+            "probe_and_consume",
+            9
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            9
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            29
+          ],
+          [
+            "probe_and_consume",
+            16
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            29
           ],
           [
             "probe_and_consume",
@@ -663,7 +675,7 @@
           ],
           [
             "build",
-            32
+            30
           ],
           [
             "probe_and_consume",
@@ -671,127 +683,7 @@
           ],
           [
             "candidates",
-            5
-          ],
-          [
-            "build",
-            35
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            4
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            4
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            34
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            31
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            32
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            31
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            33
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            35
-          ],
-          [
-            "probe_and_consume",
-            10
-          ],
-          [
-            "candidates",
-            5
+            3
           ],
           [
             "build",
@@ -819,11 +711,71 @@
           ],
           [
             "build",
-            37
+            33
           ],
           [
             "probe_and_consume",
-            11
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            29
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            29
+          ],
+          [
+            "probe_and_consume",
+            9
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            31
+          ],
+          [
+            "probe_and_consume",
+            10
           ],
           [
             "candidates",
@@ -839,23 +791,11 @@
           ],
           [
             "candidates",
-            5
+            4
           ],
           [
             "build",
-            37
-          ],
-          [
-            "probe_and_consume",
-            11
-          ],
-          [
-            "candidates",
-            6
-          ],
-          [
-            "build",
-            39
+            29
           ],
           [
             "probe_and_consume",
@@ -863,15 +803,51 @@
           ],
           [
             "candidates",
-            5
+            4
           ],
           [
             "build",
-            35
+            30
           ],
           [
             "probe_and_consume",
-            11
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            9
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
+          ],
+          [
+            "probe_and_consume",
+            10
           ],
           [
             "candidates",
@@ -887,23 +863,11 @@
           ],
           [
             "candidates",
-            6
+            4
           ],
           [
             "build",
-            36
-          ],
-          [
-            "probe_and_consume",
-            11
-          ],
-          [
-            "candidates",
-            5
-          ],
-          [
-            "build",
-            38
+            31
           ],
           [
             "probe_and_consume",
@@ -911,7 +875,31 @@
           ],
           [
             "candidates",
-            5
+            4
+          ],
+          [
+            "build",
+            32
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            34
+          ],
+          [
+            "probe_and_consume",
+            10
+          ],
+          [
+            "candidates",
+            4
           ],
           [
             "build",
@@ -923,19 +911,31 @@
           ],
           [
             "candidates",
-            5
+            4
           ],
           [
             "build",
-            33
+            35
           ],
           [
             "probe_and_consume",
-            12
+            10
+          ],
+          [
+            "candidates",
+            4
+          ],
+          [
+            "build",
+            30
           ],
           [
             "probe_and_consume",
-            20493
+            10
+          ],
+          [
+            "probe_and_consume",
+            10649
           ]
         ],
         "plan": [
@@ -948,12 +948,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_acctbal,\n    s_name,\n    n_name,\n    p_partkey,\n    p_mfgr,\n    s_address,\n    s_phone,\n    s_comment\nFROM\n    part,\n    supplier,\n    partsupp,\n    nation,\n    region\nWHERE\n    p_partkey = ps_partkey\n    AND s_suppkey = ps_suppkey\n    AND p_size = 15\n    AND p_type LIKE '%BRASS'\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'EUROPE'\n    AND ps_supplycost = (\n        SELECT\n            min(ps_supplycost)\n        FROM\n            partsupp,\n            supplier,\n            nation,\n            region\n        WHERE\n            p_partkey = ps_partkey\n            AND s_suppkey = ps_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_regionkey = r_regionkey\n            AND r_name = 'EUROPE')\nORDER BY\n    s_acctbal DESC,\n    n_name,\n    s_name,\n    p_partkey\nLIMIT 100;\n",
-        "sqlite_ms": 16.94,
-        "duckdb_ms": 4000.548,
+        "sqlite_ms": 14.423,
+        "duckdb_ms": 6.524,
         "sqlite_matches_duckdb": true,
         "query": 2,
         "sql_sha256": "a2219893f952dd2a2586ab297d909ec2d440faabb5e692f24880158aa6877344",
-        "ms": 38.626,
+        "ms": 27.009,
         "passed": true,
         "expected": [
           [
@@ -1846,15 +1846,15 @@
         "join_profile_us": [
           [
             "candidates",
-            145057
+            122335
           ],
           [
             "build",
-            49744
+            44163
           ],
           [
             "probe_and_consume",
-            11065
+            10156
           ]
         ],
         "plan": [
@@ -1866,12 +1866,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    l_orderkey,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    o_orderdate,\n    o_shippriority\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    c_mktsegment = 'BUILDING'\n    AND c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate < date('1995-03-15')\n    AND l_shipdate > date('1995-03-15')\nGROUP BY\n    l_orderkey,\n    o_orderdate,\n    o_shippriority\nORDER BY\n    revenue DESC,\n    o_orderdate\nLIMIT 10;\n",
-        "sqlite_ms": 58.006,
-        "duckdb_ms": 50.764,
+        "sqlite_ms": 40.355,
+        "duckdb_ms": 8.5,
         "sqlite_matches_duckdb": true,
         "query": 3,
         "sql_sha256": "1f120d790d4914652cbf3fbc0fa28ed6573e4adee61ae7164a8c3d99b7c6b7fe",
-        "ms": 211.985,
+        "ms": 184.166,
         "passed": true,
         "expected": [
           [
@@ -2008,12 +2008,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_orderpriority,\n    count(*) AS order_count\nFROM\n    orders\nWHERE\n    o_orderdate >= date('1993-07-01')\n    AND o_orderdate < date('1993-10-01')\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem\n        WHERE\n            l_orderkey = o_orderkey\n            AND l_commitdate < l_receiptdate)\nGROUP BY\n    o_orderpriority\nORDER BY\n    o_orderpriority;\n",
-        "sqlite_ms": 14.546,
-        "duckdb_ms": 1128.888,
+        "sqlite_ms": 14.386,
+        "duckdb_ms": 8.5,
         "sqlite_matches_duckdb": true,
         "query": 4,
         "sql_sha256": "2a2be89752fc917bc71e1a59168ead9d00d40c40ea0bbe646206e414b372f888",
-        "ms": 155.772,
+        "ms": 159.18,
         "passed": true,
         "expected": [
           [
@@ -2066,15 +2066,15 @@
         "join_profile_us": [
           [
             "candidates",
-            31590
+            32143
           ],
           [
             "build",
-            62778
+            67792
           ],
           [
             "probe_and_consume",
-            124836
+            123881
           ]
         ],
         "plan": [
@@ -2088,12 +2088,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    n_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    customer,\n    orders,\n    lineitem,\n    supplier,\n    nation,\n    region\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND l_suppkey = s_suppkey\n    AND c_nationkey = s_nationkey\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'ASIA'\n    AND o_orderdate >= date('1994-01-01')\n    AND o_orderdate < date('1995-01-01')\nGROUP BY\n    n_name\nORDER BY\n    revenue DESC;\n",
-        "sqlite_ms": 217.255,
-        "duckdb_ms": 8.683,
+        "sqlite_ms": 177.524,
+        "duckdb_ms": 9.38,
         "sqlite_matches_duckdb": true,
         "query": 5,
         "sql_sha256": "495def7debb02ab1def31da07fbc88b4796813b754832ce15d54a35dcb104577",
-        "ms": 226.542,
+        "ms": 231.159,
         "passed": true,
         "expected": [
           [
@@ -2149,12 +2149,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * l_discount) AS revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date('1994-01-01')\n    AND l_shipdate < date('1995-01-01')\n    AND l_discount BETWEEN 0.05\n    AND 0.07\n    AND l_quantity < 24;\n",
-        "sqlite_ms": 41.874,
-        "duckdb_ms": 156.264,
+        "sqlite_ms": 43.081,
+        "duckdb_ms": 2.138,
         "sqlite_matches_duckdb": true,
         "query": 6,
         "sql_sha256": "3638535fb92a6026b3359a2ad9e6ed7da9ad9080152513e6fd3818d1a853c29f",
-        "ms": 130.084,
+        "ms": 129.739,
         "passed": true,
         "expected": [
           [
@@ -2173,15 +2173,15 @@
         "join_profile_us": [
           [
             "candidates",
-            142191
+            142445
           ],
           [
             "build",
-            43496
+            45640
           ],
           [
             "probe_and_consume",
-            17398
+            17795
           ]
         ],
         "plan": [
@@ -2190,12 +2190,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    supp_nation,\n    cust_nation,\n    l_year,\n    sum(volume) AS revenue\nFROM (\n    SELECT\n        n1.n_name AS supp_nation,\n        n2.n_name AS cust_nation,\n        CAST(strftime('%Y',l_shipdate) AS integer) AS l_year,\n        l_extendedprice * (1 - l_discount) AS volume\n    FROM\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2\n    WHERE\n        s_suppkey = l_suppkey\n        AND o_orderkey = l_orderkey\n        AND c_custkey = o_custkey\n        AND s_nationkey = n1.n_nationkey\n        AND c_nationkey = n2.n_nationkey\n        AND ((n1.n_name = 'FRANCE'\n                AND n2.n_name = 'GERMANY')\n            OR (n1.n_name = 'GERMANY'\n                AND n2.n_name = 'FRANCE'))\n        AND l_shipdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')) AS shipping\nGROUP BY\n    supp_nation,\n    cust_nation,\n    l_year\nORDER BY\n    supp_nation,\n    cust_nation,\n    l_year;\n",
-        "sqlite_ms": 34.834,
-        "duckdb_ms": 131.086,
+        "sqlite_ms": 33.006,
+        "duckdb_ms": 8.772,
         "sqlite_matches_duckdb": true,
         "query": 7,
         "sql_sha256": "5e8077121a42ca8ebf5ff54e5842a614e839da945b0331e3b63d9ccad2361201",
-        "ms": 209.749,
+        "ms": 212.902,
         "passed": true,
         "expected": [
           [
@@ -2256,15 +2256,15 @@
         "join_profile_us": [
           [
             "candidates",
-            40631
+            40678
           ],
           [
             "build",
-            69500
+            67221
           ],
           [
             "probe_and_consume",
-            17535
+            13894
           ]
         ],
         "plan": [
@@ -2273,12 +2273,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_year,\n    sum(\n        CASE WHEN nation = 'BRAZIL' THEN\n            volume\n        ELSE\n            0\n        END) / sum(volume) AS mkt_share\nFROM (\n    SELECT\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) AS volume,\n        n2.n_name AS nation\n    FROM\n        part,\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2,\n        region\n    WHERE\n        p_partkey = l_partkey\n        AND s_suppkey = l_suppkey\n        AND l_orderkey = o_orderkey\n        AND o_custkey = c_custkey\n        AND c_nationkey = n1.n_nationkey\n        AND n1.n_regionkey = r_regionkey\n        AND r_name = 'AMERICA'\n        AND s_nationkey = n2.n_nationkey\n        AND o_orderdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')\n        AND p_type = 'ECONOMY ANODIZED STEEL') AS all_nations\nGROUP BY\n    o_year\nORDER BY\n    o_year;\n",
-        "sqlite_ms": 1108.057,
-        "duckdb_ms": 272.757,
+        "sqlite_ms": 783.285,
+        "duckdb_ms": 6.965,
         "sqlite_matches_duckdb": true,
         "query": 8,
         "sql_sha256": "948338f54b97a2c49aea15f8c4d609ecf244d00ad7754edcea60b4748504a1ce",
-        "ms": 137.063,
+        "ms": 129.04,
         "passed": true,
         "expected": [
           [
@@ -2307,15 +2307,15 @@
         "join_profile_us": [
           [
             "candidates",
-            12416
+            12518
           ],
           [
             "build",
-            75647
+            67896
           ],
           [
             "probe_and_consume",
-            248128
+            198553
           ]
         ],
         "plan": [
@@ -2324,12 +2324,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    nation,\n    o_year,\n    sum(amount) AS sum_profit\nFROM (\n    SELECT\n        n_name AS nation,\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) - ps_supplycost * l_quantity AS amount\n    FROM\n        part,\n        supplier,\n        lineitem,\n        partsupp,\n        orders,\n        nation\n    WHERE\n        s_suppkey = l_suppkey\n        AND ps_suppkey = l_suppkey\n        AND ps_partkey = l_partkey\n        AND p_partkey = l_partkey\n        AND o_orderkey = l_orderkey\n        AND s_nationkey = n_nationkey\n        AND p_name LIKE '%green%') AS profit\nGROUP BY\n    nation,\n    o_year\nORDER BY\n    nation,\n    o_year DESC;\n",
-        "sqlite_ms": 499.985,
-        "duckdb_ms": 841.081,
+        "sqlite_ms": 443.535,
+        "duckdb_ms": 16.213,
         "sqlite_matches_duckdb": true,
         "query": 9,
         "sql_sha256": "af90ccbe30ece396209e6627c10c0086ed54208100357922ee404de8bb867e56",
-        "ms": 352.319,
+        "ms": 293.725,
         "passed": true,
         "expected": [
           [
@@ -4092,15 +4092,15 @@
         "join_profile_us": [
           [
             "candidates",
-            130665
+            119348
           ],
           [
             "build",
-            28619
+            23501
           ],
           [
             "probe_and_consume",
-            21055
+            18559
           ]
         ],
         "plan": [
@@ -4113,12 +4113,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_custkey,\n    c_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    c_acctbal,\n    n_name,\n    c_address,\n    c_phone,\n    c_comment\nFROM\n    customer,\n    orders,\n    lineitem,\n    nation\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate >= date('1993-10-01')\n    AND o_orderdate < date('1994-01-01')\n    AND l_returnflag = 'R'\n    AND c_nationkey = n_nationkey\nGROUP BY\n    c_custkey,\n    c_name,\n    c_acctbal,\n    c_phone,\n    n_name,\n    c_address,\n    c_comment\nORDER BY\n    revenue DESC\nLIMIT 20;\n",
-        "sqlite_ms": 86.164,
-        "duckdb_ms": 215.065,
+        "sqlite_ms": 79.945,
+        "duckdb_ms": 25.155,
         "sqlite_matches_duckdb": true,
         "query": 10,
         "sql_sha256": "0b48b00cffa3776b32e67e9041191dea25095e2a952ee5251990b9c8585031ed",
-        "ms": 189.496,
+        "ms": 168.391,
         "passed": true,
         "expected": [
           [
@@ -4531,27 +4531,27 @@
         "join_profile_us": [
           [
             "candidates",
-            327
+            283
           ],
           [
             "build",
-            4550
+            4149
           ],
           [
             "candidates",
-            278
+            239
           ],
           [
             "build",
-            4383
+            3972
           ],
           [
             "probe_and_consume",
-            838
+            660
           ],
           [
             "probe_and_consume",
-            2602
+            2564
           ]
         ],
         "plan": [
@@ -4562,12 +4562,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    ps_partkey,\n    sum(ps_supplycost * ps_availqty) AS value\nFROM\n    partsupp,\n    supplier,\n    nation\nWHERE\n    ps_suppkey = s_suppkey\n    AND s_nationkey = n_nationkey\n    AND n_name = 'GERMANY'\nGROUP BY\n    ps_partkey\nHAVING\n    sum(ps_supplycost * ps_availqty) > (\n        SELECT\n            sum(ps_supplycost * ps_availqty) * 0.0001000000\n        FROM\n            partsupp,\n            supplier,\n            nation\n        WHERE\n            ps_suppkey = s_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_name = 'GERMANY')\nORDER BY\n    value DESC;\n",
-        "sqlite_ms": 6.494,
-        "duckdb_ms": 2060.928,
+        "sqlite_ms": 5.628,
+        "duckdb_ms": 7.327,
         "sqlite_matches_duckdb": true,
         "query": 11,
         "sql_sha256": "f313c766fac507c1204fb6f2bacd35719a61a11c0f69601302555150dddeda78",
-        "ms": 16.504,
+        "ms": 15.246,
         "passed": true,
         "expected": [
           [
@@ -24908,15 +24908,15 @@
         "join_profile_us": [
           [
             "candidates",
-            184882
+            182191
           ],
           [
             "build",
-            25374
+            25271
           ],
           [
             "probe_and_consume",
-            4023
+            4170
           ]
         ],
         "plan": [
@@ -24926,12 +24926,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_shipmode,\n    sum(\n        CASE WHEN o_orderpriority = '1-URGENT'\n            OR o_orderpriority = '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS high_line_count,\n    sum(\n        CASE WHEN o_orderpriority <> '1-URGENT'\n            AND o_orderpriority <> '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS low_line_count\nFROM\n    orders,\n    lineitem\nWHERE\n    o_orderkey = l_orderkey\n    AND l_shipmode IN ('MAIL', 'SHIP')\n    AND l_commitdate < l_receiptdate\n    AND l_shipdate < l_commitdate\n    AND l_receiptdate >= date('1994-01-01')\n    AND l_receiptdate < date('1995-01-01')\nGROUP BY\n    l_shipmode\nORDER BY\n    l_shipmode;\n",
-        "sqlite_ms": 48.965,
-        "duckdb_ms": 30.076,
+        "sqlite_ms": 49.603,
+        "duckdb_ms": 8.385,
         "sqlite_matches_duckdb": true,
         "query": 12,
         "sql_sha256": "3814c9f4b7a476ee894c477d43cedb299603b1ed0f5315790d52839c8da355bf",
-        "ms": 219.905,
+        "ms": 217.903,
         "passed": true,
         "expected": [
           [
@@ -24964,15 +24964,15 @@
         "join_profile_us": [
           [
             "candidates",
-            633
+            622
           ],
           [
             "build",
-            12087
+            12267
           ],
           [
             "probe_and_consume",
-            182465
+            178917
           ]
         ],
         "plan": [
@@ -24981,12 +24981,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    c_count,\n    count(*) AS custdist\nFROM (\n    SELECT\n        c_custkey,\n        count(o_orderkey) AS c_count\n    FROM\n        customer\n    LEFT OUTER JOIN orders ON c_custkey = o_custkey\n    AND o_comment NOT LIKE '%special%requests%'\nGROUP BY\n    c_custkey) AS c_orders\nGROUP BY\n    c_count\nORDER BY\n    custdist DESC,\n    c_count DESC;\n",
-        "sqlite_ms": 85.774,
-        "duckdb_ms": 34.714,
+        "sqlite_ms": 84.123,
+        "duckdb_ms": 15.131,
         "sqlite_matches_duckdb": true,
         "query": 13,
         "sql_sha256": "4a4a0b2c5646b2cad8f220a8f4b73ccb9f0acd45542353d63c18a69227bc20a3",
-        "ms": 201.547,
+        "ms": 198.019,
         "passed": true,
         "expected": [
           [
@@ -25295,15 +25295,15 @@
         "join_profile_us": [
           [
             "candidates",
-            125310
+            127626
           ],
           [
             "build",
-            2532
+            2543
           ],
           [
             "probe_and_consume",
-            7080
+            6768
           ]
         ],
         "plan": [
@@ -25312,12 +25312,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    100.00 * sum(\n        CASE WHEN p_type LIKE 'PROMO%' THEN\n            l_extendedprice * (1 - l_discount)\n        ELSE\n            0\n        END) / sum(l_extendedprice * (1 - l_discount)) AS promo_revenue\nFROM\n    lineitem,\n    part\nWHERE\n    l_partkey = p_partkey\n    AND l_shipdate >= date('1995-09-01')\n    AND l_shipdate < date('1995-10-01');\n",
-        "sqlite_ms": 375.348,
-        "duckdb_ms": 3.289,
+        "sqlite_ms": 346.75,
+        "duckdb_ms": 3.443,
         "sqlite_matches_duckdb": true,
         "query": 14,
         "sql_sha256": "e7ec7960a4c49219fc76dc03495a1530aeb30c796413dd1dc9d501b86934f222",
-        "ms": 135.748,
+        "ms": 137.745,
         "passed": true,
         "expected": [
           [
@@ -25340,7 +25340,7 @@
           ],
           [
             "build",
-            125
+            128
           ],
           [
             "probe_and_consume",
@@ -25353,12 +25353,12 @@
           "Sort"
         ],
         "sqlite_sql": "WITH revenue AS (\n    SELECT\n        l_suppkey AS supplier_no,\n        sum(l_extendedprice * (1 - l_discount)) AS total_revenue\n    FROM\n        lineitem\n    WHERE\n        l_shipdate >= date('1996-01-01')\n      AND l_shipdate < date('1996-04-01')\n    GROUP BY\n        supplier_no\n)\nSELECT\n    s_suppkey,\n    s_name,\n    s_address,\n    s_phone,\n    total_revenue\nFROM\n    supplier,\n    revenue\nWHERE\n    s_suppkey = supplier_no\n    AND total_revenue = (\n        SELECT\n            max(total_revenue)\n        FROM revenue)\nORDER BY\n    s_suppkey;\n",
-        "sqlite_ms": 315.941,
-        "duckdb_ms": 931.255,
+        "sqlite_ms": 318.306,
+        "duckdb_ms": 2.919,
         "sqlite_matches_duckdb": true,
         "query": 15,
         "sql_sha256": "1cb57383eeff60261a1b4b2a141c71d8672729d743a7dfa74d9a4bcaf69c44d4",
-        "ms": 110.269,
+        "ms": 112.544,
         "passed": true,
         "expected": [
           [
@@ -25385,15 +25385,15 @@
         "join_profile_us": [
           [
             "candidates",
-            10402
+            10558
           ],
           [
             "build",
-            5079
+            5128
           ],
           [
             "probe_and_consume",
-            6182
+            6149
           ]
         ],
         "plan": [
@@ -25403,12 +25403,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    p_brand,\n    p_type,\n    p_size,\n    count(DISTINCT ps_suppkey) AS supplier_cnt\nFROM\n    partsupp,\n    part\nWHERE\n    p_partkey = ps_partkey\n    AND p_brand <> 'Brand#45'\n    AND p_type NOT LIKE 'MEDIUM POLISHED%'\n    AND p_size IN (49, 14, 23, 45, 19, 3, 36, 9)\n    AND ps_suppkey NOT IN (\n        SELECT\n            s_suppkey\n        FROM\n            supplier\n        WHERE\n            s_comment LIKE '%Customer%Complaints%')\nGROUP BY\n    p_brand,\n    p_type,\n    p_size\nORDER BY\n    supplier_cnt DESC,\n    p_brand,\n    p_type,\n    p_size;\n",
-        "sqlite_ms": 16.908,
-        "duckdb_ms": 34.642,
+        "sqlite_ms": 16.745,
+        "duckdb_ms": 7.8,
         "sqlite_matches_duckdb": true,
         "query": 16,
         "sql_sha256": "45085e7672cb1500e625e048156fc55369e7a9bc91fd3647c3f7735a870c3ef8",
-        "ms": 26.915,
+        "ms": 27.288,
         "passed": true,
         "expected": [
           [
@@ -58565,15 +58565,15 @@
         "join_profile_us": [
           [
             "candidates",
-            2928
+            3327
           ],
           [
             "build",
-            50871
+            47584
           ],
           [
             "probe_and_consume",
-            4412
+            4252
           ]
         ],
         "plan": [
@@ -58582,12 +58582,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice) / 7.0 AS avg_yearly\nFROM\n    lineitem,\n    part\nWHERE\n    p_partkey = l_partkey\n    AND p_brand = 'Brand#23'\n    AND p_container = 'MED BOX'\n    AND l_quantity < (\n        SELECT\n            0.2 * avg(l_quantity)\n        FROM\n            lineitem\n        WHERE\n            l_partkey = p_partkey);\n",
-        "sqlite_ms": 3.715,
-        "duckdb_ms": 2002.241,
+        "sqlite_ms": 3.74,
+        "duckdb_ms": 6.131,
         "sqlite_matches_duckdb": true,
         "query": 17,
         "sql_sha256": "dfc7f00ac8a500c2ac2735b05b41b462bbe4af9ce7cd6c37e42d1bb9df4a02e1",
-        "ms": 81.711,
+        "ms": 82.503,
         "passed": true,
         "expected": [
           [
@@ -58606,15 +58606,15 @@
         "join_profile_us": [
           [
             "candidates",
-            9921
+            10282
           ],
           [
             "build",
-            57306
+            59928
           ],
           [
             "probe_and_consume",
-            34
+            33
           ]
         ],
         "plan": [
@@ -58626,12 +58626,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice,\n    sum(l_quantity)\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    o_orderkey IN (\n        SELECT\n            l_orderkey\n        FROM\n            lineitem\n        GROUP BY\n            l_orderkey\n        HAVING\n            sum(l_quantity) > 300)\n    AND c_custkey = o_custkey\n    AND o_orderkey = l_orderkey\nGROUP BY\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice\nORDER BY\n    o_totalprice DESC,\n    o_orderdate\nLIMIT 100;\n",
-        "sqlite_ms": 62.278,
-        "duckdb_ms": 48.906,
+        "sqlite_ms": 65.106,
+        "duckdb_ms": 11.061,
         "sqlite_matches_duckdb": true,
         "query": 18,
         "sql_sha256": "8c5076061727d974f96708f0da930fc58843eac297a80c7ad658d64d152a19bb",
-        "ms": 325.265,
+        "ms": 332.672,
         "passed": true,
         "expected": [
           [
@@ -58724,15 +58724,15 @@
         "join_profile_us": [
           [
             "candidates",
-            2775
+            2710
           ],
           [
             "build",
-            51818
+            50667
           ],
           [
             "probe_and_consume",
-            95621
+            98494
           ]
         ],
         "plan": [
@@ -58741,12 +58741,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    lineitem,\n    part\nWHERE (p_partkey = l_partkey\n    AND p_brand = 'Brand#12'\n    AND p_container IN ('SM CASE', 'SM BOX', 'SM PACK', 'SM PKG')\n    AND l_quantity >= 1\n    AND l_quantity <= 1 + 10\n    AND p_size BETWEEN 1 AND 5\n    AND l_shipmode IN ('AIR', 'AIR REG')\n    AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#23'\n        AND p_container IN ('MED BAG', 'MED BOX', 'MED PKG', 'MED PACK')\n        AND l_quantity >= 10\n        AND l_quantity <= 10 + 10\n        AND p_size BETWEEN 1 AND 10\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#34'\n        AND p_container IN ('LG CASE', 'LG BOX', 'LG PACK', 'LG PKG')\n        AND l_quantity >= 20\n        AND l_quantity <= 20 + 10\n        AND p_size BETWEEN 1 AND 15\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON');\n",
-        "sqlite_ms": 2.212,
-        "duckdb_ms": 1185.532,
+        "sqlite_ms": 2.265,
+        "duckdb_ms": 12.132,
         "sqlite_matches_duckdb": true,
         "query": 19,
         "sql_sha256": "341f97d1f74deb30aca2a8b0ee849772a3b0e098a06cf12266c63573cb985478",
-        "ms": 151.998,
+        "ms": 153.657,
         "passed": true,
         "expected": [
           [
@@ -58765,15 +58765,15 @@
         "join_profile_us": [
           [
             "candidates",
-            106
+            161
           ],
           [
             "build",
-            30
+            34
           ],
           [
             "probe_and_consume",
-            6
+            5
           ]
         ],
         "plan": [
@@ -58782,12 +58782,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    s_address\nFROM\n    supplier,\n    nation\nWHERE\n    s_suppkey IN (\n        SELECT\n            ps_suppkey\n        FROM\n            partsupp\n        WHERE\n            ps_partkey IN (\n                SELECT\n                    p_partkey\n                FROM\n                    part\n                WHERE\n                    p_name LIKE 'forest%')\n                AND ps_availqty > (\n                    SELECT\n                        0.5 * sum(l_quantity)\n                    FROM\n                        lineitem\n                    WHERE\n                        l_partkey = ps_partkey\n                        AND l_suppkey = ps_suppkey\n                        AND l_shipdate >= date('1994-01-01')\n                        AND l_shipdate < date('1995-01-01')))\n            AND s_nationkey = n_nationkey\n            AND n_name = 'CANADA'\n        ORDER BY\n            s_name;\n",
-        "sqlite_ms": 9.108,
-        "duckdb_ms": 26.16,
+        "sqlite_ms": 9.992,
+        "duckdb_ms": 6.807,
         "sqlite_matches_duckdb": true,
         "query": 20,
         "sql_sha256": "fa96ad5cb897bf31ec9b96a6b2a0d1f7132e71e2f481321e6db16628bc3e5fd5",
-        "ms": 176.889,
+        "ms": 186.078,
         "passed": true,
         "expected": [
           [
@@ -58872,15 +58872,15 @@
         "join_profile_us": [
           [
             "candidates",
-            129696
+            136416
           ],
           [
             "build",
-            40740
+            40969
           ],
           [
             "probe_and_consume",
-            102739
+            102356
           ]
         ],
         "plan": [
@@ -58893,12 +58893,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    count(*) AS numwait\nFROM\n    supplier,\n    lineitem l1,\n    orders,\n    nation\nWHERE\n    s_suppkey = l1.l_suppkey\n    AND o_orderkey = l1.l_orderkey\n    AND o_orderstatus = 'F'\n    AND l1.l_receiptdate > l1.l_commitdate\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l2\n        WHERE\n            l2.l_orderkey = l1.l_orderkey\n            AND l2.l_suppkey <> l1.l_suppkey)\n    AND NOT EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l3\n        WHERE\n            l3.l_orderkey = l1.l_orderkey\n            AND l3.l_suppkey <> l1.l_suppkey\n            AND l3.l_receiptdate > l3.l_commitdate)\n    AND s_nationkey = n_nationkey\n    AND n_name = 'SAUDI ARABIA'\nGROUP BY\n    s_name\nORDER BY\n    numwait DESC,\n    s_name\nLIMIT 100;\n",
-        "sqlite_ms": 37.005,
-        "duckdb_ms": 48.166,
+        "sqlite_ms": 37.913,
+        "duckdb_ms": 20.324,
         "sqlite_matches_duckdb": true,
         "query": 21,
         "sql_sha256": "b29463f30a64e45a795047ee6e557e6c3c1f01fc612acc997873594048e74b59",
-        "ms": 437.863,
+        "ms": 447.824,
         "passed": true,
         "expected": [
           [
@@ -59292,11 +59292,11 @@
         ],
         "sqlite_sql": "SELECT\n    cntrycode,\n    count(*) AS numcust,\n    sum(c_acctbal) AS totacctbal\nFROM (\n    SELECT\n        substr(c_phone,1,2) AS cntrycode,\n        c_acctbal\n    FROM\n        customer\n    WHERE\n        substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17')\n        AND c_acctbal > (\n            SELECT\n                avg(c_acctbal)\n            FROM\n                customer\n            WHERE\n                c_acctbal > 0.00\n                AND substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17'))\n            AND NOT EXISTS (\n                SELECT\n                    *\n                FROM\n                    orders\n                WHERE\n                    o_custkey = c_custkey)) AS custsale\nGROUP BY\n    cntrycode\nORDER BY\n    cntrycode;\n",
         "sqlite_ms": 4.085,
-        "duckdb_ms": 1408.299,
+        "duckdb_ms": 5.26,
         "sqlite_matches_duckdb": true,
         "query": 22,
         "sql_sha256": "d8ed6332e75f9193391000ba071e17adcf735a2d99c5a4da0f7c13d695ccbd42",
-        "ms": 42.986,
+        "ms": 42.555,
         "passed": true,
         "expected": [
           [
@@ -59424,12 +59424,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_returnflag,\n    l_linestatus,\n    sum(l_quantity) AS sum_qty,\n    sum(l_extendedprice) AS sum_base_price,\n    sum(l_extendedprice * (1 - l_discount)) AS sum_disc_price,\n    sum(l_extendedprice * (1 - l_discount) * (1 + l_tax)) AS sum_charge,\n    avg(l_quantity) AS avg_qty,\n    avg(l_extendedprice) AS avg_price,\n    avg(l_discount) AS avg_disc,\n    count(*) AS count_order\nFROM\n    lineitem\nWHERE\n    l_shipdate <= date('1998-09-02')\nGROUP BY\n    l_returnflag,\n    l_linestatus\nORDER BY\n    l_returnflag,\n    l_linestatus;\n",
-        "sqlite_ms": 2.478,
-        "duckdb_ms": 1.132,
+        "sqlite_ms": 2.509,
+        "duckdb_ms": 1.126,
         "sqlite_matches_duckdb": true,
         "query": 1,
         "sql_sha256": "8aefe77a1c97459bc69acbbcdaf3b8637d8ea22dfc3ac7be732d4446da83b69b",
-        "ms": 3.207,
+        "ms": 3.071,
         "passed": true,
         "expected": [
           [
@@ -59534,9 +59534,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.97,
-          "enable_join_reordering": 2.827,
-          "enable_indexscan": 2.792
+          "enable_hashjoin": 2.879,
+          "enable_join_reordering": 2.783,
+          "enable_indexscan": 2.751
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59560,23 +59560,23 @@
         "join_profile_us": [
           [
             "candidates",
-            48
+            40
           ],
           [
             "build",
-            18
+            17
           ],
           [
             "probe_and_consume",
-            2
+            1
           ],
           [
             "candidates",
-            92
+            86
           ],
           [
             "build",
-            52
+            43
           ],
           [
             "probe_and_consume",
@@ -59593,21 +59593,21 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_acctbal,\n    s_name,\n    n_name,\n    p_partkey,\n    p_mfgr,\n    s_address,\n    s_phone,\n    s_comment\nFROM\n    part,\n    supplier,\n    partsupp,\n    nation,\n    region\nWHERE\n    p_partkey = ps_partkey\n    AND s_suppkey = ps_suppkey\n    AND p_size = 15\n    AND p_type LIKE '%BRASS'\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'EUROPE'\n    AND ps_supplycost = (\n        SELECT\n            min(ps_supplycost)\n        FROM\n            partsupp,\n            supplier,\n            nation,\n            region\n        WHERE\n            p_partkey = ps_partkey\n            AND s_suppkey = ps_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_regionkey = r_regionkey\n            AND r_name = 'EUROPE')\nORDER BY\n    s_acctbal DESC,\n    n_name,\n    s_name,\n    p_partkey\nLIMIT 100;\n",
-        "sqlite_ms": 0.135,
-        "duckdb_ms": 3.054,
+        "sqlite_ms": 0.12,
+        "duckdb_ms": 2.88,
         "sqlite_matches_duckdb": true,
         "query": 2,
         "sql_sha256": "a2219893f952dd2a2586ab297d909ec2d440faabb5e692f24880158aa6877344",
-        "ms": 0.556,
+        "ms": 0.569,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.315,
-          "enable_join_reordering": 0.335,
-          "enable_indexscan": 0.411
+          "enable_hashjoin": 0.321,
+          "enable_join_reordering": 0.338,
+          "enable_indexscan": 0.323
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59643,15 +59643,15 @@
         "join_profile_us": [
           [
             "candidates",
-            1257
+            1062
           ],
           [
             "build",
-            339
+            250
           ],
           [
             "probe_and_consume",
-            44
+            33
           ]
         ],
         "plan": [
@@ -59663,12 +59663,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    l_orderkey,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    o_orderdate,\n    o_shippriority\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    c_mktsegment = 'BUILDING'\n    AND c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate < date('1995-03-15')\n    AND l_shipdate > date('1995-03-15')\nGROUP BY\n    l_orderkey,\n    o_orderdate,\n    o_shippriority\nORDER BY\n    revenue DESC,\n    o_orderdate\nLIMIT 10;\n",
-        "sqlite_ms": 0.286,
-        "duckdb_ms": 2.374,
+        "sqlite_ms": 0.242,
+        "duckdb_ms": 2.311,
         "sqlite_matches_duckdb": true,
         "query": 3,
         "sql_sha256": "1f120d790d4914652cbf3fbc0fa28ed6573e4adee61ae7164a8c3d99b7c6b7fe",
-        "ms": 1.879,
+        "ms": 1.536,
         "passed": true,
         "expected": [
           [
@@ -59773,9 +59773,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 16.16,
-          "enable_join_reordering": 1.618,
-          "enable_indexscan": 1.278
+          "enable_hashjoin": 16.048,
+          "enable_join_reordering": 1.278,
+          "enable_indexscan": 1.375
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59812,12 +59812,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_orderpriority,\n    count(*) AS order_count\nFROM\n    orders\nWHERE\n    o_orderdate >= date('1993-07-01')\n    AND o_orderdate < date('1993-10-01')\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem\n        WHERE\n            l_orderkey = o_orderkey\n            AND l_commitdate < l_receiptdate)\nGROUP BY\n    o_orderpriority\nORDER BY\n    o_orderpriority;\n",
-        "sqlite_ms": 0.216,
-        "duckdb_ms": 2.832,
+        "sqlite_ms": 0.199,
+        "duckdb_ms": 2.723,
         "sqlite_matches_duckdb": true,
         "query": 4,
         "sql_sha256": "2a2be89752fc917bc71e1a59168ead9d00d40c40ea0bbe646206e414b372f888",
-        "ms": 1.408,
+        "ms": 1.378,
         "passed": true,
         "expected": [
           [
@@ -59866,9 +59866,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.237,
-          "enable_join_reordering": 1.209,
-          "enable_indexscan": 10.404
+          "enable_hashjoin": 1.262,
+          "enable_join_reordering": 1.248,
+          "enable_indexscan": 10.445
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59892,11 +59892,11 @@
         "join_profile_us": [
           [
             "candidates",
-            293
+            264
           ],
           [
             "build",
-            398
+            335
           ],
           [
             "probe_and_consume",
@@ -59914,21 +59914,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    n_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    customer,\n    orders,\n    lineitem,\n    supplier,\n    nation,\n    region\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND l_suppkey = s_suppkey\n    AND c_nationkey = s_nationkey\n    AND s_nationkey = n_nationkey\n    AND n_regionkey = r_regionkey\n    AND r_name = 'ASIA'\n    AND o_orderdate >= date('1994-01-01')\n    AND o_orderdate < date('1995-01-01')\nGROUP BY\n    n_name\nORDER BY\n    revenue DESC;\n",
-        "sqlite_ms": 0.297,
-        "duckdb_ms": 2.243,
+        "sqlite_ms": 0.277,
+        "duckdb_ms": 1.931,
         "sqlite_matches_duckdb": true,
         "query": 5,
         "sql_sha256": "495def7debb02ab1def31da07fbc88b4796813b754832ce15d54a35dcb104577",
-        "ms": 0.928,
+        "ms": 0.764,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.351,
+          "enable_hashjoin": 0.346,
           "enable_join_reordering": 0.769,
-          "enable_indexscan": 0.645
+          "enable_indexscan": 0.658
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -59970,12 +59970,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * l_discount) AS revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date('1994-01-01')\n    AND l_shipdate < date('1995-01-01')\n    AND l_discount BETWEEN 0.05\n    AND 0.07\n    AND l_quantity < 24;\n",
-        "sqlite_ms": 0.459,
-        "duckdb_ms": 0.609,
+        "sqlite_ms": 0.447,
+        "duckdb_ms": 0.577,
         "sqlite_matches_duckdb": true,
         "query": 6,
         "sql_sha256": "3638535fb92a6026b3359a2ad9e6ed7da9ad9080152513e6fd3818d1a853c29f",
-        "ms": 1.305,
+        "ms": 1.283,
         "passed": true,
         "expected": [
           [
@@ -59990,9 +59990,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.2,
-          "enable_join_reordering": 1.12,
-          "enable_indexscan": 1.107
+          "enable_hashjoin": 1.196,
+          "enable_join_reordering": 1.127,
+          "enable_indexscan": 1.168
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60013,11 +60013,11 @@
         "join_profile_us": [
           [
             "candidates",
-            1236
+            1306
           ],
           [
             "build",
-            232
+            231
           ],
           [
             "probe_and_consume",
@@ -60030,21 +60030,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    supp_nation,\n    cust_nation,\n    l_year,\n    sum(volume) AS revenue\nFROM (\n    SELECT\n        n1.n_name AS supp_nation,\n        n2.n_name AS cust_nation,\n        CAST(strftime('%Y',l_shipdate) AS integer) AS l_year,\n        l_extendedprice * (1 - l_discount) AS volume\n    FROM\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2\n    WHERE\n        s_suppkey = l_suppkey\n        AND o_orderkey = l_orderkey\n        AND c_custkey = o_custkey\n        AND s_nationkey = n1.n_nationkey\n        AND c_nationkey = n2.n_nationkey\n        AND ((n1.n_name = 'FRANCE'\n                AND n2.n_name = 'GERMANY')\n            OR (n1.n_name = 'GERMANY'\n                AND n2.n_name = 'FRANCE'))\n        AND l_shipdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')) AS shipping\nGROUP BY\n    supp_nation,\n    cust_nation,\n    l_year\nORDER BY\n    supp_nation,\n    cust_nation,\n    l_year;\n",
-        "sqlite_ms": 0.262,
-        "duckdb_ms": 2.201,
+        "sqlite_ms": 0.264,
+        "duckdb_ms": 2.195,
         "sqlite_matches_duckdb": true,
         "query": 7,
         "sql_sha256": "5e8077121a42ca8ebf5ff54e5842a614e839da945b0331e3b63d9ccad2361201",
-        "ms": 1.669,
+        "ms": 1.742,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.377,
-          "enable_join_reordering": 2.057,
-          "enable_indexscan": 1.514
+          "enable_hashjoin": 1.297,
+          "enable_join_reordering": 1.976,
+          "enable_indexscan": 1.504
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60068,11 +60068,11 @@
         "join_profile_us": [
           [
             "candidates",
-            373
+            372
           ],
           [
             "build",
-            326
+            338
           ],
           [
             "probe_and_consume",
@@ -60085,12 +60085,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    o_year,\n    sum(\n        CASE WHEN nation = 'BRAZIL' THEN\n            volume\n        ELSE\n            0\n        END) / sum(volume) AS mkt_share\nFROM (\n    SELECT\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) AS volume,\n        n2.n_name AS nation\n    FROM\n        part,\n        supplier,\n        lineitem,\n        orders,\n        customer,\n        nation n1,\n        nation n2,\n        region\n    WHERE\n        p_partkey = l_partkey\n        AND s_suppkey = l_suppkey\n        AND l_orderkey = o_orderkey\n        AND o_custkey = c_custkey\n        AND c_nationkey = n1.n_nationkey\n        AND n1.n_regionkey = r_regionkey\n        AND r_name = 'AMERICA'\n        AND s_nationkey = n2.n_nationkey\n        AND o_orderdate BETWEEN date('1995-01-01')\n        AND date('1996-12-31')\n        AND p_type = 'ECONOMY ANODIZED STEEL') AS all_nations\nGROUP BY\n    o_year\nORDER BY\n    o_year;\n",
-        "sqlite_ms": 0.323,
-        "duckdb_ms": 3.074,
+        "sqlite_ms": 0.341,
+        "duckdb_ms": 3.398,
         "sqlite_matches_duckdb": true,
         "query": 8,
         "sql_sha256": "948338f54b97a2c49aea15f8c4d609ecf244d00ad7754edcea60b4748504a1ce",
-        "ms": 0.894,
+        "ms": 0.918,
         "passed": true,
         "expected": [
           [
@@ -60115,9 +60115,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.6,
-          "enable_join_reordering": 0.749,
-          "enable_indexscan": 0.738
+          "enable_hashjoin": 1.634,
+          "enable_join_reordering": 0.76,
+          "enable_indexscan": 0.755
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60141,15 +60141,15 @@
         "join_profile_us": [
           [
             "candidates",
-            107
+            111
           ],
           [
             "build",
-            394
+            435
           ],
           [
             "probe_and_consume",
-            291
+            286
           ]
         ],
         "plan": [
@@ -60158,12 +60158,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    nation,\n    o_year,\n    sum(amount) AS sum_profit\nFROM (\n    SELECT\n        n_name AS nation,\n        CAST(strftime('%Y',o_orderdate) AS integer) AS o_year,\n        l_extendedprice * (1 - l_discount) - ps_supplycost * l_quantity AS amount\n    FROM\n        part,\n        supplier,\n        lineitem,\n        partsupp,\n        orders,\n        nation\n    WHERE\n        s_suppkey = l_suppkey\n        AND ps_suppkey = l_suppkey\n        AND ps_partkey = l_partkey\n        AND p_partkey = l_partkey\n        AND o_orderkey = l_orderkey\n        AND s_nationkey = n_nationkey\n        AND p_name LIKE '%green%') AS profit\nGROUP BY\n    nation,\n    o_year\nORDER BY\n    nation,\n    o_year DESC;\n",
-        "sqlite_ms": 0.784,
-        "duckdb_ms": 3.448,
+        "sqlite_ms": 0.844,
+        "duckdb_ms": 3.698,
         "sqlite_matches_duckdb": true,
         "query": 9,
         "sql_sha256": "af90ccbe30ece396209e6627c10c0086ed54208100357922ee404de8bb867e56",
-        "ms": 1.171,
+        "ms": 1.184,
         "passed": true,
         "expected": [
           [
@@ -60772,9 +60772,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 32.809,
-          "enable_join_reordering": 1.317,
-          "enable_indexscan": 1.006
+          "enable_hashjoin": 33.297,
+          "enable_join_reordering": 1.377,
+          "enable_indexscan": 1.032
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -60798,15 +60798,15 @@
         "join_profile_us": [
           [
             "candidates",
-            1184
+            1192
           ],
           [
             "build",
-            191
+            197
           ],
           [
             "probe_and_consume",
-            146
+            151
           ]
         ],
         "plan": [
@@ -60819,12 +60819,12 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_custkey,\n    c_name,\n    sum(l_extendedprice * (1 - l_discount)) AS revenue,\n    c_acctbal,\n    n_name,\n    c_address,\n    c_phone,\n    c_comment\nFROM\n    customer,\n    orders,\n    lineitem,\n    nation\nWHERE\n    c_custkey = o_custkey\n    AND l_orderkey = o_orderkey\n    AND o_orderdate >= date('1993-10-01')\n    AND o_orderdate < date('1994-01-01')\n    AND l_returnflag = 'R'\n    AND c_nationkey = n_nationkey\nGROUP BY\n    c_custkey,\n    c_name,\n    c_acctbal,\n    c_phone,\n    n_name,\n    c_address,\n    c_comment\nORDER BY\n    revenue DESC\nLIMIT 20;\n",
-        "sqlite_ms": 0.925,
-        "duckdb_ms": 292.804,
+        "sqlite_ms": 0.917,
+        "duckdb_ms": 4.034,
         "sqlite_matches_duckdb": true,
         "query": 10,
         "sql_sha256": "0b48b00cffa3776b32e67e9041191dea25095e2a952ee5251990b9c8585031ed",
-        "ms": 1.793,
+        "ms": 1.851,
         "passed": true,
         "expected": [
           [
@@ -61233,9 +61233,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 5.66,
-          "enable_join_reordering": 1.359,
-          "enable_indexscan": 1.34
+          "enable_hashjoin": 6.746,
+          "enable_join_reordering": 1.671,
+          "enable_indexscan": 1.484
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61271,15 +61271,15 @@
         "join_profile_us": [
           [
             "candidates",
-            6
+            7
           ],
           [
             "build",
-            47
+            51
           ],
           [
             "candidates",
-            3
+            4
           ],
           [
             "build",
@@ -61302,21 +61302,21 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    ps_partkey,\n    sum(ps_supplycost * ps_availqty) AS value\nFROM\n    partsupp,\n    supplier,\n    nation\nWHERE\n    ps_suppkey = s_suppkey\n    AND s_nationkey = n_nationkey\n    AND n_name = 'GERMANY'\nGROUP BY\n    ps_partkey\nHAVING\n    sum(ps_supplycost * ps_availqty) > (\n        SELECT\n            sum(ps_supplycost * ps_availqty) * 0.0001000000\n        FROM\n            partsupp,\n            supplier,\n            nation\n        WHERE\n            ps_suppkey = s_suppkey\n            AND s_nationkey = n_nationkey\n            AND n_name = 'GERMANY')\nORDER BY\n    value DESC;\n",
-        "sqlite_ms": 0.073,
-        "duckdb_ms": 1.554,
+        "sqlite_ms": 0.088,
+        "duckdb_ms": 1.7,
         "sqlite_matches_duckdb": true,
         "query": 11,
         "sql_sha256": "f313c766fac507c1204fb6f2bacd35719a61a11c0f69601302555150dddeda78",
-        "ms": 0.223,
+        "ms": 0.269,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.092,
-          "enable_join_reordering": 0.217,
-          "enable_indexscan": 0.144
+          "enable_hashjoin": 0.257,
+          "enable_join_reordering": 0.311,
+          "enable_indexscan": 0.221
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61346,15 +61346,15 @@
         "join_profile_us": [
           [
             "candidates",
-            1740
+            1810
           ],
           [
             "build",
-            153
+            198
           ],
           [
             "probe_and_consume",
-            24
+            32
           ]
         ],
         "plan": [
@@ -61364,12 +61364,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    l_shipmode,\n    sum(\n        CASE WHEN o_orderpriority = '1-URGENT'\n            OR o_orderpriority = '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS high_line_count,\n    sum(\n        CASE WHEN o_orderpriority <> '1-URGENT'\n            AND o_orderpriority <> '2-HIGH' THEN\n            1\n        ELSE\n            0\n        END) AS low_line_count\nFROM\n    orders,\n    lineitem\nWHERE\n    o_orderkey = l_orderkey\n    AND l_shipmode IN ('MAIL', 'SHIP')\n    AND l_commitdate < l_receiptdate\n    AND l_shipdate < l_commitdate\n    AND l_receiptdate >= date('1994-01-01')\n    AND l_receiptdate < date('1995-01-01')\nGROUP BY\n    l_shipmode\nORDER BY\n    l_shipmode;\n",
-        "sqlite_ms": 0.467,
-        "duckdb_ms": 2.014,
+        "sqlite_ms": 0.664,
+        "duckdb_ms": 2.09,
         "sqlite_matches_duckdb": true,
         "query": 12,
         "sql_sha256": "3814c9f4b7a476ee894c477d43cedb299603b1ed0f5315790d52839c8da355bf",
-        "ms": 2.072,
+        "ms": 2.254,
         "passed": true,
         "expected": [
           [
@@ -61398,9 +61398,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 3.958,
-          "enable_join_reordering": 1.78,
-          "enable_indexscan": 1.801
+          "enable_hashjoin": 4.317,
+          "enable_join_reordering": 1.93,
+          "enable_indexscan": 1.924
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61431,11 +61431,11 @@
           ],
           [
             "build",
-            69
+            79
           ],
           [
             "probe_and_consume",
-            1443
+            1424
           ]
         ],
         "plan": [
@@ -61444,12 +61444,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    c_count,\n    count(*) AS custdist\nFROM (\n    SELECT\n        c_custkey,\n        count(o_orderkey) AS c_count\n    FROM\n        customer\n    LEFT OUTER JOIN orders ON c_custkey = o_custkey\n    AND o_comment NOT LIKE '%special%requests%'\nGROUP BY\n    c_custkey) AS c_orders\nGROUP BY\n    c_count\nORDER BY\n    custdist DESC,\n    c_count DESC;\n",
-        "sqlite_ms": 0.555,
-        "duckdb_ms": 1.6,
+        "sqlite_ms": 0.594,
+        "duckdb_ms": 1.951,
         "sqlite_matches_duckdb": true,
         "query": 13,
         "sql_sha256": "4a4a0b2c5646b2cad8f220a8f4b73ccb9f0acd45542353d63c18a69227bc20a3",
-        "ms": 1.734,
+        "ms": 1.72,
         "passed": true,
         "expected": [
           [
@@ -61674,9 +61674,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 17.091,
-          "enable_join_reordering": 1.71,
-          "enable_indexscan": 1.609
+          "enable_hashjoin": 17.099,
+          "enable_join_reordering": 1.626,
+          "enable_indexscan": 1.551
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61700,15 +61700,15 @@
         "join_profile_us": [
           [
             "candidates",
-            1233
+            1294
           ],
           [
             "build",
-            29
+            30
           ],
           [
             "probe_and_consume",
-            55
+            60
           ]
         ],
         "plan": [
@@ -61717,12 +61717,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    100.00 * sum(\n        CASE WHEN p_type LIKE 'PROMO%' THEN\n            l_extendedprice * (1 - l_discount)\n        ELSE\n            0\n        END) / sum(l_extendedprice * (1 - l_discount)) AS promo_revenue\nFROM\n    lineitem,\n    part\nWHERE\n    l_partkey = p_partkey\n    AND l_shipdate >= date('1995-09-01')\n    AND l_shipdate < date('1995-10-01');\n",
-        "sqlite_ms": 1.381,
-        "duckdb_ms": 1.294,
+        "sqlite_ms": 1.345,
+        "duckdb_ms": 1.435,
         "sqlite_matches_duckdb": true,
         "query": 14,
         "sql_sha256": "e7ec7960a4c49219fc76dc03495a1530aeb30c796413dd1dc9d501b86934f222",
-        "ms": 1.442,
+        "ms": 1.544,
         "passed": true,
         "expected": [
           [
@@ -61737,9 +61737,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.162,
-          "enable_join_reordering": 1.175,
-          "enable_indexscan": 1.138
+          "enable_hashjoin": 2.21,
+          "enable_join_reordering": 1.182,
+          "enable_indexscan": 1.144
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61767,7 +61767,7 @@
           ],
           [
             "build",
-            3
+            4
           ],
           [
             "probe_and_consume",
@@ -61780,12 +61780,12 @@
           "Sort"
         ],
         "sqlite_sql": "WITH revenue AS (\n    SELECT\n        l_suppkey AS supplier_no,\n        sum(l_extendedprice * (1 - l_discount)) AS total_revenue\n    FROM\n        lineitem\n    WHERE\n        l_shipdate >= date('1996-01-01')\n      AND l_shipdate < date('1996-04-01')\n    GROUP BY\n        supplier_no\n)\nSELECT\n    s_suppkey,\n    s_name,\n    s_address,\n    s_phone,\n    total_revenue\nFROM\n    supplier,\n    revenue\nWHERE\n    s_suppkey = supplier_no\n    AND total_revenue = (\n        SELECT\n            max(total_revenue)\n        FROM revenue)\nORDER BY\n    s_suppkey;\n",
-        "sqlite_ms": 1.1,
-        "duckdb_ms": 1.467,
+        "sqlite_ms": 1.165,
+        "duckdb_ms": 1.65,
         "sqlite_matches_duckdb": true,
         "query": 15,
         "sql_sha256": "1cb57383eeff60261a1b4b2a141c71d8672729d743a7dfa74d9a4bcaf69c44d4",
-        "ms": 0.975,
+        "ms": 1.038,
         "passed": true,
         "expected": [
           [
@@ -61808,9 +61808,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.878,
-          "enable_join_reordering": 0.872,
-          "enable_indexscan": 0.876
+          "enable_hashjoin": 0.871,
+          "enable_join_reordering": 0.877,
+          "enable_indexscan": 0.905
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -61834,15 +61834,15 @@
         "join_profile_us": [
           [
             "candidates",
-            107
+            121
           ],
           [
             "build",
-            35
+            37
           ],
           [
             "probe_and_consume",
-            47
+            53
           ]
         ],
         "plan": [
@@ -61852,12 +61852,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    p_brand,\n    p_type,\n    p_size,\n    count(DISTINCT ps_suppkey) AS supplier_cnt\nFROM\n    partsupp,\n    part\nWHERE\n    p_partkey = ps_partkey\n    AND p_brand <> 'Brand#45'\n    AND p_type NOT LIKE 'MEDIUM POLISHED%'\n    AND p_size IN (49, 14, 23, 45, 19, 3, 36, 9)\n    AND ps_suppkey NOT IN (\n        SELECT\n            s_suppkey\n        FROM\n            supplier\n        WHERE\n            s_comment LIKE '%Customer%Complaints%')\nGROUP BY\n    p_brand,\n    p_type,\n    p_size\nORDER BY\n    supplier_cnt DESC,\n    p_brand,\n    p_type,\n    p_size;\n",
-        "sqlite_ms": 0.273,
-        "duckdb_ms": 2.953,
+        "sqlite_ms": 0.31,
+        "duckdb_ms": 3.185,
         "sqlite_matches_duckdb": true,
         "query": 16,
         "sql_sha256": "45085e7672cb1500e625e048156fc55369e7a9bc91fd3647c3f7735a870c3ef8",
-        "ms": 0.362,
+        "ms": 0.413,
         "passed": true,
         "expected": [
           [
@@ -62274,9 +62274,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.181,
-          "enable_join_reordering": 0.298,
-          "enable_indexscan": 0.307
+          "enable_hashjoin": 1.192,
+          "enable_join_reordering": 0.273,
+          "enable_indexscan": 0.273
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62303,11 +62303,11 @@
         "join_profile_us": [
           [
             "candidates",
-            17
+            26
           ],
           [
             "build",
-            255
+            271
           ],
           [
             "probe_and_consume",
@@ -62320,12 +62320,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice) / 7.0 AS avg_yearly\nFROM\n    lineitem,\n    part\nWHERE\n    p_partkey = l_partkey\n    AND p_brand = 'Brand#23'\n    AND p_container = 'MED BOX'\n    AND l_quantity < (\n        SELECT\n            0.2 * avg(l_quantity)\n        FROM\n            lineitem\n        WHERE\n            l_partkey = p_partkey);\n",
-        "sqlite_ms": 0.054,
-        "duckdb_ms": 1.175,
+        "sqlite_ms": 0.061,
+        "duckdb_ms": 1.153,
         "sqlite_matches_duckdb": true,
         "query": 17,
         "sql_sha256": "dfc7f00ac8a500c2ac2735b05b41b462bbe4af9ce7cd6c37e42d1bb9df4a02e1",
-        "ms": 0.599,
+        "ms": 0.634,
         "passed": true,
         "expected": [
           [
@@ -62340,9 +62340,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 0.216,
-          "enable_join_reordering": 1.823,
-          "enable_indexscan": 0.509
+          "enable_hashjoin": 0.225,
+          "enable_join_reordering": 1.874,
+          "enable_indexscan": 0.472
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62366,11 +62366,11 @@
         "join_profile_us": [
           [
             "candidates",
-            83
+            85
           ],
           [
             "build",
-            331
+            359
           ],
           [
             "probe_and_consume",
@@ -62386,21 +62386,21 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice,\n    sum(l_quantity)\nFROM\n    customer,\n    orders,\n    lineitem\nWHERE\n    o_orderkey IN (\n        SELECT\n            l_orderkey\n        FROM\n            lineitem\n        GROUP BY\n            l_orderkey\n        HAVING\n            sum(l_quantity) > 300)\n    AND c_custkey = o_custkey\n    AND o_orderkey = l_orderkey\nGROUP BY\n    c_name,\n    c_custkey,\n    o_orderkey,\n    o_orderdate,\n    o_totalprice\nORDER BY\n    o_totalprice DESC,\n    o_orderdate\nLIMIT 100;\n",
-        "sqlite_ms": 0.751,
-        "duckdb_ms": 2.22,
+        "sqlite_ms": 0.777,
+        "duckdb_ms": 2.25,
         "sqlite_matches_duckdb": true,
         "query": 18,
         "sql_sha256": "8c5076061727d974f96708f0da930fc58843eac297a80c7ad658d64d152a19bb",
-        "ms": 2.635,
+        "ms": 2.785,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.112,
-          "enable_join_reordering": 2.452,
-          "enable_indexscan": 2.454
+          "enable_hashjoin": 2.072,
+          "enable_join_reordering": 2.45,
+          "enable_indexscan": 2.408
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62433,15 +62433,15 @@
         "join_profile_us": [
           [
             "candidates",
-            19
+            24
           ],
           [
             "build",
-            227
+            307
           ],
           [
             "probe_and_consume",
-            548
+            626
           ]
         ],
         "plan": [
@@ -62450,12 +62450,12 @@
           "Group aggregate"
         ],
         "sqlite_sql": "SELECT\n    sum(l_extendedprice * (1 - l_discount)) AS revenue\nFROM\n    lineitem,\n    part\nWHERE (p_partkey = l_partkey\n    AND p_brand = 'Brand#12'\n    AND p_container IN ('SM CASE', 'SM BOX', 'SM PACK', 'SM PKG')\n    AND l_quantity >= 1\n    AND l_quantity <= 1 + 10\n    AND p_size BETWEEN 1 AND 5\n    AND l_shipmode IN ('AIR', 'AIR REG')\n    AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#23'\n        AND p_container IN ('MED BAG', 'MED BOX', 'MED PKG', 'MED PACK')\n        AND l_quantity >= 10\n        AND l_quantity <= 10 + 10\n        AND p_size BETWEEN 1 AND 10\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON')\n    OR (p_partkey = l_partkey\n        AND p_brand = 'Brand#34'\n        AND p_container IN ('LG CASE', 'LG BOX', 'LG PACK', 'LG PKG')\n        AND l_quantity >= 20\n        AND l_quantity <= 20 + 10\n        AND p_size BETWEEN 1 AND 15\n        AND l_shipmode IN ('AIR', 'AIR REG')\n        AND l_shipinstruct = 'DELIVER IN PERSON');\n",
-        "sqlite_ms": 0.273,
-        "duckdb_ms": 1.981,
+        "sqlite_ms": 0.389,
+        "duckdb_ms": 2.082,
         "sqlite_matches_duckdb": true,
         "query": 19,
         "sql_sha256": "341f97d1f74deb30aca2a8b0ee849772a3b0e098a06cf12266c63573cb985478",
-        "ms": 0.964,
+        "ms": 1.188,
         "passed": true,
         "expected": [
           [
@@ -62470,9 +62470,9 @@
           ]
         },
         "disabled_ms": {
-          "enable_hashjoin": 45.391,
-          "enable_join_reordering": 1.316,
-          "enable_indexscan": 4.263
+          "enable_hashjoin": 46.748,
+          "enable_join_reordering": 1.285,
+          "enable_indexscan": 4.222
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62514,20 +62514,20 @@
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    s_address\nFROM\n    supplier,\n    nation\nWHERE\n    s_suppkey IN (\n        SELECT\n            ps_suppkey\n        FROM\n            partsupp\n        WHERE\n            ps_partkey IN (\n                SELECT\n                    p_partkey\n                FROM\n                    part\n                WHERE\n                    p_name LIKE 'forest%')\n                AND ps_availqty > (\n                    SELECT\n                        0.5 * sum(l_quantity)\n                    FROM\n                        lineitem\n                    WHERE\n                        l_partkey = ps_partkey\n                        AND l_suppkey = ps_suppkey\n                        AND l_shipdate >= date('1994-01-01')\n                        AND l_shipdate < date('1995-01-01')))\n            AND s_nationkey = n_nationkey\n            AND n_name = 'CANADA'\n        ORDER BY\n            s_name;\n",
         "sqlite_ms": 0.098,
-        "duckdb_ms": 2.802,
+        "duckdb_ms": 2.701,
         "sqlite_matches_duckdb": true,
         "query": 20,
         "sql_sha256": "fa96ad5cb897bf31ec9b96a6b2a0d1f7132e71e2f481321e6db16628bc3e5fd5",
-        "ms": 1.764,
+        "ms": 1.742,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 1.585,
-          "enable_join_reordering": 1.533,
-          "enable_indexscan": 2.662
+          "enable_hashjoin": 1.577,
+          "enable_join_reordering": 1.532,
+          "enable_indexscan": 2.706
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62551,11 +62551,11 @@
         "join_profile_us": [
           [
             "candidates",
-            1140
+            1098
           ],
           [
             "build",
-            244
+            212
           ],
           [
             "probe_and_consume",
@@ -62572,21 +62572,21 @@
           "Limit"
         ],
         "sqlite_sql": "SELECT\n    s_name,\n    count(*) AS numwait\nFROM\n    supplier,\n    lineitem l1,\n    orders,\n    nation\nWHERE\n    s_suppkey = l1.l_suppkey\n    AND o_orderkey = l1.l_orderkey\n    AND o_orderstatus = 'F'\n    AND l1.l_receiptdate > l1.l_commitdate\n    AND EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l2\n        WHERE\n            l2.l_orderkey = l1.l_orderkey\n            AND l2.l_suppkey <> l1.l_suppkey)\n    AND NOT EXISTS (\n        SELECT\n            *\n        FROM\n            lineitem l3\n        WHERE\n            l3.l_orderkey = l1.l_orderkey\n            AND l3.l_suppkey <> l1.l_suppkey\n            AND l3.l_receiptdate > l3.l_commitdate)\n    AND s_nationkey = n_nationkey\n    AND n_name = 'SAUDI ARABIA'\nGROUP BY\n    s_name\nORDER BY\n    numwait DESC,\n    s_name\nLIMIT 100;\n",
-        "sqlite_ms": 0.101,
-        "duckdb_ms": 2.296,
+        "sqlite_ms": 0.125,
+        "duckdb_ms": 2.274,
         "sqlite_matches_duckdb": true,
         "query": 21,
         "sql_sha256": "b29463f30a64e45a795047ee6e557e6c3c1f01fc612acc997873594048e74b59",
-        "ms": 2.979,
+        "ms": 2.839,
         "passed": true,
         "expected": [],
         "actual": {
           "rows": []
         },
         "disabled_ms": {
-          "enable_hashjoin": 2.429,
-          "enable_join_reordering": 4.455,
-          "enable_indexscan": 2.662
+          "enable_hashjoin": 2.398,
+          "enable_join_reordering": 4.557,
+          "enable_indexscan": 2.697
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62626,12 +62626,12 @@
           "Sort"
         ],
         "sqlite_sql": "SELECT\n    cntrycode,\n    count(*) AS numcust,\n    sum(c_acctbal) AS totacctbal\nFROM (\n    SELECT\n        substr(c_phone,1,2) AS cntrycode,\n        c_acctbal\n    FROM\n        customer\n    WHERE\n        substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17')\n        AND c_acctbal > (\n            SELECT\n                avg(c_acctbal)\n            FROM\n                customer\n            WHERE\n                c_acctbal > 0.00\n                AND substr(c_phone,1,2) IN ('13', '31', '23', '29', '30', '18', '17'))\n            AND NOT EXISTS (\n                SELECT\n                    *\n                FROM\n                    orders\n                WHERE\n                    o_custkey = c_custkey)) AS custsale\nGROUP BY\n    cntrycode\nORDER BY\n    cntrycode;\n",
-        "sqlite_ms": 0.193,
-        "duckdb_ms": 2.975,
+        "sqlite_ms": 0.201,
+        "duckdb_ms": 2.983,
         "sqlite_matches_duckdb": true,
         "query": 22,
         "sql_sha256": "d8ed6332e75f9193391000ba071e17adcf735a2d99c5a4da0f7c13d695ccbd42",
-        "ms": 0.452,
+        "ms": 0.455,
         "passed": true,
         "expected": [
           [
@@ -62711,8 +62711,8 @@
         },
         "disabled_ms": {
           "enable_hashjoin": 0.347,
-          "enable_join_reordering": 0.35,
-          "enable_indexscan": 0.888
+          "enable_join_reordering": 0.363,
+          "enable_indexscan": 0.91
         },
         "disabled_plans": {
           "enable_hashjoin": [
@@ -62740,8 +62740,8 @@
       "nodes": 3,
       "seed": 42,
       "transactions": 200,
-      "wall_seconds": 0.23072059999685735,
-      "transactions_per_wall_second": 866.8493407295413,
+      "wall_seconds": 0.12209609999990789,
+      "transactions_per_wall_second": 1638.0539591367035,
       "latency_ticks_p50": 10,
       "latency_ticks_p95": 72,
       "latency_ticks_p99": 212,
@@ -62763,8 +62763,8 @@
       "nodes": 5,
       "seed": 42,
       "transactions": 200,
-      "wall_seconds": 0.17990390000340994,
-      "transactions_per_wall_second": 1111.704637843922,
+      "wall_seconds": 0.18238990000099875,
+      "transactions_per_wall_second": 1096.5519472235294,
       "latency_ticks_p50": 10,
       "latency_ticks_p95": 49,
       "latency_ticks_p99": 66,

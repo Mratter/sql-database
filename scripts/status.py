@@ -54,7 +54,9 @@ def main():
         f"| Multi-key transactions | {multi['transactions']:,} transactions, {multi['seeds']:,} seeds, {multi['fault_events']:,} fault events, {len(multi['violations'])} violations and {len(multi['inconclusive'])} inconclusive. [Elle and Porcupine](results/transactions.json) |",
         f"| Live failover | {ranges} bounded range reads and {unknown} unknown COMMIT outcomes checked. A separate follower installed a {snapshot['snapshot_state_bytes']:,}-byte snapshot and recovered the verified payload. [Histories and digest](results/live-cluster.json) |",
         f"| Order-entry mix | Four terminals, leader election included. " +
-        " · ".join(f"{r['nodes']} nodes {b['transactions_per_second']:.2f} → {r['transactions_per_second']:.2f} tx/s"
+        " · ".join(f"{r['nodes']} nodes {b['transactions_per_second']:.2f} → {r['transactions_per_second']:.2f} tx/s" +
+                   (f" (median of {len(r['repeat_wall_tps'])} runs, {min(r['repeat_wall_tps']):.2f}–{max(r['repeat_wall_tps']):.2f})"
+                    if r.get("repeat_wall_tps") else "")
                    for r,b in zip(rates,baseline)) + ". [Load and latency by terminal count](BENCHMARKS.md) |",
         f"| TPC-H | {matched}/{len(work['tpch']['queries'])} queries matched DuckDB and SQLite at scale {work['tpch']['scale_factor']}. [Query profiles and timings](BENCHMARKS.md) |",
     ]

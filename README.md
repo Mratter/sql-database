@@ -14,7 +14,7 @@ A Rust SQL database with a handwritten parser, executor, page store, transaction
 | Raft register histories | 16,384 operations, 132 seeds, 540,735 fault events, 0 violations. [Porcupine](results/replication.json) |
 | Multi-key transactions | 2,162,688 transactions, 8,200 seeds, 70,520,131 fault events, 0 violations and 0 inconclusive. [Elle and Porcupine](results/transactions.json) |
 | Live failover | 26 bounded range reads and 2 unknown COMMIT outcomes checked. A separate follower installed a 35,844,793-byte snapshot and recovered the verified payload. [Histories and digest](results/live-cluster.json) |
-| Order-entry mix | Four terminals, leader election included. 3 nodes 7.61 → 12.49 tx/s · 5 nodes 4.88 → 19.34 tx/s. [Load and latency by terminal count](BENCHMARKS.md) |
+| Order-entry mix | Four terminals, leader election included. 3 nodes 7.61 → 12.74 tx/s (median of 5 runs, 12.28–17.36) · 5 nodes 4.88 → 18.96 tx/s (median of 5 runs, 13.65–21.71). [Load and latency by terminal count](BENCHMARKS.md) |
 | TPC-H | 22/22 queries matched DuckDB and SQLite at scale 0.1. [Query profiles and timings](BENCHMARKS.md) |
 <!-- measured:end -->
 

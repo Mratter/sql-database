@@ -2,24 +2,24 @@
 
 ## Group commit under failover
 
-Each terminal owns a district. Wall throughput includes the leader election between waves. Active throughput removes only that pause. Client latency includes serialization retries. CPU busy covers the whole host during the timed workload. Each row is one run.
+Each terminal owns a district. Wall throughput includes the leader election between waves. Active throughput removes only that pause. Client latency includes serialization retries. CPU busy covers the whole host during the timed workload. The two earlier builds have one run per row. Each group-commit row is the median run of the repeats counted in the last column, which also gives the lowest and highest wall throughput among them.
 
-| Build | Nodes | Terminals | Wall tx/s | Active tx/s | p50 ms | p95 ms | p99 ms | CPU busy | Median sync ms | Multi-entry / journal syncs |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Previous report | 3 | 4 | 7.61 | — | 227.2 | 605.6 | 864.3 | 27.7% | 55.4 | 40 / 355 |
-| Previous report | 5 | 4 | 4.88 | — | 586.9 | 1196.7 | 1965.0 | 13.5% | 133.0 | 47 / 608 |
-| Before | 3 | 1 | 6.39 | 10.98 | 94.5 | 139.3 | 145.9 | 33.0% | 46.3 | 1 / 291 |
-| Before | 3 | 4 | 9.02 | 13.76 | 248.8 | 456.3 | 916.9 | 39.4% | 65.0 | 27 / 286 |
-| Before | 3 | 6 | 9.19 | 14.06 | 330.3 | 897.0 | 1535.8 | 32.9% | 66.6 | 36 / 280 |
-| Before | 5 | 1 | 6.44 | 8.18 | 125.3 | 188.9 | 222.4 | 20.6% | 66.5 | 1 / 489 |
-| Before | 5 | 4 | 6.95 | 9.19 | 377.4 | 945.5 | 1157.7 | 18.7% | 99.5 | 41 / 446 |
-| Before | 5 | 6 | 6.02 | 7.41 | 557.5 | 1971.6 | 3372.1 | 31.5% | 111.2 | 61 / 469 |
-| Group commit | 3 | 1 | 5.03 | 6.52 | 86.2 | 273.2 | 435.2 | 16.8% | 80.6 | 1 / 291 |
-| Group commit | 3 | 4 | 12.49 | 21.22 | 113.9 | 356.0 | 543.9 | 27.6% | 138.0 | 75 / 98 |
-| Group commit | 3 | 6 | 20.29 | 54.26 | 60.6 | 278.8 | 422.9 | 17.8% | 55.0 | 70 / 101 |
-| Group commit | 5 | 1 | 10.35 | 15.31 | 57.9 | 121.0 | 129.6 | 13.2% | 40.5 | 1 / 488 |
-| Group commit | 5 | 4 | 19.34 | 55.11 | 56.0 | 123.8 | 127.0 | 13.1% | 49.2 | 120 / 152 |
-| Group commit | 5 | 6 | 7.94 | 24.43 | 140.0 | 605.3 | 920.8 | 16.3% | 94.4 | 120 / 187 |
+| Build | Nodes | Terminals | Wall tx/s | Active tx/s | p50 ms | p95 ms | p99 ms | CPU busy | Median sync ms | Multi-entry / journal syncs | Wall tx/s range (runs) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous report | 3 | 4 | 7.61 | — | 227.2 | 605.6 | 864.3 | 27.7% | 55.4 | 40 / 355 | — |
+| Previous report | 5 | 4 | 4.88 | — | 586.9 | 1196.7 | 1965.0 | 13.5% | 133.0 | 47 / 608 | — |
+| Before | 3 | 1 | 6.39 | 10.98 | 94.5 | 139.3 | 145.9 | 33.0% | 46.3 | 1 / 291 | — |
+| Before | 3 | 4 | 9.02 | 13.76 | 248.8 | 456.3 | 916.9 | 39.4% | 65.0 | 27 / 286 | — |
+| Before | 3 | 6 | 9.19 | 14.06 | 330.3 | 897.0 | 1535.8 | 32.9% | 66.6 | 36 / 280 | — |
+| Before | 5 | 1 | 6.44 | 8.18 | 125.3 | 188.9 | 222.4 | 20.6% | 66.5 | 1 / 489 | — |
+| Before | 5 | 4 | 6.95 | 9.19 | 377.4 | 945.5 | 1157.7 | 18.7% | 99.5 | 41 / 446 | — |
+| Before | 5 | 6 | 6.02 | 7.41 | 557.5 | 1971.6 | 3372.1 | 31.5% | 111.2 | 61 / 469 | — |
+| Group commit | 3 | 1 | 12.13 | 18.40 | 55.6 | 77.9 | 101.0 | 20.8% | 49.8 | 1 / 294 | 10.29–12.45 (5) |
+| Group commit | 3 | 4 | 12.74 | 58.48 | 64.8 | 93.2 | 143.6 | 21.8% | 50.3 | 75 / 95 | 12.28–17.36 (5) |
+| Group commit | 3 | 6 | 11.04 | 36.07 | 101.2 | 376.5 | 553.7 | 11.0% | 75.3 | 69 / 109 | 6.60–16.68 (5) |
+| Group commit | 5 | 1 | 9.45 | 18.46 | 55.6 | 77.8 | 98.3 | 23.4% | 50.1 | 1 / 488 | 8.14–11.25 (5) |
+| Group commit | 5 | 4 | 18.96 | 63.86 | 55.8 | 89.2 | 121.4 | 22.3% | 50.2 | 126 / 158 | 13.65–21.71 (5) |
+| Group commit | 5 | 6 | 15.74 | 39.56 | 89.7 | 289.8 | 528.5 | 24.7% | 55.3 | 120 / 194 | 9.51–16.58 (5) |
 
 The leader briefly collects concurrent requests into one log suffix. It sends that suffix to followers while flushing its own journal. The event loop finishes the local sync and readback before processing follower acknowledgements. The sync counts include all replicas, election records and setup. The previous report also sampled its single-terminal order workload. [Previous report](results/performance-baseline.json) · [Before](results/throughput-before.json) · [Group commit](results/throughput.json) · [Runner](scripts/throughput.py)
 
@@ -29,10 +29,10 @@ The earlier scale-factor run identified the three slowest queries. Q3 is include
 
 | Query | Previous report | Profile before → current | Candidate scan before → current | Build before → current | Probe and consume before → current | Current SQLite |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Q3 | 642.1 | 362.2 → 212.0 | 289.4 → 145.1 | 44.9 → 49.7 | 21.3 → 11.1 | 58.0 |
-| Q5 | 1436.9 | 888.2 → 226.5 | 52.1 → 31.6 | 65.6 → 62.8 | 762.1 → 124.8 | 217.3 |
-| Q9 | 1052.0 | 766.2 → 352.3 | 14.1 → 12.4 | 66.5 → 75.6 | 671.3 → 248.1 | 500.0 |
-| Q19 | 1439.5 | 1010.5 → 152.0 | 5.7 → 2.8 | 72.0 → 51.8 | 930.9 → 95.6 | 2.2 |
+| Q3 | 642.1 | 362.2 → 184.2 | 289.4 → 122.3 | 44.9 → 44.2 | 21.3 → 10.2 | 40.4 |
+| Q5 | 1436.9 | 888.2 → 231.2 | 52.1 → 32.1 | 65.6 → 67.8 | 762.1 → 123.9 | 177.5 |
+| Q9 | 1052.0 | 766.2 → 293.7 | 14.1 → 12.5 | 66.5 → 67.9 | 671.3 → 198.6 | 443.5 |
+| Q19 | 1439.5 | 1010.5 → 153.7 | 5.7 → 2.7 | 72.0 → 50.7 | 930.9 → 98.5 | 2.3 |
 
 The executor copies only the columns used by each filter, join or output expression. For disjunctions it can restrict a source when every branch implies an indexed equality on that source. The original predicate still checks the joined rows. [Before profile](results/analytical-before.json) · [Current profiles and oracle rows](results/workloads.json)
 
@@ -42,28 +42,28 @@ The executor copies only the columns used by each filter, join or output express
 
 | Query | Expected rows | Result | Engine ms | SQLite ms | DuckDB ms | SQLite agrees |
 | --- | ---: | --- | ---: | ---: | ---: | --- |
-| Q1 | 4 | pass | 316.929 | 377.029 | 471.887 | True |
-| Q2 | 44 | pass | 38.626 | 16.940 | 4000.548 | True |
-| Q3 | 10 | pass | 211.985 | 58.006 | 50.764 | True |
-| Q4 | 5 | pass | 155.772 | 14.546 | 1128.888 | True |
-| Q5 | 5 | pass | 226.542 | 217.255 | 8.683 | True |
-| Q6 | 1 | pass | 130.084 | 41.874 | 156.264 | True |
-| Q7 | 4 | pass | 209.749 | 34.834 | 131.086 | True |
-| Q8 | 2 | pass | 137.063 | 1108.057 | 272.757 | True |
-| Q9 | 175 | pass | 352.319 | 499.985 | 841.081 | True |
-| Q10 | 20 | pass | 189.496 | 86.164 | 215.065 | True |
-| Q11 | 2541 | pass | 16.504 | 6.494 | 2060.928 | True |
-| Q12 | 2 | pass | 219.905 | 48.965 | 30.076 | True |
-| Q13 | 37 | pass | 201.547 | 85.774 | 34.714 | True |
-| Q14 | 1 | pass | 135.748 | 375.348 | 3.289 | True |
-| Q15 | 1 | pass | 110.269 | 315.941 | 931.255 | True |
-| Q16 | 2762 | pass | 26.915 | 16.908 | 34.642 | True |
-| Q17 | 1 | pass | 81.711 | 3.715 | 2002.241 | True |
-| Q18 | 5 | pass | 325.265 | 62.278 | 48.906 | True |
-| Q19 | 1 | pass | 151.998 | 2.212 | 1185.532 | True |
-| Q20 | 9 | pass | 176.889 | 9.108 | 26.160 | True |
-| Q21 | 47 | pass | 437.863 | 37.005 | 48.166 | True |
-| Q22 | 7 | pass | 42.986 | 4.085 | 1408.299 | True |
+| Q1 | 4 | pass | 296.350 | 348.869 | 10.898 | True |
+| Q2 | 44 | pass | 27.009 | 14.423 | 6.524 | True |
+| Q3 | 10 | pass | 184.166 | 40.355 | 8.500 | True |
+| Q4 | 5 | pass | 159.180 | 14.386 | 8.500 | True |
+| Q5 | 5 | pass | 231.159 | 177.524 | 9.380 | True |
+| Q6 | 1 | pass | 129.739 | 43.081 | 2.138 | True |
+| Q7 | 4 | pass | 212.902 | 33.006 | 8.772 | True |
+| Q8 | 2 | pass | 129.040 | 783.285 | 6.965 | True |
+| Q9 | 175 | pass | 293.725 | 443.535 | 16.213 | True |
+| Q10 | 20 | pass | 168.391 | 79.945 | 25.155 | True |
+| Q11 | 2541 | pass | 15.246 | 5.628 | 7.327 | True |
+| Q12 | 2 | pass | 217.903 | 49.603 | 8.385 | True |
+| Q13 | 37 | pass | 198.019 | 84.123 | 15.131 | True |
+| Q14 | 1 | pass | 137.745 | 346.750 | 3.443 | True |
+| Q15 | 1 | pass | 112.544 | 318.306 | 2.919 | True |
+| Q16 | 2762 | pass | 27.288 | 16.745 | 7.800 | True |
+| Q17 | 1 | pass | 82.503 | 3.740 | 6.131 | True |
+| Q18 | 5 | pass | 332.672 | 65.106 | 11.061 | True |
+| Q19 | 1 | pass | 153.657 | 2.265 | 12.132 | True |
+| Q20 | 9 | pass | 186.078 | 9.992 | 6.807 | True |
+| Q21 | 47 | pass | 447.824 | 37.913 | 20.324 | True |
+| Q22 | 7 | pass | 42.555 | 4.085 | 5.260 | True |
 
 ## Planner comparisons
 
@@ -71,28 +71,28 @@ Each column times the same upstream query at scale 0.001. The smaller data set l
 
 | Query | All enabled | Hash join off | Join reordering off | Index scan off |
 | --- | ---: | ---: | ---: | ---: |
-| Q1 | 3.207 | 2.970 | 2.827 | 2.792 |
-| Q2 | 0.556 | 0.315 | 0.335 | 0.411 |
-| Q3 | 1.879 | 16.160 | 1.618 | 1.278 |
-| Q4 | 1.408 | 1.237 | 1.209 | 10.404 |
-| Q5 | 0.928 | 0.351 | 0.769 | 0.645 |
-| Q6 | 1.305 | 1.200 | 1.120 | 1.107 |
-| Q7 | 1.669 | 1.377 | 2.057 | 1.514 |
-| Q8 | 0.894 | 1.600 | 0.749 | 0.738 |
-| Q9 | 1.171 | 32.809 | 1.317 | 1.006 |
-| Q10 | 1.793 | 5.660 | 1.359 | 1.340 |
-| Q11 | 0.223 | 0.092 | 0.217 | 0.144 |
-| Q12 | 2.072 | 3.958 | 1.780 | 1.801 |
-| Q13 | 1.734 | 17.091 | 1.710 | 1.609 |
-| Q14 | 1.442 | 2.162 | 1.175 | 1.138 |
-| Q15 | 0.975 | 0.878 | 0.872 | 0.876 |
-| Q16 | 0.362 | 1.181 | 0.298 | 0.307 |
-| Q17 | 0.599 | 0.216 | 1.823 | 0.509 |
-| Q18 | 2.635 | 2.112 | 2.452 | 2.454 |
-| Q19 | 0.964 | 45.391 | 1.316 | 4.263 |
-| Q20 | 1.764 | 1.585 | 1.533 | 2.662 |
-| Q21 | 2.979 | 2.429 | 4.455 | 2.662 |
-| Q22 | 0.452 | 0.347 | 0.350 | 0.888 |
+| Q1 | 3.071 | 2.879 | 2.783 | 2.751 |
+| Q2 | 0.569 | 0.321 | 0.338 | 0.323 |
+| Q3 | 1.536 | 16.048 | 1.278 | 1.375 |
+| Q4 | 1.378 | 1.262 | 1.248 | 10.445 |
+| Q5 | 0.764 | 0.346 | 0.769 | 0.658 |
+| Q6 | 1.283 | 1.196 | 1.127 | 1.168 |
+| Q7 | 1.742 | 1.297 | 1.976 | 1.504 |
+| Q8 | 0.918 | 1.634 | 0.760 | 0.755 |
+| Q9 | 1.184 | 33.297 | 1.377 | 1.032 |
+| Q10 | 1.851 | 6.746 | 1.671 | 1.484 |
+| Q11 | 0.269 | 0.257 | 0.311 | 0.221 |
+| Q12 | 2.254 | 4.317 | 1.930 | 1.924 |
+| Q13 | 1.720 | 17.099 | 1.626 | 1.551 |
+| Q14 | 1.544 | 2.210 | 1.182 | 1.144 |
+| Q15 | 1.038 | 0.871 | 0.877 | 0.905 |
+| Q16 | 0.413 | 1.192 | 0.273 | 0.273 |
+| Q17 | 0.634 | 0.225 | 1.874 | 0.472 |
+| Q18 | 2.785 | 2.072 | 2.450 | 2.408 |
+| Q19 | 1.188 | 46.748 | 1.285 | 4.222 |
+| Q20 | 1.742 | 1.577 | 1.532 | 2.706 |
+| Q21 | 2.839 | 2.398 | 4.557 | 2.697 |
+| Q22 | 0.455 | 0.347 | 0.363 | 0.910 |
 
 ## Order entry under faults
 
@@ -100,8 +100,8 @@ Each transaction inserts an order, decrements stock and advances the district or
 
 | Nodes | Transactions | Transactions/wall second | p50 ticks | p95 ticks | p99 ticks |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3 | 200 | 866.8 | 10 | 72 | 212 |
-| 5 | 200 | 1111.7 | 10 | 49 | 66 |
+| 3 | 200 | 1638.1 | 10 | 72 | 212 |
+| 5 | 200 | 1096.6 | 10 | 49 | 66 |
 
 ## Separate Windows processes
 

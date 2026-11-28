@@ -187,16 +187,18 @@ def performance_tables(h):
     older = json.loads((ROOT/"results/throughput-before.json").read_text())
     current = json.loads((ROOT/"results/throughput.json").read_text())
     doc = ["## Group commit under failover\n",
-           "Each terminal owns a district. Wall throughput includes the leader election between waves. Active throughput removes only that pause. Client latency includes serialization retries. CPU busy covers the whole host during the timed workload. Each row is one run.\n",
-           "| Build | Nodes | Terminals | Wall tx/s | Active tx/s | p50 ms | p95 ms | p99 ms | CPU busy | Median sync ms | Multi-entry / journal syncs |",
-           "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+           "Each terminal owns a district. Wall throughput includes the leader election between waves. Active throughput removes only that pause. Client latency includes serialization retries. CPU busy covers the whole host during the timed workload. The two earlier builds have one run per row. Each group-commit row is the median run of the repeats counted in the last column, which also gives the lowest and highest wall throughput among them.\n",
+           "| Build | Nodes | Terminals | Wall tx/s | Active tx/s | p50 ms | p95 ms | p99 ms | CPU busy | Median sync ms | Multi-entry / journal syncs | Wall tx/s range (runs) |",
+           "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for label, runs in (("Previous report",baseline["mix"]),("Before",older),("Group commit",current)):
         for r in runs:
             rate = f"{r['active_transactions_per_second']:.2f}" if "active_transactions_per_second" in r else "—"
             sync = f"{r['median_sync_ms']:.1f}" if "median_sync_ms" in r else "—"
             groups = f"{r['multi_entry_syncs']} / {len(r['journal_samples']) if 'journal_samples' in r else r['total_syncs']}"
+            reps = r.get("repeat_wall_tps")
+            spread = f"{min(reps):.2f}–{max(reps):.2f} ({len(reps)})" if reps else "—"
             doc.append(f"| {label} | {r['nodes']} | {r['terminals']} | {r['transactions_per_second']:.2f} | {rate} | "
-                       f"{r['p50_ms']:.1f} | {r['p95_ms']:.1f} | {r['p99_ms']:.1f} | {r['machine_cpu_busy_pct']:.1f}% | {sync} | {groups} |")
+                       f"{r['p50_ms']:.1f} | {r['p95_ms']:.1f} | {r['p99_ms']:.1f} | {r['machine_cpu_busy_pct']:.1f}% | {sync} | {groups} | {spread} |")
     doc.extend(["", "The leader briefly collects concurrent requests into one log suffix. It sends that suffix to followers while flushing its own journal. The event loop finishes the local sync and readback before processing follower acknowledgements. The sync counts include all replicas, election records and setup. The previous report also sampled its single-terminal order workload. "
                 "[Previous report](results/performance-baseline.json) · [Before](results/throughput-before.json) · [Group commit](results/throughput.json) · [Runner](scripts/throughput.py)",
                 "", "## Analytical profiles", "",
